@@ -54,11 +54,27 @@
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
+      max-width: 100vw;
       background-color: #191919;
       color: #ECECEC;
       font-family: "IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif;
       height: 100dvh;
       overflow: hidden;
+      overflow-x: hidden;
+    }
+
+    #app-shell, #app-shell * {
+      max-width: 100%;
+      min-width: 0;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    pre, code {
+      max-width: 100%;
+      word-break: normal;
+      overflow-wrap: normal;
     }
 
     ::-webkit-scrollbar {
@@ -297,7 +313,50 @@
     <span id="toast-text"></span>
   </div>
 
+  <!-- بطاقة إشعار التقدم والاكتمال الحي لعملية التجميع والتنزيل -->
+  <div id="live-download-card"
+       class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden w-[92vw] max-w-md rounded-3xl bg-[#262624] border border-[#D97757] p-4 shadow-2xl transition-all duration-200">
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="live-dl-icon" class="text-base shrink-0">⚙️</span>
+        <span id="live-dl-stage" class="text-xs sm:text-sm font-semibold text-[#ECECEC] truncate">جاري تجهيز وضغط الحزمة...</span>
+      </div>
+      <span id="live-dl-percent" class="text-xs font-mono font-bold text-[#D97757] shrink-0" dir="ltr">0%</span>
+    </div>
+    <div id="live-dl-bar-wrap" class="w-full h-2.5 rounded-full bg-[#191919] border border-[#383834] overflow-hidden">
+      <div id="live-dl-bar" class="h-full w-0 bg-[#D97757] transition-all duration-150 rounded-full"></div>
+    </div>
+    <div id="live-dl-file" class="text-[11px] font-mono text-[#9B9A94] mt-2 truncate" dir="ltr"></div>
+  </div>
+
   <script>
+    /* =====================================================================
+       0. حارس الواجهة العام (Global Error Guard) ومنع التجمد
+    ====================================================================== */
+    let lastErrorGuardToastAt = 0;
+    function triggerGlobalErrorGuard(errLike) {
+      const now = Date.now();
+      if (now - lastErrorGuardToastAt > 2500) {
+        lastErrorGuardToastAt = now;
+        showToast('تم احتواء خطأ بسيط واستعادة الجلسة');
+      }
+      if (AppState && AppState.isGenerating) {
+        AppState.isGenerating = false;
+        const sendBtn = document.getElementById('send-btn');
+        if (sendBtn) sendBtn.disabled = false;
+      }
+      void errLike;
+    }
+
+    window.addEventListener('error', (event) => {
+      triggerGlobalErrorGuard(event?.error || event?.message);
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+      event.preventDefault();
+      triggerGlobalErrorGuard(event?.reason);
+    });
+
     /* =====================================================================
        1. طبقة الحفظ الآمن في المتصفح و WebView (Safe Storage Layer)
     ====================================================================== */
@@ -387,10 +446,21 @@
         .replace(/'/g, '&#39;');
     }
 
+    function formatArabicDate(ts) {
+      try {
+        const d = new Date(ts || Date.now());
+        return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      } catch (_err) {
+        return '';
+      }
+    }
+
     function showToast(message, duration = 3500) {
       const banner = document.getElementById('toast-banner');
       const textEl = document.getElementById('toast-text');
       if (!banner || !textEl) return;
+      banner.classList.remove('border-emerald-500/70', 'bg-emerald-950/80');
+      banner.classList.add('border-[#D97757]/60', 'bg-[#262624]');
       textEl.textContent = message;
       banner.classList.remove('hidden');
       banner.classList.add('flex');
@@ -401,21 +471,501 @@
       }, duration);
     }
 
-    function formatArabicDate(ts) {
-      try {
-        return new Date(ts).toLocaleDateString('ar-EG', {
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-      } catch (_err) {
-        return '';
+    function showCompletionToast(fileName) {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      if (!banner || !textEl) return;
+      banner.classList.remove('border-[#D97757]/60', 'bg-[#262624]');
+      banner.classList.add('border-emerald-500/70', 'bg-[#19261F]');
+      textEl.textContent = `✅ تم تجهيز وتنزيل المود بنجاح! (${fileName})`;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+        banner.classList.remove('border-emerald-500/70', 'bg-[#19261F]');
+        banner.classList.add('border-[#D97757]/60', 'bg-[#262624]');
+      }, 4000);
+    }
+
+    function setLiveDownloadCard({ visible, stage = '', percent = 0, fileName = '', icon = '⚙️', hideProgressBar = false }) {
+      const card = document.getElementById('live-download-card');
+      const stageEl = document.getElementById('live-dl-stage');
+      const pctEl = document.getElementById('live-dl-percent');
+      const barWrap = document.getElementById('live-dl-bar-wrap');
+      const barEl = document.getElementById('live-dl-bar');
+      const fileEl = document.getElementById('live-dl-file');
+      const iconEl = document.getElementById('live-dl-icon');
+      if (!card) return;
+
+      if (!visible) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      card.classList.remove('hidden');
+      if (iconEl) iconEl.textContent = icon;
+      if (stageEl) stageEl.textContent = stage;
+      if (fileEl) fileEl.textContent = fileName;
+
+      const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+      if (pctEl) {
+        pctEl.textContent = hideProgressBar ? '' : `${clamped}%`;
+      }
+      if (barWrap) {
+        barWrap.classList.toggle('hidden', !!hideProgressBar);
+      }
+      if (barEl && !hideProgressBar) {
+        barEl.style.width = `${clamped}%`;
       }
     }
 
     /* =====================================================================
-       4. شاشة الدخول والإعدادات لمرة واحدة (Safe Storage Login)
+       8. محرك الإصلاح الذاتي لملفات JSON و UUIDs وتجميع الحزمة مع شريط التقدم
+    ====================================================================== */
+    const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    function isValidUuidV4(val) {
+      return typeof val === 'string' && UUID_V4_REGEX.test(val.trim());
+    }
+
+    function autoRepairJsonString(rawInput) {
+      let cleaned = typeof rawInput === 'string' ? rawInput : JSON.stringify(rawInput, null, 2);
+
+      // إزالة علامات Markdown وأي تعليقات أو نصوص زائدة حول الكائن JSON
+      cleaned = cleaned
+        .replace(/```json\s*/gi, '')
+        .replace(/```\s*/g, '')
+        .replace(/^\s*\/\/.*$/gm, '')
+        .trim();
+
+      const firstBrace = cleaned.indexOf('{');
+      const firstBracket = cleaned.indexOf('[');
+      let startIdx = -1;
+      if (firstBrace !== -1 && firstBracket !== -1) {
+        startIdx = Math.min(firstBrace, firstBracket);
+      } else {
+        startIdx = Math.max(firstBrace, firstBracket);
+      }
+
+      if (startIdx > 0) {
+        cleaned = cleaned.slice(startIdx);
+      }
+
+      const lastBrace = cleaned.lastIndexOf('}');
+      const lastBracket = cleaned.lastIndexOf(']');
+      const endIdx = Math.max(lastBrace, lastBracket);
+      if (endIdx !== -1 && endIdx < cleaned.length - 1) {
+        cleaned = cleaned.slice(0, endIdx + 1);
+      }
+
+      // إصلاح الفواصل الزائدة قبل } أو ] والفواصل المفقودة بين العناصر
+      cleaned = cleaned
+        .replace(/,\s*([}\]])/g, '$1')
+        .replace(/([}\]"])\s*\n\s*(["{\[])/g, '$1,\n$2');
+
+      try {
+        const parsed = JSON.parse(cleaned);
+        return { valid: true, formatted: JSON.stringify(parsed, null, 2), parsed };
+      } catch (_err) {
+        // محاولة إضافية لإغلاق الأقواس غير المغلقة
+        let balanced = cleaned;
+        const openBraces = (balanced.match(/\{/g) || []).length;
+        const closeBraces = (balanced.match(/\}/g) || []).length;
+        const openBrackets = (balanced.match(/\[/g) || []).length;
+        const closeBrackets = (balanced.match(/\]/g) || []).length;
+
+        if (openBrackets > closeBrackets) {
+          balanced += ']'.repeat(openBrackets - closeBrackets);
+        }
+        if (openBraces > closeBraces) {
+          balanced += '}'.repeat(openBraces - closeBraces);
+        }
+        balanced = balanced.replace(/,\s*([}\]])/g, '$1');
+
+        try {
+          const parsed2 = JSON.parse(balanced);
+          return { valid: true, formatted: JSON.stringify(parsed2, null, 2), parsed: parsed2 };
+        } catch (_err2) {
+          return { valid: false, formatted: balanced, parsed: null };
+        }
+      }
+    }
+
+    function autoRepairManifestUuids(parsedJson, uuidMap) {
+      if (!parsedJson || typeof parsedJson !== 'object') return parsedJson;
+
+      const remapUuid = (currentVal) => {
+        if (isValidUuidV4(currentVal)) return currentVal.trim();
+        const key = String(currentVal || generateUUID());
+        if (!uuidMap.has(key)) {
+          uuidMap.set(key, generateUUID());
+        }
+        return uuidMap.get(key);
+      };
+
+      if (parsedJson.header && typeof parsedJson.header === 'object') {
+        parsedJson.header.uuid = remapUuid(parsedJson.header.uuid);
+        if (!Array.isArray(parsedJson.header.version) || parsedJson.header.version.length !== 3) {
+          parsedJson.header.version = [1, 0, 0];
+        }
+      }
+
+      if (Array.isArray(parsedJson.modules)) {
+        parsedJson.modules = parsedJson.modules.map((mod) => {
+          if (!mod || typeof mod !== 'object') return mod;
+          return {
+            ...mod,
+            uuid: remapUuid(mod.uuid),
+            version: Array.isArray(mod.version) && mod.version.length === 3 ? mod.version : [1, 0, 0],
+          };
+        });
+      }
+
+      if (Array.isArray(parsedJson.dependencies)) {
+        parsedJson.dependencies = parsedJson.dependencies.map((dep) => {
+          if (!dep || typeof dep !== 'object') return dep;
+          if (dep.module_name) {
+            return dep;
+          }
+          return {
+            ...dep,
+            uuid: remapUuid(dep.uuid),
+            version: Array.isArray(dep.version) && dep.version.length === 3 ? dep.version : [1, 0, 0],
+          };
+        });
+      }
+
+      return parsedJson;
+    }
+
+    async function assembleMcaddonPackage(spec) {
+      if (typeof JSZip === 'undefined') {
+        throw new Error('مكتبة JSZip غير محمّلة.');
+      }
+
+      const zip = new JSZip();
+      const addonName = (spec.addonName || 'BedrockCustomAddon').trim();
+      const modId = (spec.modId || addonName.toLowerCase().replace(/[^a-z0-9_]/g, '_')).trim() || 'custom_addon';
+      const safeFileNameBase = addonName.replace(/[^a-zA-Z0-9_\-\u0600-\u06FF]/g, '_') || 'bedrock_addon';
+      const fileName = `${safeFileNameBase}.mcaddon`;
+      const zipShareFileName = `${safeFileNameBase}.zip`;
+
+      setLiveDownloadCard({
+        visible: true,
+        stage: 'جاري تجهيز وضغط الحزمة...',
+        percent: 5,
+        fileName,
+        icon: '⚙️',
+      });
+
+      const bpFolder = 'behavior_pack';
+      const rpFolder = 'resource_pack';
+
+      const bpHeaderUuid = generateUUID();
+      const bpModuleUuid = generateUUID();
+      const bpScriptUuid = generateUUID();
+      const rpHeaderUuid = generateUUID();
+      const rpModuleUuid = generateUUID();
+      const uuidMap = new Map();
+
+      const files = Array.isArray(spec.files) ? spec.files : [];
+      const textures = Array.isArray(spec.textures) ? spec.textures : [];
+
+      let hasBpManifest = false;
+      let hasRpManifest = false;
+      let hasScriptEntry = false;
+      let scriptEntryPath = 'scripts/main.js';
+      let previewIconUrl = '';
+
+      // 1) دمج الأصول الثنائية المحفوظة في window.loadedArchiveAssets عند تعديل مود مرفوع
+      if (spec.preserveUploadedAssets && Object.keys(window.loadedArchiveAssets).length > 0) {
+        const deletedSet = new Set(Array.isArray(spec.deletedPaths) ? spec.deletedPaths : []);
+        for (const [assetPath, bytes] of Object.entries(window.loadedArchiveAssets)) {
+          if (!deletedSet.has(assetPath)) {
+            zip.file(assetPath, bytes);
+          }
+        }
+      }
+
+      // 2) فحص وإصلاح جميع ملفات .json و UUIDs تلقائياً قبل الضغط
+      for (const f of files) {
+        if (!f || !f.path) continue;
+        const cleanPath = f.path.replace(/^\/+/, '');
+        const isJsonFile = cleanPath.toLowerCase().endsWith('.json');
+
+        if (cleanPath.endsWith('behavior_pack/manifest.json')) hasBpManifest = true;
+        if (cleanPath.endsWith('resource_pack/manifest.json')) hasRpManifest = true;
+        if (cleanPath.startsWith('behavior_pack/scripts/') && cleanPath.endsWith('.js')) {
+          hasScriptEntry = true;
+          scriptEntryPath = cleanPath.replace(/^behavior_pack\//, '');
+        }
+
+        if (isJsonFile) {
+          const repaired = autoRepairJsonString(f.content);
+          let finalJsonStr = repaired.formatted;
+          if (repaired.parsed && cleanPath.toLowerCase().endsWith('manifest.json')) {
+            const fixedManifest = autoRepairManifestUuids(repaired.parsed, uuidMap);
+            finalJsonStr = JSON.stringify(fixedManifest, null, 2);
+          }
+          zip.file(cleanPath, finalJsonStr);
+        } else {
+          const contentStr = typeof f.content === 'string' ? f.content : JSON.stringify(f.content, null, 2);
+          zip.file(cleanPath, contentStr);
+        }
+      }
+
+      setLiveDownloadCard({
+        visible: true,
+        stage: 'جاري تجهيز وضغط الحزمة...',
+        percent: 22,
+        fileName,
+        icon: '🎨',
+      });
+
+      // 3) توليد أيقونات وأنسجة PNG 16×16 عبر Canvas
+      const textureEntries =
+        textures.length > 0
+          ? textures
+          : [
+              {
+                path: `${rpFolder}/textures/items/${modId}_icon.png`,
+                seed: addonName,
+                palette: ['#1E1B18', '#D97757', '#F4A261', '#FFE8D6'],
+              },
+            ];
+
+      for (const tex of textureEntries) {
+        if (!tex || !tex.path) continue;
+        const cleanTexPath = tex.path.replace(/^\/+/, '');
+        const rendered = renderPixelArtTextureToPng(tex);
+        if (!previewIconUrl) previewIconUrl = rendered.dataUrl;
+        zip.file(cleanTexPath, base64ToUint8Array(rendered.base64));
+      }
+
+      const packIcon = renderPixelArtTextureToPng({
+        seed: addonName + '_pack',
+        palette: ['#191919', '#D97757', '#F2A65A', '#ECECEC'],
+      });
+      if (!previewIconUrl) previewIconUrl = packIcon.dataUrl;
+      zip.file(`${bpFolder}/pack_icon.png`, base64ToUint8Array(packIcon.base64));
+      zip.file(`${rpFolder}/pack_icon.png`, base64ToUint8Array(packIcon.base64));
+
+      // 4) إنشاء manifest.json مع UUIDs v4 صحيحة تلقائياً إذا لم يُرسل صراحةً
+      if (!hasBpManifest) {
+        const bpModules = [
+          {
+            type: 'data',
+            uuid: bpModuleUuid,
+            version: [1, 0, 0],
+          },
+        ];
+        if (hasScriptEntry) {
+          bpModules.push({
+            type: 'script',
+            language: 'javascript',
+            uuid: bpScriptUuid,
+            version: [1, 0, 0],
+            entry: scriptEntryPath,
+          });
+        }
+
+        const bpManifest = autoRepairManifestUuids(
+          {
+            format_version: 2,
+            header: {
+              name: `${addonName} (BP)`,
+              description: spec.description || 'Generated by Bedrock Add-on Architect',
+              uuid: bpHeaderUuid,
+              version: [1, 0, 0],
+              min_engine_version: [1, 21, 0],
+            },
+            modules: bpModules,
+            dependencies: [
+              {
+                uuid: rpHeaderUuid,
+                version: [1, 0, 0],
+              },
+              ...(hasScriptEntry
+                ? [
+                    {
+                      module_name: '@minecraft/server',
+                      version: '1.14.0',
+                    },
+                  ]
+                : []),
+            ],
+          },
+          uuidMap
+        );
+        zip.file(`${bpFolder}/manifest.json`, JSON.stringify(bpManifest, null, 2));
+      }
+
+      if (!hasRpManifest) {
+        const rpManifest = autoRepairManifestUuids(
+          {
+            format_version: 2,
+            header: {
+              name: `${addonName} (RP)`,
+              description: spec.description || 'Generated by Bedrock Add-on Architect',
+              uuid: rpHeaderUuid,
+              version: [1, 0, 0],
+              min_engine_version: [1, 21, 0],
+            },
+            modules: [
+              {
+                type: 'resources',
+                uuid: rpModuleUuid,
+                version: [1, 0, 0],
+              },
+            ],
+          },
+          uuidMap
+        );
+        zip.file(`${rpFolder}/manifest.json`, JSON.stringify(rpManifest, null, 2));
+      }
+
+      // 5) ضغط الحزمة عبر JSZip generateAsync مع تتبع النسبة الحقيقية عبر onUpdate
+      const blob = await zip.generateAsync(
+        {
+          type: 'blob',
+          mimeType: 'application/zip',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 6 },
+        },
+        (metadata) => {
+          const pct = Math.max(25, Math.min(100, Math.round(metadata.percent || 0)));
+          setLiveDownloadCard({
+            visible: true,
+            stage: 'جاري تجهيز وضغط الحزمة...',
+            percent: pct,
+            fileName,
+            icon: '⚙️',
+          });
+        }
+      );
+
+      const pkgId = generateUUID();
+      const filesCount = Object.keys(zip.files).filter((k) => !zip.files[k].dir).length;
+
+      const record = {
+        pkgId,
+        fileName,
+        zipShareFileName,
+        addonName,
+        modId,
+        description: spec.description || 'حزمة إضافات ماين كرافت بيدروك جاهزة للتثبيت',
+        filesCount,
+        blob,
+        base64DataUrl: null,
+        previewIconUrl,
+      };
+
+      AppState.generatedPackages[pkgId] = record;
+      setLiveDownloadCard({ visible: false });
+      return record;
+    }
+
+    /**
+     * سلسلة التبديل الذاتي لطرق الحفظ في الأندرويد / Capacitor WebView:
+     * 1) مشاركة ملف .zip بصيغة application/zip عبر navigator.share لفتحه مباشرة في ZArchiver.
+     * 2) الخطة الثانية: التحميل عبر Blob URL (<a download>).
+     * 3) الخطة الثالثة: التحميل عبر Base64 Data URI (data:application/octet-stream;base64,...).
+     */
+    async function downloadMcaddonForCapacitor(pkgId) {
+      const pkg = AppState.generatedPackages[pkgId];
+      if (!pkg || !pkg.blob) {
+        showToast('الملف غير موجود في الذاكرة الحالية. أعد توليد المود لتنزيله.');
+        return;
+      }
+
+      const blob = pkg.blob;
+      const displayFileName = pkg.fileName.endsWith('.mcaddon') ? pkg.fileName : `${pkg.fileName}.mcaddon`;
+      const shareZipName = pkg.zipShareFileName || displayFileName.replace(/\.mcaddon$/i, '.zip');
+
+      setLiveDownloadCard({
+        visible: true,
+        stage: 'جاري فتح ZArchiver / مدير الحفظ...',
+        percent: 100,
+        fileName: shareZipName,
+        icon: '📤',
+        hideProgressBar: true,
+      });
+
+      // 1) المحاولة الأولى: مشاركة ملف .zip بصيغة application/zip عبر navigator.share
+      const shareFile = new File([blob], shareZipName, { type: 'application/zip' });
+      try {
+        if (typeof navigator !== 'undefined' && navigator.share && (!navigator.canShare || navigator.canShare({ files: [shareFile] }))) {
+          await navigator.share({
+            files: [shareFile],
+            title: shareZipName,
+          });
+          setLiveDownloadCard({ visible: false });
+          showCompletionToast(shareZipName);
+          return;
+        }
+      } catch (shareErr) {
+        if (shareErr && shareErr.name === 'AbortError') {
+          setLiveDownloadCard({ visible: false });
+          return;
+        }
+      }
+
+      // 2) الخطة الثانية: التحميل عبر Blob URL (<a download>)
+      try {
+        const blobUrl = URL.createObjectURL(blob);
+        const blobLink = document.createElement('a');
+        blobLink.href = blobUrl;
+        blobLink.download = displayFileName;
+        blobLink.style.display = 'none';
+        document.body.appendChild(blobLink);
+        blobLink.click();
+        document.body.removeChild(blobLink);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+
+        setLiveDownloadCard({ visible: false });
+        showToast('تم التحويل تلقائياً إلى تحميل Blob URL');
+        showCompletionToast(displayFileName);
+        return;
+      } catch (_blobErr) {
+        // الانتقال تلقائياً إلى الخطة الثالثة (Base64 Data URI)
+      }
+
+      // 3) الخطة الثالثة: التحميل عبر Base64 Data URI (data:application/octet-stream;base64,...)
+      try {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = String(reader.result || '');
+            const base64Part = result.includes(',') ? result.split(',')[1] : result;
+            resolve(`data:application/octet-stream;base64,${base64Part}`);
+          };
+          reader.onerror = () => reject(reader.error || new Error('FileReader conversion failed'));
+          reader.readAsDataURL(blob);
+        });
+
+        pkg.base64DataUrl = dataUrl;
+
+        const dataUriLink = document.createElement('a');
+        dataUriLink.href = dataUrl;
+        dataUriLink.download = displayFileName;
+        dataUriLink.style.display = 'none';
+        document.body.appendChild(dataUriLink);
+        dataUriLink.click();
+        document.body.removeChild(dataUriLink);
+
+        setLiveDownloadCard({ visible: false });
+        showToast('تم التحويل تلقائياً إلى Base64 Data URI');
+        showCompletionToast(displayFileName);
+      } catch (_dataUriErr) {
+        setLiveDownloadCard({ visible: false });
+        showToast('تعذر تنزيل أو مشاركة الملف في هذه البيئة.');
+      }
+    }
+
+    /* =====================================================================
+       9. هندسة أوامر الذكاء الاصطناعي والاتصال بـ Gemini مع إعادة المحاولة التلقائية
     ====================================================================== */
     function initAuthAndConfig() {
       AppState.apiKey = safeStorageGet(STORAGE_KEYS.API_KEY, '') || '';
@@ -977,7 +1527,7 @@
     }
 
     /* =====================================================================
-       8. تجميع حزمة .mcaddon ودالة التصدير والمشاركة لأندرويد Capacitor
+       8. محرك الإصلاح الذاتي لملفات JSON و UUIDs وتجميع الحزمة مع شريط التقدم
     ====================================================================== */
     async function assembleMcaddonPackage(spec) {
       if (typeof JSZip === 'undefined') {
@@ -1155,19 +1705,15 @@
       };
 
       AppState.generatedPackages[pkgId] = record;
+      setLiveDownloadCard({ visible: false });
       return record;
     }
 
     /**
-     * دالة تحميل وتصدير ملف .mcaddon داخل تطبيق أندرويد Capacitor WebView:
-     * 1) إنشاء ملف حقيقي من الـ Blob الناتج عن JSZip:
-     *    const file = new File([blob], fileName, { type: "application/octet-stream" });
-     * 2) التحقق من دعم المشاركة الأصلية للأندرويد واستدعاؤها:
-     *    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-     *        await navigator.share({ files: [file], title: fileName });
-     *    }
-     * 3) الخطة الاحتياطية: تحويل الـ Blob عبر FileReader إلى رابط data:application/octet-stream;base64,...
-     *    ومحاولة تنزيله عبر عنصر <a> مخفي.
+     * سلسلة التبديل الذاتي لطرق الحفظ في الأندرويد / Capacitor WebView:
+     * 1) مشاركة ملف .zip بصيغة application/zip عبر navigator.share لفتحه مباشرة في ZArchiver.
+     * 2) الخطة الثانية: التحميل عبر Blob URL (<a download>).
+     * 3) الخطة الثالثة: التحميل عبر Base64 Data URI (data:application/octet-stream;base64,...).
      */
     async function downloadMcaddonForCapacitor(pkgId) {
       const pkg = AppState.generatedPackages[pkgId];
@@ -1230,7 +1776,7 @@
     }
 
     /* =====================================================================
-       9. هندسة أوامر الذكاء الاصطناعي والاتصال بـ Gemini API
+       9. هندسة أوامر الذكاء الاصطناعي والاتصال بـ Gemini مع إعادة المحاولة التلقائية
     ====================================================================== */
     const ARCHITECT_SYSTEM_PROMPT = `أنت كبير مهندسي البرمجيات ومصمم تجارب المستخدمين، وخبير عالمي في تطوير وتعديل إضافات ماين كرافت بيدروك (Minecraft Bedrock Add-ons: Behavior Packs, Resource Packs, @minecraft/server Scripting API, JSON, .geo.json, & 16x16 Pixel Art).
 
@@ -1255,24 +1801,14 @@
   ],
   "files": [
     {
-      "path": "behavior_pack/manifest.json",
-      "content": "{ ... }"
-    },
-    {
-      "path": "resource_pack/manifest.json",
-      "content": "{ ... }"
-    },
-    {
-      "path": "resource_pack/textures/item_texture.json",
-      "content": "{ ... }"
+      "path": "behavior_pack/scripts/main.js",
+      "content": "import { world } from '@minecraft/server';\nworld.afterEvents.worldLoad.subscribe(() => {});"
     }
   ]
 }
-</MCADDON_JSON>
-5. يمكنك في مصفوفة textures إرسال مصفوفة ألوان 16x16 ("pixels": [[...16 لون...], ...16 صف...]) أو مصفوفة تعليمات رسم ("instructions": [{"x":0,"y":0,"w":16,"h":16,"color":"#D97757"}]) أو ("seed" + "palette") ليتم تحويلها إلى ملف PNG حقيقي بدقة 16x16.
-6. تأكد من ربط كل عنصر أو كتلة في resource_pack بملف item_texture.json أو terrain_texture.json وبنفس المسار الموجود في textures بدون امتداد .png في تعريف texture_data.`;
+</MCADDON_JSON>`;
 
-    async function callGeminiArchitectAPI(chatMessages) {
+    async function callGeminiArchitectAPI(chatMessages, attempt = 0) {
       const apiKey = AppState.apiKey.trim();
       const model = AppState.modelName.trim() || 'gemini-3.5-flash-lite';
 
@@ -1282,19 +1818,27 @@
 
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-      const contents = chatMessages.map((msg) => {
+      // في المحاولة الثانية يتم تقليص حجم السياق والنصوص المرسلة تلقائياً لتجاوز ضغط الشبكة أو حجم الحمولة
+      const messagesSlice = attempt > 0 ? chatMessages.slice(-4) : chatMessages;
+      const maxContextChars = attempt > 0 ? 6000 : 45000;
+
+      const contents = messagesSlice.map((msg) => {
         const parts = [];
         let fullText = msg.text || '';
 
         if (msg.archivePromptContext) {
-          fullText += `\n\n${msg.archivePromptContext}`;
+          const trimmedArchive =
+            msg.archivePromptContext.length > maxContextChars
+              ? msg.archivePromptContext.slice(0, maxContextChars) + '\n[... تم ضغط السياق تلقائياً لإعادة المحاولة ...]'
+              : msg.archivePromptContext;
+          fullText += `\n\n${trimmedArchive}`;
         }
 
         if (fullText.trim()) {
           parts.push({ text: fullText });
         }
 
-        if (Array.isArray(msg.imagesForApi)) {
+        if (Array.isArray(msg.imagesForApi) && attempt === 0) {
           for (const img of msg.imagesForApi) {
             if (img.base64Data) {
               parts.push({
@@ -1313,38 +1857,51 @@
         };
       });
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: ARCHITECT_SYSTEM_PROMPT }],
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
           },
-          contents,
-          generationConfig: {
-            temperature: 0.45,
-            maxOutputTokens: 8192,
-          },
-        }),
-      });
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: ARCHITECT_SYSTEM_PROMPT }],
+            },
+            contents,
+            generationConfig: {
+              temperature: 0.45,
+              maxOutputTokens: 8192,
+            },
+          }),
+        });
 
-      const data = await response.json();
-      if (!response.ok) {
-        const errMsg = data?.error?.message || `خطأ من Gemini API (${response.status})`;
-        throw new Error(errMsg);
+        const data = await response.json();
+        if (!response.ok) {
+          const errMsg = data?.error?.message || `خطأ من Gemini API (${response.status})`;
+          if (attempt === 0) {
+            return await callGeminiArchitectAPI(chatMessages, 1);
+          }
+          throw new Error(errMsg);
+        }
+
+        const candidate = data?.candidates?.[0];
+        const parts = candidate?.content?.parts || [];
+        const text = parts.map((p) => p.text || '').join('\n').trim();
+
+        if (!text) {
+          if (attempt === 0) {
+            return await callGeminiArchitectAPI(chatMessages, 1);
+          }
+          throw new Error('لم يُرجع النموذج أي محتوى نصي.');
+        }
+
+        return text;
+      } catch (netErr) {
+        if (attempt === 0) {
+          return await callGeminiArchitectAPI(chatMessages, 1);
+        }
+        throw netErr;
       }
-
-      const candidate = data?.candidates?.[0];
-      const parts = candidate?.content?.parts || [];
-      const text = parts.map((p) => p.text || '').join('\n').trim();
-
-      if (!text) {
-        throw new Error('لم يُرجع النموذج أي محتوى نصي.');
-      }
-
-      return text;
     }
 
     function parseArchitectResponse(rawText) {
