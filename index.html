@@ -133,7 +133,7 @@
           </div>
           <div>
             <h1 class="text-base sm:text-lg font-bold text-[#ECECEC]">معماري إضافات ماين كرافت بيدروك</h1>
-            <p class="text-xs text-[#9B9A94]">Bedrock Add-on Architect • Capacitor APK</p>
+            <p class="text-xs text-[#9B9A94]">Bedrock Add-on Architect • Capacitor Filesystem</p>
           </div>
         </div>
         <button id="close-setup-btn" type="button" onclick="closeSetupModal()" class="hidden p-2 rounded-xl bg-[#191919] hover:bg-[#31312E] text-[#9B9A94] hover:text-[#ECECEC] cursor-pointer" title="إغلاق">
@@ -299,34 +299,26 @@
           </div>
 
           <div class="text-center text-[11px] text-[#8E8D87] mt-2">
-            مجهّز لبيئة <span class="text-[#D97757] font-medium">Android Capacitor</span> • تصدير ومشاركة <span class="font-mono text-[#ECECEC]">.mcaddon</span> مباشرة إلى ZArchiver و Minecraft
+            مجهّز لبيئة <span class="text-[#D97757] font-medium">@capacitor/filesystem</span> • حفظ مباشر في مجلد <span class="font-mono text-[#ECECEC]">Download</span> لفتحه عبر ZArchiver
           </div>
         </div>
       </footer>
     </div>
   </div>
 
-  <!-- إشعار عائم أنيق بديل عن alert() -->
+  <!-- إشعار عائم في أعلى الشاشة للتنبيهات ولشريط تقدم ضغط الملف من 0% إلى 100% -->
   <div id="toast-banner"
-       class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#262624] border border-[#D97757]/60 text-xs sm:text-sm text-[#ECECEC] shadow-2xl max-w-[92vw]">
-    <span class="w-2 h-2 rounded-full bg-[#D97757] shrink-0"></span>
-    <span id="toast-text"></span>
-  </div>
-
-  <!-- بطاقة إشعار التقدم والاكتمال الحي لعملية التجميع والتنزيل -->
-  <div id="live-download-card"
-       class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden w-[92vw] max-w-md rounded-3xl bg-[#262624] border border-[#D97757] p-4 shadow-2xl transition-all duration-200">
-    <div class="flex items-center justify-between gap-2 mb-2">
+       class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden flex-col w-[92vw] max-w-md px-4 py-3 rounded-2xl bg-[#262624] border border-[#D97757]/70 text-xs sm:text-sm text-[#ECECEC] shadow-2xl transition-all duration-150">
+    <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
-        <span id="live-dl-icon" class="text-base shrink-0">⚙️</span>
-        <span id="live-dl-stage" class="text-xs sm:text-sm font-semibold text-[#ECECEC] truncate">جاري تجهيز وضغط الحزمة...</span>
+        <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-[#D97757] shrink-0"></span>
+        <span id="toast-text" class="font-medium truncate"></span>
       </div>
-      <span id="live-dl-percent" class="text-xs font-mono font-bold text-[#D97757] shrink-0" dir="ltr">0%</span>
+      <span id="toast-percent" class="hidden font-mono text-xs font-bold text-[#D97757] shrink-0" dir="ltr">0%</span>
     </div>
-    <div id="live-dl-bar-wrap" class="w-full h-2.5 rounded-full bg-[#191919] border border-[#383834] overflow-hidden">
-      <div id="live-dl-bar" class="h-full w-0 bg-[#D97757] transition-all duration-150 rounded-full"></div>
+    <div id="toast-progress-wrap" class="hidden w-full h-2 rounded-full bg-[#191919] border border-[#383834] overflow-hidden mt-2">
+      <div id="toast-progress-bar" class="h-full w-0 bg-[#D97757] transition-all duration-100 rounded-full"></div>
     </div>
-    <div id="live-dl-file" class="text-[11px] font-mono text-[#9B9A94] mt-2 truncate" dir="ltr"></div>
   </div>
 
   <script>
@@ -409,7 +401,6 @@
     /* =====================================================================
        2. حالة التطبيق ومخزن الأصول الثنائية (window.loadedArchiveAssets)
     ====================================================================== */
-    // مخزن عام للأصول الثنائية الثقيلة المستخرجة من الأرشيفات المرفوعة (صور، أصوات، مجسمات)
     window.loadedArchiveAssets = {};
 
     const AppState = {
@@ -420,11 +411,11 @@
       isGenerating: false,
       editingMessageIndex: null,
       pendingAttachments: [],
-      generatedPackages: {}, // { [pkgId]: { pkgId, fileName, addonName, modId, description, filesCount, blob, base64DataUrl, previewIconUrl } }
+      generatedPackages: {}, // { [pkgId]: { pkgId, fileName, addonName, modId, description, filesCount, zip, base64Data, dataUrl, previewIconUrl } }
     };
 
     /* =====================================================================
-       3. أدوات مساعدة عامة
+       3. أدوات مساعدة عامة والإشعار العائم في أعلى الشاشة
     ====================================================================== */
     function generateUUID() {
       if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -455,12 +446,52 @@
       }
     }
 
+    function resetToastTheme() {
+      const banner = document.getElementById('toast-banner');
+      const dot = document.getElementById('toast-dot');
+      if (!banner) return;
+      banner.classList.remove('border-emerald-500/80', 'bg-[#17261E]');
+      banner.classList.add('border-[#D97757]/70', 'bg-[#262624]');
+      if (dot) {
+        dot.classList.remove('bg-emerald-400');
+        dot.classList.add('bg-[#D97757]');
+      }
+    }
+
+    function showTopProgressToast(message, percent = 0) {
+      clearTimeout(window.__toastTimer);
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      const pctEl = document.getElementById('toast-percent');
+      const barWrap = document.getElementById('toast-progress-wrap');
+      const barEl = document.getElementById('toast-progress-bar');
+      if (!banner || !textEl) return;
+
+      resetToastTheme();
+      const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+      textEl.textContent = message;
+      if (pctEl) {
+        pctEl.textContent = `${clamped}%`;
+        pctEl.classList.remove('hidden');
+      }
+      if (barWrap) barWrap.classList.remove('hidden');
+      if (barEl) barEl.style.width = `${clamped}%`;
+
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+    }
+
     function showToast(message, duration = 3500) {
       const banner = document.getElementById('toast-banner');
       const textEl = document.getElementById('toast-text');
+      const pctEl = document.getElementById('toast-percent');
+      const barWrap = document.getElementById('toast-progress-wrap');
       if (!banner || !textEl) return;
-      banner.classList.remove('border-emerald-500/70', 'bg-emerald-950/80');
-      banner.classList.add('border-[#D97757]/60', 'bg-[#262624]');
+
+      resetToastTheme();
+      if (pctEl) pctEl.classList.add('hidden');
+      if (barWrap) barWrap.classList.add('hidden');
+
       textEl.textContent = message;
       banner.classList.remove('hidden');
       banner.classList.add('flex');
@@ -471,58 +502,37 @@
       }, duration);
     }
 
-    function showCompletionToast(fileName) {
+    function showSuccessToast(message, duration = 4500) {
       const banner = document.getElementById('toast-banner');
       const textEl = document.getElementById('toast-text');
+      const dot = document.getElementById('toast-dot');
+      const pctEl = document.getElementById('toast-percent');
+      const barWrap = document.getElementById('toast-progress-wrap');
       if (!banner || !textEl) return;
-      banner.classList.remove('border-[#D97757]/60', 'bg-[#262624]');
-      banner.classList.add('border-emerald-500/70', 'bg-[#19261F]');
-      textEl.textContent = `✅ تم تجهيز وتنزيل المود بنجاح! (${fileName})`;
+
+      if (pctEl) pctEl.classList.add('hidden');
+      if (barWrap) barWrap.classList.add('hidden');
+
+      banner.classList.remove('border-[#D97757]/70', 'bg-[#262624]');
+      banner.classList.add('border-emerald-500/80', 'bg-[#17261E]');
+      if (dot) {
+        dot.classList.remove('bg-[#D97757]');
+        dot.classList.add('bg-emerald-400');
+      }
+
+      textEl.textContent = message;
       banner.classList.remove('hidden');
       banner.classList.add('flex');
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => {
         banner.classList.add('hidden');
         banner.classList.remove('flex');
-        banner.classList.remove('border-emerald-500/70', 'bg-[#19261F]');
-        banner.classList.add('border-[#D97757]/60', 'bg-[#262624]');
-      }, 4000);
-    }
-
-    function setLiveDownloadCard({ visible, stage = '', percent = 0, fileName = '', icon = '⚙️', hideProgressBar = false }) {
-      const card = document.getElementById('live-download-card');
-      const stageEl = document.getElementById('live-dl-stage');
-      const pctEl = document.getElementById('live-dl-percent');
-      const barWrap = document.getElementById('live-dl-bar-wrap');
-      const barEl = document.getElementById('live-dl-bar');
-      const fileEl = document.getElementById('live-dl-file');
-      const iconEl = document.getElementById('live-dl-icon');
-      if (!card) return;
-
-      if (!visible) {
-        card.classList.add('hidden');
-        return;
-      }
-
-      card.classList.remove('hidden');
-      if (iconEl) iconEl.textContent = icon;
-      if (stageEl) stageEl.textContent = stage;
-      if (fileEl) fileEl.textContent = fileName;
-
-      const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-      if (pctEl) {
-        pctEl.textContent = hideProgressBar ? '' : `${clamped}%`;
-      }
-      if (barWrap) {
-        barWrap.classList.toggle('hidden', !!hideProgressBar);
-      }
-      if (barEl && !hideProgressBar) {
-        barEl.style.width = `${clamped}%`;
-      }
+        resetToastTheme();
+      }, duration);
     }
 
     /* =====================================================================
-       8. محرك الإصلاح الذاتي لملفات JSON و UUIDs وتجميع الحزمة مع شريط التقدم
+       4. محرك الإصلاح الذاتي لملفات JSON و UUIDs وتجميع الحزمة عبر JSZip
     ====================================================================== */
     const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -533,7 +543,6 @@
     function autoRepairJsonString(rawInput) {
       let cleaned = typeof rawInput === 'string' ? rawInput : JSON.stringify(rawInput, null, 2);
 
-      // إزالة علامات Markdown وأي تعليقات أو نصوص زائدة حول الكائن JSON
       cleaned = cleaned
         .replace(/```json\s*/gi, '')
         .replace(/```\s*/g, '')
@@ -560,7 +569,6 @@
         cleaned = cleaned.slice(0, endIdx + 1);
       }
 
-      // إصلاح الفواصل الزائدة قبل } أو ] والفواصل المفقودة بين العناصر
       cleaned = cleaned
         .replace(/,\s*([}\]])/g, '$1')
         .replace(/([}\]"])\s*\n\s*(["{\[])/g, '$1,\n$2');
@@ -569,7 +577,6 @@
         const parsed = JSON.parse(cleaned);
         return { valid: true, formatted: JSON.stringify(parsed, null, 2), parsed };
       } catch (_err) {
-        // محاولة إضافية لإغلاق الأقواس غير المغلقة
         let balanced = cleaned;
         const openBraces = (balanced.match(/\{/g) || []).length;
         const closeBraces = (balanced.match(/\}/g) || []).length;
@@ -640,6 +647,150 @@
       return parsedJson;
     }
 
+    function renderPixelArtTextureToPng(textureSpec = {}) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 16;
+      canvas.height = 16;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 16, 16);
+
+      if (Array.isArray(textureSpec.pixels) && textureSpec.pixels.length === 16) {
+        for (let y = 0; y < 16; y++) {
+          const row = textureSpec.pixels[y];
+          if (!Array.isArray(row)) continue;
+          for (let x = 0; x < Math.min(16, row.length); x++) {
+            const color = row[x];
+            if (color && color !== 'transparent' && color !== '.' && color !== '0') {
+              ctx.fillStyle = color;
+              ctx.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+        const dataUrl = canvas.toDataURL('image/png');
+        return { dataUrl, base64: dataUrl.split(',')[1] };
+      }
+
+      if (Array.isArray(textureSpec.instructions) && textureSpec.instructions.length > 0) {
+        for (const cmd of textureSpec.instructions) {
+          if (!cmd || !cmd.color) continue;
+          ctx.fillStyle = cmd.color;
+          ctx.fillRect(
+            Number(cmd.x) || 0,
+            Number(cmd.y) || 0,
+            Number(cmd.w) || 1,
+            Number(cmd.h) || 1
+          );
+        }
+        const dataUrl = canvas.toDataURL('image/png');
+        return { dataUrl, base64: dataUrl.split(',')[1] };
+      }
+
+      const seedText = String(textureSpec.seed || textureSpec.path || 'bedrock_item');
+      let hash = 2166136261;
+      for (let i = 0; i < seedText.length; i++) {
+        hash ^= seedText.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const nextRand = () => {
+        hash ^= hash << 13;
+        hash ^= hash >>> 17;
+        hash ^= hash << 5;
+        return ((hash >>> 0) % 1000) / 1000;
+      };
+
+      const palettes = [
+        ['#1E1B18', '#D97757', '#F4A261', '#FFE8D6'],
+        ['#14213D', '#00B4D8', '#90E0EF', '#CAF0F8'],
+        ['#1B4332', '#2D6A4F', '#52B788', '#B7E4C7'],
+        ['#2B193D', '#7B2CBF', '#C77DFF', '#E0AAFF'],
+        ['#3D2B1F', '#B08968', '#DDB892', '#EDE0D4'],
+      ];
+
+      const pal =
+        Array.isArray(textureSpec.palette) && textureSpec.palette.length >= 3
+          ? textureSpec.palette
+          : palettes[Math.abs(hash) % palettes.length];
+
+      const outline = pal[0] || '#181816';
+      const primary = pal[1] || '#D97757';
+      const highlight = pal[2] || '#F4A261';
+      const accent = pal[3] || '#FFFFFF';
+
+      const isBlock = /block|ore|brick|stone|wood|plank|log|machine|furnace|table|terrain/i.test(seedText);
+
+      if (isBlock) {
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            const isBorder = x === 0 || y === 0 || x === 15 || y === 15;
+            if (isBorder) {
+              ctx.fillStyle = outline;
+            } else {
+              const r = nextRand();
+              if (r < 0.16) ctx.fillStyle = accent;
+              else if (r < 0.46) ctx.fillStyle = highlight;
+              else ctx.fillStyle = primary;
+            }
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+      } else {
+        const grid = Array.from({ length: 16 }, () => Array(16).fill(null));
+        for (let y = 2; y <= 13; y++) {
+          for (let x = 2; x <= 7; x++) {
+            const dist = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+            const r = nextRand();
+            if (dist < 4.5 || (dist < 6.5 && r > 0.36)) {
+              const col = r > 0.78 ? accent : r > 0.42 ? highlight : primary;
+              grid[y][x] = col;
+              grid[y][15 - x] = col;
+            }
+          }
+        }
+
+        const dirs = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ];
+        for (let y = 1; y < 15; y++) {
+          for (let x = 1; x < 15; x++) {
+            if (!grid[y][x]) continue;
+            for (const [dx, dy] of dirs) {
+              if (!grid[y + dy][x + dx]) {
+                grid[y + dy][x + dx] = outline;
+              }
+            }
+          }
+        }
+
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            if (grid[y][x]) {
+              ctx.fillStyle = grid[y][x];
+              ctx.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+      }
+
+      const dataUrl = canvas.toDataURL('image/png');
+      return {
+        dataUrl,
+        base64: dataUrl.split(',')[1],
+      };
+    }
+
+    function base64ToUint8Array(base64) {
+      const bin = atob(base64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return bytes;
+    }
+
     async function assembleMcaddonPackage(spec) {
       if (typeof JSZip === 'undefined') {
         throw new Error('مكتبة JSZip غير محمّلة.');
@@ -650,15 +801,6 @@
       const modId = (spec.modId || addonName.toLowerCase().replace(/[^a-z0-9_]/g, '_')).trim() || 'custom_addon';
       const safeFileNameBase = addonName.replace(/[^a-zA-Z0-9_\-\u0600-\u06FF]/g, '_') || 'bedrock_addon';
       const fileName = `${safeFileNameBase}.mcaddon`;
-      const zipShareFileName = `${safeFileNameBase}.zip`;
-
-      setLiveDownloadCard({
-        visible: true,
-        stage: 'جاري تجهيز وضغط الحزمة...',
-        percent: 5,
-        fileName,
-        icon: '⚙️',
-      });
 
       const bpFolder = 'behavior_pack';
       const rpFolder = 'resource_pack';
@@ -679,7 +821,6 @@
       let scriptEntryPath = 'scripts/main.js';
       let previewIconUrl = '';
 
-      // 1) دمج الأصول الثنائية المحفوظة في window.loadedArchiveAssets عند تعديل مود مرفوع
       if (spec.preserveUploadedAssets && Object.keys(window.loadedArchiveAssets).length > 0) {
         const deletedSet = new Set(Array.isArray(spec.deletedPaths) ? spec.deletedPaths : []);
         for (const [assetPath, bytes] of Object.entries(window.loadedArchiveAssets)) {
@@ -689,7 +830,6 @@
         }
       }
 
-      // 2) فحص وإصلاح جميع ملفات .json و UUIDs تلقائياً قبل الضغط
       for (const f of files) {
         if (!f || !f.path) continue;
         const cleanPath = f.path.replace(/^\/+/, '');
@@ -716,15 +856,6 @@
         }
       }
 
-      setLiveDownloadCard({
-        visible: true,
-        stage: 'جاري تجهيز وضغط الحزمة...',
-        percent: 22,
-        fileName,
-        icon: '🎨',
-      });
-
-      // 3) توليد أيقونات وأنسجة PNG 16×16 عبر Canvas
       const textureEntries =
         textures.length > 0
           ? textures
@@ -752,7 +883,6 @@
       zip.file(`${bpFolder}/pack_icon.png`, base64ToUint8Array(packIcon.base64));
       zip.file(`${rpFolder}/pack_icon.png`, base64ToUint8Array(packIcon.base64));
 
-      // 4) إنشاء manifest.json مع UUIDs v4 صحيحة تلقائياً إذا لم يُرسل صراحةً
       if (!hasBpManifest) {
         const bpModules = [
           {
@@ -826,146 +956,115 @@
         zip.file(`${rpFolder}/manifest.json`, JSON.stringify(rpManifest, null, 2));
       }
 
-      // 5) ضغط الحزمة عبر JSZip generateAsync مع تتبع النسبة الحقيقية عبر onUpdate
-      const blob = await zip.generateAsync(
-        {
-          type: 'blob',
-          mimeType: 'application/zip',
-          compression: 'DEFLATE',
-          compressionOptions: { level: 6 },
-        },
-        (metadata) => {
-          const pct = Math.max(25, Math.min(100, Math.round(metadata.percent || 0)));
-          setLiveDownloadCard({
-            visible: true,
-            stage: 'جاري تجهيز وضغط الحزمة...',
-            percent: pct,
-            fileName,
-            icon: '⚙️',
-          });
-        }
-      );
-
       const pkgId = generateUUID();
       const filesCount = Object.keys(zip.files).filter((k) => !zip.files[k].dir).length;
 
       const record = {
         pkgId,
         fileName,
-        zipShareFileName,
         addonName,
         modId,
         description: spec.description || 'حزمة إضافات ماين كرافت بيدروك جاهزة للتثبيت',
         filesCount,
-        blob,
-        base64DataUrl: null,
+        zip,
+        base64Data: null,
+        dataUrl: null,
         previewIconUrl,
       };
 
       AppState.generatedPackages[pkgId] = record;
-      setLiveDownloadCard({ visible: false });
       return record;
     }
 
     /**
-     * سلسلة التبديل الذاتي لطرق الحفظ في الأندرويد / Capacitor WebView:
-     * 1) مشاركة ملف .zip بصيغة application/zip عبر navigator.share لفتحه مباشرة في ZArchiver.
-     * 2) الخطة الثانية: التحميل عبر Blob URL (<a download>).
-     * 3) الخطة الثالثة: التحميل عبر Base64 Data URI (data:application/octet-stream;base64,...).
+     * دالة تحميل/حفظ المود المحدّثة وفق الخطوات المطلوبة:
+     * 1. إظهار شريط تقدم عائم (Progress Toast) في أعلى الشاشة يعرض نسبة ضغط الملف من 0% إلى 100% باستخدام onUpdate في JSZip.
+     * 2. توليد الملف بصيغة base64 عبر zip.generateAsync({ type: 'base64' }, (meta) => { ... }).
+     * 3. إذا كان يعمل داخل Capacitor (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem):
+     *    - طلب صلاحية التخزين عبر requestPermissions().
+     *    - كتابة الملف في مجلد Download على EXTERNAL_STORAGE عبر writeFile({ path: 'Download/' + fileName, data: base64Data, directory: 'EXTERNAL_STORAGE', recursive: true }).
+     *    - إظهار إشعار أخضر: "✅ تم حفظ المود بنجاح في مجلد Download! افتح ZArchiver لتجده."
+     * 4. إذا لم يكن متاحاً (متصفح عادي): التنزيل عبر رابط data:application/octet-stream;base64,...
      */
     async function downloadMcaddonForCapacitor(pkgId) {
       const pkg = AppState.generatedPackages[pkgId];
-      if (!pkg || !pkg.blob) {
+      if (!pkg || !pkg.zip) {
         showToast('الملف غير موجود في الذاكرة الحالية. أعد توليد المود لتنزيله.');
         return;
       }
 
-      const blob = pkg.blob;
-      const displayFileName = pkg.fileName.endsWith('.mcaddon') ? pkg.fileName : `${pkg.fileName}.mcaddon`;
-      const shareZipName = pkg.zipShareFileName || displayFileName.replace(/\.mcaddon$/i, '.zip');
+      const fileName = pkg.fileName.endsWith('.mcaddon') ? pkg.fileName : `${pkg.fileName}.mcaddon`;
 
-      setLiveDownloadCard({
-        visible: true,
-        stage: 'جاري فتح ZArchiver / مدير الحفظ...',
-        percent: 100,
-        fileName: shareZipName,
-        icon: '📤',
-        hideProgressBar: true,
-      });
+      // 1 & 2) إظهار شريط التقدم العائم في أعلى الشاشة وتوليد الملف بصيغة base64 عبر JSZip onUpdate
+      showTopProgressToast(`جاري ضغط ${fileName}...`, 0);
 
-      // 1) المحاولة الأولى: مشاركة ملف .zip بصيغة application/zip عبر navigator.share
-      const shareFile = new File([blob], shareZipName, { type: 'application/zip' });
-      try {
-        if (typeof navigator !== 'undefined' && navigator.share && (!navigator.canShare || navigator.canShare({ files: [shareFile] }))) {
-          await navigator.share({
-            files: [shareFile],
-            title: shareZipName,
+      let base64Data = pkg.base64Data;
+      if (!base64Data) {
+        base64Data = await pkg.zip.generateAsync(
+          {
+            type: 'base64',
+            compression: 'DEFLATE',
+            compressionOptions: { level: 6 },
+          },
+          (meta) => {
+            const pct = Math.max(0, Math.min(100, Math.round((meta && meta.percent) || 0)));
+            showTopProgressToast(`جاري ضغط ${fileName}...`, pct);
+          }
+        );
+        pkg.base64Data = base64Data;
+      } else {
+        showTopProgressToast(`جاري ضغط ${fileName}...`, 100);
+      }
+
+      const dataUrl = `data:application/octet-stream;base64,${base64Data}`;
+      pkg.dataUrl = dataUrl;
+
+      // 3) التحقق من بيئة Capacitor Filesystem
+      const filesystemPlugin =
+        typeof window !== 'undefined' &&
+        window.Capacitor &&
+        window.Capacitor.Plugins &&
+        window.Capacitor.Plugins.Filesystem
+          ? window.Capacitor.Plugins.Filesystem
+          : null;
+
+      if (filesystemPlugin) {
+        try {
+          if (typeof filesystemPlugin.requestPermissions === 'function') {
+            await filesystemPlugin.requestPermissions();
+          }
+
+          await filesystemPlugin.writeFile({
+            path: 'Download/' + fileName,
+            data: base64Data,
+            directory: 'EXTERNAL_STORAGE',
+            recursive: true,
           });
-          setLiveDownloadCard({ visible: false });
-          showCompletionToast(shareZipName);
+
+          showSuccessToast('✅ تم حفظ المود بنجاح في مجلد Download! افتح ZArchiver لتجده.');
           return;
-        }
-      } catch (shareErr) {
-        if (shareErr && shareErr.name === 'AbortError') {
-          setLiveDownloadCard({ visible: false });
-          return;
+        } catch (fsErr) {
+          showToast(`تعذر الحفظ المباشر عبر Filesystem (${fsErr?.message || 'خطأ'})، جاري التنزيل عبر المتصفح...`);
         }
       }
 
-      // 2) الخطة الثانية: التحميل عبر Blob URL (<a download>)
+      // 4) التنزيل عبر رابط data:application/octet-stream;base64,... عند الفتح من المتصفح أو كخطة بديلة
       try {
-        const blobUrl = URL.createObjectURL(blob);
-        const blobLink = document.createElement('a');
-        blobLink.href = blobUrl;
-        blobLink.download = displayFileName;
-        blobLink.style.display = 'none';
-        document.body.appendChild(blobLink);
-        blobLink.click();
-        document.body.removeChild(blobLink);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
-
-        setLiveDownloadCard({ visible: false });
-        showToast('تم التحويل تلقائياً إلى تحميل Blob URL');
-        showCompletionToast(displayFileName);
-        return;
-      } catch (_blobErr) {
-        // الانتقال تلقائياً إلى الخطة الثالثة (Base64 Data URI)
-      }
-
-      // 3) الخطة الثالثة: التحميل عبر Base64 Data URI (data:application/octet-stream;base64,...)
-      try {
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const result = String(reader.result || '');
-            const base64Part = result.includes(',') ? result.split(',')[1] : result;
-            resolve(`data:application/octet-stream;base64,${base64Part}`);
-          };
-          reader.onerror = () => reject(reader.error || new Error('FileReader conversion failed'));
-          reader.readAsDataURL(blob);
-        });
-
-        pkg.base64DataUrl = dataUrl;
-
-        const dataUriLink = document.createElement('a');
-        dataUriLink.href = dataUrl;
-        dataUriLink.download = displayFileName;
-        dataUriLink.style.display = 'none';
-        document.body.appendChild(dataUriLink);
-        dataUriLink.click();
-        document.body.removeChild(dataUriLink);
-
-        setLiveDownloadCard({ visible: false });
-        showToast('تم التحويل تلقائياً إلى Base64 Data URI');
-        showCompletionToast(displayFileName);
-      } catch (_dataUriErr) {
-        setLiveDownloadCard({ visible: false });
-        showToast('تعذر تنزيل أو مشاركة الملف في هذه البيئة.');
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showSuccessToast(`✅ تم تجهيز وتنزيل ${fileName} بنجاح!`);
+      } catch (_dlErr) {
+        showToast('تعذر تنزيل الملف في هذا المتصفح.');
       }
     }
 
     /* =====================================================================
-       9. هندسة أوامر الذكاء الاصطناعي والاتصال بـ Gemini مع إعادة المحاولة التلقائية
+       5. إعدادات API و Gemini مع إعادة المحاولة التلقائية
     ====================================================================== */
     function initAuthAndConfig() {
       AppState.apiKey = safeStorageGet(STORAGE_KEYS.API_KEY, '') || '';
@@ -1032,7 +1131,7 @@
     }
 
     /* =====================================================================
-       5. إدارة القائمة الجانبية وحفظ المحادثات (Chat History Sidebar)
+       6. إدارة القائمة الجانبية وحفظ المحادثات (Chat History Sidebar)
     ====================================================================== */
     function loadChatsFromStorage() {
       const saved = safeStorageGetJSON(STORAGE_KEYS.CHATS, []);
@@ -1184,7 +1283,7 @@
     }
 
     /* =====================================================================
-       6. رفع وفك ضغط الملفات عبر JSZip (Images + .mcaddon / .mcpack / .zip)
+       7. رفع وفك ضغط الملفات عبر JSZip (Images + .mcaddon / .mcpack / .zip)
     ====================================================================== */
     function triggerAttachmentPicker() {
       const input = document.getElementById('universal-file-input');
@@ -1201,7 +1300,6 @@
       for (const file of files) {
         const lower = file.name.toLowerCase();
 
-        // 1) الصور المرفقة
         if (file.type.startsWith('image/') || /\.(png|jpg|jpeg|webp)$/i.test(lower)) {
           try {
             const dataUrl = await readFileAsDataURL(file);
@@ -1220,7 +1318,6 @@
           continue;
         }
 
-        // 2) حزم المودات المضغوطة (.mcaddon / .mcpack / .zip)
         if (/\.(mcaddon|mcpack|zip)$/i.test(lower)) {
           try {
             showToast(`جاري فك ضغط وتحليل ${file.name}...`);
@@ -1256,11 +1353,6 @@
       });
     }
 
-    /**
-     * فك ضغط ذكي للأرشيف:
-     * - يحتفظ بالصور والأصوات والمجسمات الثقيلة في window.loadedArchiveAssets دون إرسالها كنصوص للـ API
-     * - يجمع فهرس المسارات ومحتوى الأكواد الأساسية (manifest.json, .js, .json) فقط
-     */
     async function extractAddonArchiveSmart(file) {
       if (typeof JSZip === 'undefined') {
         throw new Error('مكتبة JSZip غير متوفرة.');
@@ -1282,7 +1374,6 @@
           const fullPath = prefix ? `${prefix}/${entry.name}` : entry.name;
           const lowerPath = fullPath.toLowerCase();
 
-          // فك الحزم الفرعية (.mcpack / .zip) داخل .mcaddon
           if (lowerPath.endsWith('.mcpack') || lowerPath.endsWith('.zip')) {
             try {
               const nestedBytes = await entry.async('uint8array');
@@ -1376,407 +1467,7 @@
     }
 
     /* =====================================================================
-       7. محرك توليد بيكسل آرت 16x16 عبر HTML5 Canvas (PNG)
-          يدعم مصفوفات الألوان 16x16 وتعليمات الرسم البرمجية أو التوليد التلقائي
-    ====================================================================== */
-    function renderPixelArtTextureToPng(textureSpec = {}) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 16;
-      canvas.height = 16;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, 16, 16);
-
-      // الحالة 1: مصفوفة بيكسل 16×16 صريحة من النموذج (pixels: string[][])
-      if (Array.isArray(textureSpec.pixels) && textureSpec.pixels.length === 16) {
-        for (let y = 0; y < 16; y++) {
-          const row = textureSpec.pixels[y];
-          if (!Array.isArray(row)) continue;
-          for (let x = 0; x < Math.min(16, row.length); x++) {
-            const color = row[x];
-            if (color && color !== 'transparent' && color !== '.' && color !== '0') {
-              ctx.fillStyle = color;
-              ctx.fillRect(x, y, 1, 1);
-            }
-          }
-        }
-        const dataUrl = canvas.toDataURL('image/png');
-        return { dataUrl, base64: dataUrl.split(',')[1] };
-      }
-
-      // الحالة 2: تعليمات رسم برمجية (instructions: [{ x, y, w, h, color }])
-      if (Array.isArray(textureSpec.instructions) && textureSpec.instructions.length > 0) {
-        for (const cmd of textureSpec.instructions) {
-          if (!cmd || !cmd.color) continue;
-          ctx.fillStyle = cmd.color;
-          ctx.fillRect(
-            Number(cmd.x) || 0,
-            Number(cmd.y) || 0,
-            Number(cmd.w) || 1,
-            Number(cmd.h) || 1
-          );
-        }
-        const dataUrl = canvas.toDataURL('image/png');
-        return { dataUrl, base64: dataUrl.split(',')[1] };
-      }
-
-      // الحالة 3: توليد بيكسل آرت متماثل وعالي التباين بناءً على الاسم ولوحة الألوان
-      const seedText = String(textureSpec.seed || textureSpec.path || 'bedrock_item');
-      let hash = 2166136261;
-      for (let i = 0; i < seedText.length; i++) {
-        hash ^= seedText.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-      }
-      const nextRand = () => {
-        hash ^= hash << 13;
-        hash ^= hash >>> 17;
-        hash ^= hash << 5;
-        return ((hash >>> 0) % 1000) / 1000;
-      };
-
-      const palettes = [
-        ['#1E1B18', '#D97757', '#F4A261', '#FFE8D6'],
-        ['#14213D', '#00B4D8', '#90E0EF', '#CAF0F8'],
-        ['#1B4332', '#2D6A4F', '#52B788', '#B7E4C7'],
-        ['#2B193D', '#7B2CBF', '#C77DFF', '#E0AAFF'],
-        ['#3D2B1F', '#B08968', '#DDB892', '#EDE0D4'],
-      ];
-
-      const pal =
-        Array.isArray(textureSpec.palette) && textureSpec.palette.length >= 3
-          ? textureSpec.palette
-          : palettes[Math.abs(hash) % palettes.length];
-
-      const outline = pal[0] || '#181816';
-      const primary = pal[1] || '#D97757';
-      const highlight = pal[2] || '#F4A261';
-      const accent = pal[3] || '#FFFFFF';
-
-      const isBlock = /block|ore|brick|stone|wood|plank|log|machine|furnace|table|terrain/i.test(seedText);
-
-      if (isBlock) {
-        for (let y = 0; y < 16; y++) {
-          for (let x = 0; x < 16; x++) {
-            const isBorder = x === 0 || y === 0 || x === 15 || y === 15;
-            if (isBorder) {
-              ctx.fillStyle = outline;
-            } else {
-              const r = nextRand();
-              if (r < 0.16) ctx.fillStyle = accent;
-              else if (r < 0.46) ctx.fillStyle = highlight;
-              else ctx.fillStyle = primary;
-            }
-            ctx.fillRect(x, y, 1, 1);
-          }
-        }
-      } else {
-        const grid = Array.from({ length: 16 }, () => Array(16).fill(null));
-        for (let y = 2; y <= 13; y++) {
-          for (let x = 2; x <= 7; x++) {
-            const dist = Math.abs(x - 7.5) + Math.abs(y - 7.5);
-            const r = nextRand();
-            if (dist < 4.5 || (dist < 6.5 && r > 0.36)) {
-              const col = r > 0.78 ? accent : r > 0.42 ? highlight : primary;
-              grid[y][x] = col;
-              grid[y][15 - x] = col;
-            }
-          }
-        }
-
-        const dirs = [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ];
-        for (let y = 1; y < 15; y++) {
-          for (let x = 1; x < 15; x++) {
-            if (!grid[y][x]) continue;
-            for (const [dx, dy] of dirs) {
-              if (!grid[y + dy][x + dx]) {
-                grid[y + dy][x + dx] = outline;
-              }
-            }
-          }
-        }
-
-        for (let y = 0; y < 16; y++) {
-          for (let x = 0; x < 16; x++) {
-            if (grid[y][x]) {
-              ctx.fillStyle = grid[y][x];
-              ctx.fillRect(x, y, 1, 1);
-            }
-          }
-        }
-      }
-
-      const dataUrl = canvas.toDataURL('image/png');
-      return {
-        dataUrl,
-        base64: dataUrl.split(',')[1],
-      };
-    }
-
-    function base64ToUint8Array(base64) {
-      const bin = atob(base64);
-      const len = bin.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) {
-        bytes[i] = bin.charCodeAt(i);
-      }
-      return bytes;
-    }
-
-    /* =====================================================================
-       8. محرك الإصلاح الذاتي لملفات JSON و UUIDs وتجميع الحزمة مع شريط التقدم
-    ====================================================================== */
-    async function assembleMcaddonPackage(spec) {
-      if (typeof JSZip === 'undefined') {
-        throw new Error('مكتبة JSZip غير محمّلة.');
-      }
-
-      const zip = new JSZip();
-      const addonName = (spec.addonName || 'BedrockCustomAddon').trim();
-      const modId = (spec.modId || addonName.toLowerCase().replace(/[^a-z0-9_]/g, '_')).trim() || 'custom_addon';
-      const safeFileNameBase = addonName.replace(/[^a-zA-Z0-9_\-\u0600-\u06FF]/g, '_') || 'bedrock_addon';
-      const fileName = `${safeFileNameBase}.mcaddon`;
-
-      const bpFolder = 'behavior_pack';
-      const rpFolder = 'resource_pack';
-
-      const bpHeaderUuid = generateUUID();
-      const bpModuleUuid = generateUUID();
-      const bpScriptUuid = generateUUID();
-      const rpHeaderUuid = generateUUID();
-      const rpModuleUuid = generateUUID();
-
-      const files = Array.isArray(spec.files) ? spec.files : [];
-      const textures = Array.isArray(spec.textures) ? spec.textures : [];
-
-      let hasBpManifest = false;
-      let hasRpManifest = false;
-      let hasScriptEntry = false;
-      let scriptEntryPath = 'scripts/main.js';
-      let previewIconUrl = '';
-
-      // 1) دمج الأصول الثنائية المحفوظة في window.loadedArchiveAssets عند تعديل مود مرفوع
-      if (spec.preserveUploadedAssets && Object.keys(window.loadedArchiveAssets).length > 0) {
-        const deletedSet = new Set(Array.isArray(spec.deletedPaths) ? spec.deletedPaths : []);
-        for (const [assetPath, bytes] of Object.entries(window.loadedArchiveAssets)) {
-          if (!deletedSet.has(assetPath)) {
-            zip.file(assetPath, bytes);
-          }
-        }
-      }
-
-      // 2) إضافة ملفات الكود والـ JSON المولدة
-      for (const f of files) {
-        if (!f || !f.path) continue;
-        const cleanPath = f.path.replace(/^\/+/, '');
-        const contentStr = typeof f.content === 'string' ? f.content : JSON.stringify(f.content, null, 2);
-
-        if (cleanPath.endsWith('behavior_pack/manifest.json')) hasBpManifest = true;
-        if (cleanPath.endsWith('resource_pack/manifest.json')) hasRpManifest = true;
-        if (cleanPath.startsWith('behavior_pack/scripts/') && cleanPath.endsWith('.js')) {
-          hasScriptEntry = true;
-          scriptEntryPath = cleanPath.replace(/^behavior_pack\//, '');
-        }
-
-        zip.file(cleanPath, contentStr);
-      }
-
-      // 3) توليد أيقونات وأنسجة PNG 16×16 عبر Canvas
-      const textureEntries =
-        textures.length > 0
-          ? textures
-          : [
-              {
-                path: `${rpFolder}/textures/items/${modId}_icon.png`,
-                seed: addonName,
-                palette: ['#1E1B18', '#D97757', '#F4A261', '#FFE8D6'],
-              },
-            ];
-
-      for (const tex of textureEntries) {
-        if (!tex || !tex.path) continue;
-        const cleanTexPath = tex.path.replace(/^\/+/, '');
-        const rendered = renderPixelArtTextureToPng(tex);
-        if (!previewIconUrl) previewIconUrl = rendered.dataUrl;
-        zip.file(cleanTexPath, base64ToUint8Array(rendered.base64));
-      }
-
-      // توليد pack_icon.png لكل من BP و RP
-      const packIcon = renderPixelArtTextureToPng({
-        seed: addonName + '_pack',
-        palette: ['#191919', '#D97757', '#F2A65A', '#ECECEC'],
-      });
-      if (!previewIconUrl) previewIconUrl = packIcon.dataUrl;
-      zip.file(`${bpFolder}/pack_icon.png`, base64ToUint8Array(packIcon.base64));
-      zip.file(`${rpFolder}/pack_icon.png`, base64ToUint8Array(packIcon.base64));
-
-      // 4) إنشاء manifest.json تلقائياً إذا لم يُرسل صراحةً
-      if (!hasBpManifest) {
-        const bpModules = [
-          {
-            type: 'data',
-            uuid: bpModuleUuid,
-            version: [1, 0, 0],
-          },
-        ];
-        if (hasScriptEntry) {
-          bpModules.push({
-            type: 'script',
-            language: 'javascript',
-            uuid: bpScriptUuid,
-            version: [1, 0, 0],
-            entry: scriptEntryPath,
-          });
-        }
-
-        const bpManifest = {
-          format_version: 2,
-          header: {
-            name: `${addonName} (BP)`,
-            description: spec.description || 'Generated by Bedrock Add-on Architect',
-            uuid: bpHeaderUuid,
-            version: [1, 0, 0],
-            min_engine_version: [1, 21, 0],
-          },
-          modules: bpModules,
-          dependencies: [
-            {
-              uuid: rpHeaderUuid,
-              version: [1, 0, 0],
-            },
-            ...(hasScriptEntry
-              ? [
-                  {
-                    module_name: '@minecraft/server',
-                    version: '1.14.0',
-                  },
-                ]
-              : []),
-          ],
-        };
-        zip.file(`${bpFolder}/manifest.json`, JSON.stringify(bpManifest, null, 2));
-      }
-
-      if (!hasRpManifest) {
-        const rpManifest = {
-          format_version: 2,
-          header: {
-            name: `${addonName} (RP)`,
-            description: spec.description || 'Generated by Bedrock Add-on Architect',
-            uuid: rpHeaderUuid,
-            version: [1, 0, 0],
-            min_engine_version: [1, 21, 0],
-          },
-          modules: [
-            {
-              type: 'resources',
-              uuid: rpModuleUuid,
-              version: [1, 0, 0],
-            },
-          ],
-        };
-        zip.file(`${rpFolder}/manifest.json`, JSON.stringify(rpManifest, null, 2));
-      }
-
-      // 5) إنشاء Blob الناتج عن JSZip
-      const blob = await zip.generateAsync({
-        type: 'blob',
-        mimeType: 'application/octet-stream',
-        compression: 'DEFLATE',
-        compressionOptions: { level: 6 },
-      });
-
-      const pkgId = generateUUID();
-      const filesCount = Object.keys(zip.files).filter((k) => !zip.files[k].dir).length;
-
-      const record = {
-        pkgId,
-        fileName,
-        addonName,
-        modId,
-        description: spec.description || 'حزمة إضافات ماين كرافت بيدروك جاهزة للتثبيت',
-        filesCount,
-        blob,
-        base64DataUrl: null,
-        previewIconUrl,
-      };
-
-      AppState.generatedPackages[pkgId] = record;
-      setLiveDownloadCard({ visible: false });
-      return record;
-    }
-
-    /**
-     * سلسلة التبديل الذاتي لطرق الحفظ في الأندرويد / Capacitor WebView:
-     * 1) مشاركة ملف .zip بصيغة application/zip عبر navigator.share لفتحه مباشرة في ZArchiver.
-     * 2) الخطة الثانية: التحميل عبر Blob URL (<a download>).
-     * 3) الخطة الثالثة: التحميل عبر Base64 Data URI (data:application/octet-stream;base64,...).
-     */
-    async function downloadMcaddonForCapacitor(pkgId) {
-      const pkg = AppState.generatedPackages[pkgId];
-      if (!pkg || !pkg.blob) {
-        showToast('الملف غير موجود في الذاكرة الحالية. أعد توليد المود لتنزيله.');
-        return;
-      }
-
-      const blob = pkg.blob;
-      const fileName = pkg.fileName.endsWith('.mcaddon') ? pkg.fileName : `${pkg.fileName}.mcaddon`;
-
-      // 1) إنشاء ملف حقيقي من كود الـ Blob الناتج عن JSZip
-      const file = new File([blob], fileName, { type: 'application/octet-stream' });
-
-      // 2) التحقق من دعم المشاركة الأصلية للأندرويد واستدعاؤها
-      try {
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            title: fileName,
-          });
-          showToast(`تم فتح قائمة مشاركة أندرويد لملف ${fileName}`);
-          return;
-        }
-      } catch (shareErr) {
-        // تجاهل AbortError إذا قام المستخدم بإغلاق نافذة المشاركة بنفسه
-        if (shareErr && shareErr.name === 'AbortError') {
-          return;
-        }
-        // الانتقال التلقائي للخطة الاحتياطية عند أي فشل تقني آخر
-      }
-
-      // 3) الخطة الاحتياطية: تحويل الـ Blob عبر FileReader إلى رابط data:application/octet-stream;base64,...
-      try {
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const result = String(reader.result || '');
-            const base64Part = result.includes(',') ? result.split(',')[1] : result;
-            resolve(`data:application/octet-stream;base64,${base64Part}`);
-          };
-          reader.onerror = () => reject(reader.error || new Error('FileReader conversion failed'));
-          reader.readAsDataURL(blob);
-        });
-
-        pkg.base64DataUrl = dataUrl;
-
-        const hiddenLink = document.createElement('a');
-        hiddenLink.href = dataUrl;
-        hiddenLink.download = fileName;
-        hiddenLink.style.display = 'none';
-        document.body.appendChild(hiddenLink);
-        hiddenLink.click();
-        document.body.removeChild(hiddenLink);
-
-        showToast(`بدأ تنزيل ${fileName} عبر الرابط الاحتياطي.`);
-      } catch (_fallbackErr) {
-        showToast('تعذر تنزيل أو مشاركة الملف في هذه البيئة.');
-      }
-    }
-
-    /* =====================================================================
-       9. هندسة أوامر الذكاء الاصطناعي والاتصال بـ Gemini مع إعادة المحاولة التلقائية
+       8. هندسة أوامر الذكاء الاصطناعي والاتصال بـ Gemini مع إعادة المحاولة التلقائية
     ====================================================================== */
     const ARCHITECT_SYSTEM_PROMPT = `أنت كبير مهندسي البرمجيات ومصمم تجارب المستخدمين، وخبير عالمي في تطوير وتعديل إضافات ماين كرافت بيدروك (Minecraft Bedrock Add-ons: Behavior Packs, Resource Packs, @minecraft/server Scripting API, JSON, .geo.json, & 16x16 Pixel Art).
 
@@ -1818,7 +1509,6 @@
 
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-      // في المحاولة الثانية يتم تقليص حجم السياق والنصوص المرسلة تلقائياً لتجاوز ضغط الشبكة أو حجم الحمولة
       const messagesSlice = attempt > 0 ? chatMessages.slice(-4) : chatMessages;
       const maxContextChars = attempt > 0 ? 6000 : 45000;
 
@@ -1909,14 +1599,12 @@
       let thinkingText = '';
       let buildSpec = null;
 
-      // 1) استخراج خطة التفكير من <thinking>...</thinking>
       const thinkingMatch = workingText.match(/<thinking>([\s\S]*?)<\/thinking>/i);
       if (thinkingMatch) {
         thinkingText = thinkingMatch[1].trim();
         workingText = workingText.replace(thinkingMatch[0], '').trim();
       }
 
-      // 2) استخراج كتلة بناء الحزمة من <MCADDON_JSON>...</MCADDON_JSON>
       const jsonMatch = workingText.match(/<MCADDON_JSON>([\s\S]*?)<\/MCADDON_JSON>/i);
       if (jsonMatch) {
         workingText = workingText.replace(jsonMatch[0], '').trim();
@@ -1952,14 +1640,14 @@
       return {
         displayText:
           workingText ||
-          'تم تصميم وبناء حزمة المود بنجاح! اضغط على زر التصدير بالأسفل لمشاركتها مع ZArchiver أو Minecraft.',
+          'تم تصميم وبناء حزمة المود بنجاح! اضغط على زر التحميل بالأسفل لحفظه في مجلد Download.',
         thinking: thinkingText,
         buildSpec,
       };
     }
 
     /* =====================================================================
-       10. إرسال الرسائل وتعديلها وإعادة البناء (Edit Message & Branching)
+       9. إرسال الرسائل وتعديلها وإعادة البناء (Edit Message & Branching)
     ====================================================================== */
     async function handleSendMessage() {
       if (AppState.isGenerating) return;
@@ -2054,7 +1742,6 @@
       const chat = getActiveChat();
       if (!chat || !chat.messages[msgIndex]) return;
 
-      // تحديث الرسالة وحذف جميع الرسائل والردود التي تلتها (Branching)
       chat.messages[msgIndex].text = newText;
       chat.messages[msgIndex].timestamp = Date.now();
       chat.messages = chat.messages.slice(0, msgIndex + 1);
@@ -2065,7 +1752,6 @@
       renderSidebarHistory();
       renderActiveChat();
 
-      // إعادة الإرسال للـ API لإعادة بناء المود من هذه النقطة
       await runAssistantGeneration(chat);
     }
 
@@ -2122,7 +1808,7 @@
     }
 
     /* =====================================================================
-       11. عرض الرسائل والبطاقات التفاعلية في الواجهة
+       10. عرض الرسائل والبطاقات التفاعلية في الواجهة
     ====================================================================== */
     function formatMessageBodyHtml(text = '') {
       const escaped = escapeHtml(text);
@@ -2168,7 +1854,7 @@
             <div class="space-y-2">
               <h3 class="text-xl sm:text-2xl font-bold text-[#ECECEC]">معماري إضافات ماين كرافت بيدروك</h3>
               <p class="text-xs sm:text-sm text-[#9B9A94] max-w-lg mx-auto leading-relaxed">
-                ابتكر مودات كاملة بأيقونات بيكسل آرت <span class="font-mono text-[#ECECEC]">16×16</span> وسكربتات <span class="font-mono text-[#D97757]">@minecraft/server</span>، أو ارفع حزمة <span class="font-mono text-[#ECECEC]">.mcaddon</span> من ZArchiver لتعديلها ومشاركتها مباشرة.
+                ابتكر مودات كاملة بأيقونات بيكسل آرت <span class="font-mono text-[#ECECEC]">16×16</span> وسكربتات <span class="font-mono text-[#D97757]">@minecraft/server</span>، أو ارفع حزمة <span class="font-mono text-[#ECECEC]">.mcaddon</span> من ZArchiver لتعديلها وحفظها في <span class="font-mono text-[#ECECEC]">Download</span> مباشرة.
               </p>
             </div>
 
@@ -2242,7 +1928,6 @@
           `;
         }
 
-        // رسالة المساعد الذكي
         const thinkingHtml = msg.thinking
           ? `
             <details class="mb-3 rounded-2xl bg-[#20201E] border border-[#30302D] overflow-hidden">
@@ -2282,7 +1967,7 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
-                <span>تحميل / مشاركة المود</span>
+                <span>تحميل المود</span>
               </button>
             </div>
           `
@@ -2345,7 +2030,7 @@
     }
 
     /* =====================================================================
-       12. بدء تشغيل التطبيق بأمان عند اكتمال تحميل DOM
+       11. بدء تشغيل التطبيق بأمان عند اكتمال تحميل DOM
     ====================================================================== */
     window.addEventListener('DOMContentLoaded', () => {
       initAuthAndConfig();
