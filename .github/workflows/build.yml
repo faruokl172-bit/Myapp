@@ -11,9 +11,6 @@ on:
         description: 'Package ID'
         required: true
         default: 'com.app.mywebapp'
-      html_content:
-        description: 'Base64 HTML Content'
-        required: true
 
 jobs:
   build:
@@ -21,6 +18,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -32,13 +32,13 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Initialize Project & Decode HTML
+      - name: Initialize Project & Copy HTML
         run: |
           mkdir -p myapp/www
+          cp index.html myapp/www/index.html
           cd myapp
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          echo "${{ github.event.inputs.html_content }}" | base64 -d > www/index.html
           npx cap init "${{ github.event.inputs.app_name }}" "${{ github.event.inputs.package_id }}" --web-dir www
           npx cap add android
 
@@ -57,3 +57,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           
+  
