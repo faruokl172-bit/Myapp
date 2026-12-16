@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Bedrock Add-on Architect — معماري مودات ماين كرافت بيدروك</title>
+  <title>معماري إضافات ماين كرافت بيدروك — Bedrock Add-on Architect</title>
 
-  <!-- خطوط عربية وبرمجية -->
+  <!-- خطوط عربية وبرمجية احترافية -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <!-- مكتبة Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- مكتبة JSZip لفك وضغط ملفات .mcaddon / .mcpack / .zip محلياً -->
+  <!-- مكتبة JSZip لفك وضغط حزم .mcaddon / .mcpack / .zip محلياً -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
   <script>
@@ -24,16 +24,16 @@
           colors: {
             claudeBg: '#191919',
             claudeSidebar: '#141413',
-            claudeInput: '#262624',
-            claudeCard: '#21211F',
-            claudeBorder: '#333330',
+            claudeCard: '#262624',
+            claudeCardAlt: '#20201E',
+            claudeBorder: '#353531',
             claudeText: '#ECECEC',
             claudeMuted: '#9B9A94',
             claudeCoral: '#D97757',
             claudeCoralHover: '#C56444',
           },
           fontFamily: {
-            sans: ['"IBM Plex Sans Arabic"', 'Inter', 'system-ui', 'sans-serif'],
+            sans: ['"IBM Plex Sans Arabic"', '"Cairo"', 'system-ui', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'monospace'],
           },
         },
@@ -56,12 +56,11 @@
       padding: 0;
       background-color: #191919;
       color: #ECECEC;
-      font-family: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+      font-family: "IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif;
       height: 100dvh;
       overflow: hidden;
     }
 
-    /* شريط تمرير أنيق */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -70,11 +69,11 @@
       background: transparent;
     }
     ::-webkit-scrollbar-thumb {
-      background: #353531;
+      background: #363632;
       border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #4B4B46;
+      background: #4E4E48;
     }
 
     .pixelated {
@@ -90,40 +89,44 @@
     .dot-2 { animation: pulseDot 1.3s infinite ease-in-out 0.18s; }
     .dot-3 { animation: pulseDot 1.3s infinite ease-in-out 0.36s; }
 
-    @keyframes fadeSlide {
+    @keyframes slideFadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .msg-enter {
-      animation: fadeSlide 0.2s ease-out forwards;
+      animation: slideFadeIn 0.2s ease-out forwards;
     }
   </style>
 </head>
 <body class="bg-[#191919] text-[#ECECEC] antialiased selection:bg-[#D97757]/30 selection:text-white">
 
-  <!-- =========================================================
-       شاشة الدخول لمرة واحدة (Safe Storage Login Modal)
-  ========================================================== -->
-  <div id="setup-screen" class="fixed inset-0 z-50 bg-[#191919] flex items-center justify-center p-4 overflow-y-auto hidden">
-    <div class="w-full max-w-md rounded-3xl bg-[#262624] border border-[#363632] p-6 sm:p-7 shadow-2xl space-y-5">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-[#D97757]/15 border border-[#D97757]/40 flex items-center justify-center text-[#D97757] shrink-0">
-          <!-- أيقونة مكعب هندسي -->
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-            <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
-            <path d="M12 22V12" />
-            <path d="M12 12L3 7" />
-            <path d="M12 12l9-5" />
-          </svg>
+  <!-- =====================================================================
+       1. شاشة الدخول والإعدادات لمرة واحدة (Safe Storage Login Modal)
+  ====================================================================== -->
+  <div id="setup-modal" class="fixed inset-0 z-50 bg-[#191919]/95 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto hidden">
+    <div class="w-full max-w-md rounded-3xl bg-[#262624] border border-[#383834] p-6 sm:p-7 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-[#D97757]/15 border border-[#D97757]/40 flex items-center justify-center text-[#D97757] shrink-0">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
+              <path d="M12 22V12" />
+              <path d="M12 12L3 7" />
+              <path d="M12 12l9-5" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-[#ECECEC]">معماري إضافات ماين كرافت بيدروك</h1>
+            <p class="text-xs text-[#9B9A94]">Bedrock Add-on Architect • Capacitor APK</p>
+          </div>
         </div>
-        <div>
-          <h1 class="text-lg font-bold text-[#ECECEC]">معماري مودات ماين كرافت بيدروك</h1>
-          <p class="text-xs text-[#9B9A94]">Bedrock Add-on Architect • واجهة Claude الداكنة</p>
-        </div>
+        <button id="close-setup-btn" type="button" onclick="closeSetupModal()" class="hidden p-2 rounded-xl bg-[#191919] hover:bg-[#31312E] text-[#9B9A94] hover:text-[#ECECEC] cursor-pointer" title="إغلاق">
+          ✕
+        </button>
       </div>
 
       <p class="text-xs sm:text-sm text-[#ECECEC]/90 leading-relaxed">
-        أدخل مفتاح <span class="text-[#D97757] font-semibold">Gemini API Key</span> لمرة واحدة فقط. يتم حفظ المفتاح واسم النموذج بأمان في ذاكرة جهازك المحلية للبدء الفوري في ابتكار وتعديل حزم <code class="font-mono text-xs bg-[#191919] px-1.5 py-0.5 rounded text-[#D97757]">.mcaddon</code>.
+        أدخل مفتاح <span class="text-[#D97757] font-semibold">Gemini API Key</span> واسم النموذج لمرة واحدة فقط. يتم حفظهما محلياً في ذاكرة التطبيق الآمنة للبدء الفوري في ابتكار وتعديل حزم <code class="font-mono text-xs bg-[#191919] px-1.5 py-0.5 rounded text-[#D97757]">.mcaddon</code>.
       </p>
 
       <form id="setup-form" onsubmit="handleSaveSetup(event)" class="space-y-4">
@@ -131,27 +134,27 @@
           <label for="setup-api-key" class="block text-xs font-medium text-[#ECECEC] mb-1.5">مفتاح Gemini API Key</label>
           <input id="setup-api-key" type="password" required autocomplete="off" dir="ltr"
                  placeholder="AIzaSy..."
-                 class="w-full px-3.5 py-3 rounded-2xl bg-[#191919] border border-[#383834] focus:border-[#D97757] text-sm font-mono text-[#ECECEC] placeholder-[#6E6D68] focus:outline-none" />
+                 class="w-full px-3.5 py-3 rounded-2xl bg-[#191919] border border-[#3A3A36] focus:border-[#D97757] text-sm font-mono text-[#ECECEC] placeholder-[#6E6D68] focus:outline-none" />
         </div>
 
         <div>
           <label for="setup-model-name" class="block text-xs font-medium text-[#ECECEC] mb-1.5">اسم نموذج Gemini</label>
           <input id="setup-model-name" type="text" required value="gemini-3.5-flash-lite" dir="ltr"
-                 class="w-full px-3.5 py-3 rounded-2xl bg-[#191919] border border-[#383834] focus:border-[#D97757] text-sm font-mono text-[#ECECEC] focus:outline-none" />
-          <p class="text-[11px] text-[#9B9A94] mt-1">الافتراضي: <span class="font-mono text-[#D97757]">gemini-3.5-flash-lite</span> (يمكنك تغييره لأي إصدار مثل gemini-2.5-flash).</p>
+                 class="w-full px-3.5 py-3 rounded-2xl bg-[#191919] border border-[#3A3A36] focus:border-[#D97757] text-sm font-mono text-[#ECECEC] focus:outline-none" />
+          <p class="text-[11px] text-[#9B9A94] mt-1">الافتراضي: <span class="font-mono text-[#D97757]">gemini-3.5-flash-lite</span> (يمكنك تغييره لأي نموذج متاح مثل gemini-2.5-flash).</p>
         </div>
 
         <button type="submit"
                 class="w-full py-3 rounded-2xl bg-[#D97757] hover:bg-[#C56444] active:scale-[0.99] text-white font-semibold text-sm transition cursor-pointer shadow-lg">
-          حفظ والدخول إلى مساحة العمل
+          حفظ الإعدادات والدخول
         </button>
       </form>
     </div>
   </div>
 
-  <!-- =========================================================
-       التخطيط الرئيسي للتطبيق (القائمة الجانبية + منطقة المحادثة)
-  ========================================================== -->
+  <!-- =====================================================================
+       2. الهيكل الرئيسي للتطبيق (Sidebar + Chat Area)
+  ====================================================================== -->
   <div id="app-shell" class="h-dvh w-full flex overflow-hidden relative">
 
     <!-- خلفية معتمة للقائمة الجانبية على الشاشات الصغيرة -->
@@ -160,7 +163,7 @@
 
     <!-- القائمة الجانبية لحفظ المحادثات (Chat History Sidebar) -->
     <aside id="history-sidebar"
-           class="fixed lg:static inset-y-0 right-0 z-40 w-72 max-w-[82vw] bg-[#141413] border-l border-[#2B2B28] flex flex-col transition-transform duration-200 ease-out translate-x-full lg:translate-x-0 shrink-0">
+           class="fixed lg:static inset-y-0 right-0 z-40 w-72 max-w-[84vw] bg-[#141413] border-l border-[#2B2B28] flex flex-col transition-transform duration-200 ease-out translate-x-full lg:translate-x-0 shrink-0">
 
       <!-- رأس القائمة الجانبية -->
       <div class="p-3.5 border-b border-[#262623] flex items-center justify-between gap-2">
@@ -171,29 +174,30 @@
         </button>
 
         <button type="button" onclick="toggleSidebar(false)" aria-label="إغلاق القائمة"
-                class="lg:hidden p-2.5 rounded-xl bg-[#21211F] hover:bg-[#2C2C29] text-[#9B9A94] hover:text-[#ECECEC] cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+                class="lg:hidden p-2.5 rounded-xl bg-[#20201E] hover:bg-[#2C2C29] text-[#9B9A94] hover:text-[#ECECEC] cursor-pointer">
+          ✕
         </button>
       </div>
 
-      <!-- قائمة المحادثات المحفوظة -->
-      <div class="px-3 pt-3 pb-1 text-[11px] font-medium text-[#9B9A94]">
-        المحادثات والمودات المحفوظة
+      <!-- عنوان القائمة -->
+      <div class="px-3.5 pt-3 pb-1 text-[11px] font-medium text-[#9B9A94] flex items-center justify-between">
+        <span>المحادثات والمودات المحفوظة</span>
+        <span id="chats-count-badge" class="font-mono text-[10px] text-[#7D7C77]">0</span>
       </div>
+
+      <!-- قائمة المحادثات -->
       <div id="chat-history-list" class="flex-1 overflow-y-auto px-2.5 py-1.5 space-y-1"></div>
 
-      <!-- تذييل القائمة الجانبية (إعدادات المفتاح والنموذج) -->
-      <div class="p-3 border-t border-[#262623] space-y-2">
-        <div class="px-2.5 py-2 rounded-xl bg-[#1E1E1C] border border-[#2C2C29] flex items-center justify-between gap-2">
+      <!-- تذييل القائمة الجانبية -->
+      <div class="p-3 border-t border-[#262623]">
+        <div class="px-3 py-2 rounded-2xl bg-[#1E1E1C] border border-[#2D2D2A] flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-[11px] text-[#9B9A94]">النموذج النشط</div>
+            <div class="text-[10px] text-[#9B9A94]">النموذج النشط</div>
             <div id="sidebar-model-label" class="text-xs font-mono text-[#D97757] truncate" dir="ltr">gemini-3.5-flash-lite</div>
           </div>
-          <button type="button" onclick="openSettingsModal()"
-                  class="px-2.5 py-1.5 rounded-lg bg-[#262624] hover:bg-[#32322F] text-[11px] text-[#ECECEC] border border-[#383834] transition cursor-pointer shrink-0">
-            تعديل المفتاح
+          <button type="button" onclick="openSetupModal(true)"
+                  class="px-2.5 py-1.5 rounded-xl bg-[#262624] hover:bg-[#32322F] text-[11px] text-[#ECECEC] border border-[#383834] transition cursor-pointer shrink-0">
+            الإعدادات
           </button>
         </div>
       </div>
@@ -214,52 +218,58 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h2 id="active-chat-title" class="text-sm sm:text-base font-bold text-[#ECECEC] truncate">
-                معماري مودات ماين كرافت بيدروك
+                معماري إضافات ماين كرافت بيدروك
               </h2>
               <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#D97757]/15 text-[#D97757] border border-[#D97757]/30">
-                Capacitor Ready
+                Bedrock 1.21+
               </span>
             </div>
           </div>
         </div>
 
+        <!-- أزرار التحكم العلوية -->
         <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openSetupModal(true)" title="تغيير مفتاح API أو النموذج"
+                  class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#262624] hover:bg-[#30302D] border border-[#353531] text-xs text-[#ECECEC] flex items-center gap-1.5 transition cursor-pointer">
+            <span class="text-[#D97757]">🔑</span>
+            <span class="hidden sm:inline">المفتاح / النموذج</span>
+          </button>
           <button type="button" onclick="createNewChat()"
-                  class="px-3 py-1.5 rounded-xl bg-[#262624] hover:bg-[#30302D] border border-[#353531] text-xs text-[#ECECEC] transition cursor-pointer">
+                  class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#262624] hover:bg-[#30302D] border border-[#353531] text-xs text-[#ECECEC] transition cursor-pointer">
             + جديد
           </button>
         </div>
       </header>
 
-      <!-- سجل الرسائل -->
+      <!-- منطقة عرض الرسائل -->
       <main id="messages-container" class="flex-1 overflow-y-auto px-3 sm:px-6 py-5 space-y-5">
-        <!-- يتم تعبئتها برمجياً -->
+        <!-- يتم بناؤها برمجياً -->
       </main>
 
-      <!-- منطقة الإدخال السفلية العائمة (#262624) -->
+      <!-- شريط الإدخال السفلي العائم (#262624) -->
       <footer class="shrink-0 px-3 sm:px-6 pb-3 sm:pb-5 pt-2 bg-gradient-to-t from-[#191919] via-[#191919] to-transparent">
         <div class="max-w-3xl mx-auto">
 
-          <!-- شريط المرفقات المحمّلة (صور أو حزم .mcaddon / .mcpack / .zip) -->
+          <!-- شريط معاينة المرفقات المحمّلة -->
           <div id="attachments-preview-bar" class="hidden flex-wrap items-center gap-2 mb-2.5 px-1"></div>
 
           <!-- صندوق الإدخال العائم -->
-          <div class="rounded-3xl bg-[#262624] border border-[#383834] focus-within:border-[#D97757]/70 shadow-2xl p-2 sm:p-2.5 transition">
+          <div class="rounded-3xl bg-[#262624] border border-[#383834] focus-within:border-[#D97757]/75 shadow-2xl p-2 sm:p-2.5 transition">
             <div class="flex items-end gap-2">
-              <!-- زر + الشامل لرفع الصور وحزم المودات من ZArchiver -->
+              <!-- زر '+' الشامل لرفع الصور وحزم .mcaddon / .mcpack / .zip -->
               <button type="button" onclick="triggerAttachmentPicker()" title="إرفاق صورة أو ملف مود (.mcaddon, .mcpack, .zip)"
-                      class="w-10 h-10 rounded-2xl bg-[#1D1D1B] hover:bg-[#31312E] border border-[#383834] text-[#ECECEC] hover:text-[#D97757] flex items-center justify-center text-xl font-medium transition cursor-pointer shrink-0">
+                      class="w-10 h-10 rounded-2xl bg-[#1A1A18] hover:bg-[#31312E] border border-[#383834] text-[#ECECEC] hover:text-[#D97757] flex items-center justify-center text-xl font-medium transition cursor-pointer shrink-0">
                 +
               </button>
               <input id="universal-file-input" type="file" multiple
                      accept="image/*,.mcaddon,.mcpack,.zip,application/zip,application/octet-stream"
                      onchange="handleAttachmentsSelected(event)" class="hidden" />
 
-              <!-- حقل كتابة الطلب -->
+              <!-- حقل إدخال النص -->
               <textarea id="chat-input" rows="1"
                         oninput="autoResizeTextarea(this)"
                         onkeydown="handleInputKeydown(event)"
-                        placeholder="اطلب ابتكار مود بيدروك جديد، أو ارفع .mcaddon من ZArchiver لفحصه وتعديله..."
+                        placeholder="صف فكرة المود، أو اضغط + لرفع صور أو ملف .mcaddon من ZArchiver..."
                         class="flex-1 bg-transparent text-sm sm:text-[15px] text-[#ECECEC] placeholder-[#8E8D87] resize-none max-h-40 py-2 px-1.5 focus:outline-none leading-relaxed"></textarea>
 
               <!-- زر الإرسال -->
@@ -273,14 +283,14 @@
           </div>
 
           <div class="text-center text-[11px] text-[#8E8D87] mt-2">
-            يدعم تصدير ومشاركة <span class="font-mono text-[#D97757]">.mcaddon</span> مباشرة إلى ZArchiver و Minecraft عبر Android Share API
+            مجهّز لبيئة <span class="text-[#D97757] font-medium">Android Capacitor</span> • تصدير ومشاركة <span class="font-mono text-[#ECECEC]">.mcaddon</span> مباشرة إلى ZArchiver و Minecraft
           </div>
         </div>
       </footer>
     </div>
   </div>
 
-  <!-- إشعار عائم بديل عن alert() -->
+  <!-- إشعار عائم أنيق بديل عن alert() -->
   <div id="toast-banner"
        class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#262624] border border-[#D97757]/60 text-xs sm:text-sm text-[#ECECEC] shadow-2xl max-w-[92vw]">
     <span class="w-2 h-2 rounded-full bg-[#D97757] shrink-0"></span>
@@ -289,18 +299,18 @@
 
   <script>
     /* =====================================================================
-       1. طبقة التخزين الآمن في الذاكرة (Safe Storage Layer)
+       1. طبقة الحفظ الآمن في المتصفح و WebView (Safe Storage Layer)
     ====================================================================== */
-    const memoryFallbackStore = {};
+    const inMemoryStorage = {};
 
-    function safeStorageGet(key, defaultValue = null) {
+    function safeStorageGet(key, fallback = null) {
       try {
         const val = window.localStorage.getItem(key);
-        return val !== null ? val : defaultValue;
+        return val !== null ? val : fallback;
       } catch (_err) {
-        return Object.prototype.hasOwnProperty.call(memoryFallbackStore, key)
-          ? memoryFallbackStore[key]
-          : defaultValue;
+        return Object.prototype.hasOwnProperty.call(inMemoryStorage, key)
+          ? inMemoryStorage[key]
+          : fallback;
       }
     }
 
@@ -308,38 +318,41 @@
       try {
         window.localStorage.setItem(key, value);
       } catch (_err) {
-        memoryFallbackStore[key] = value;
+        inMemoryStorage[key] = value;
       }
     }
 
-    function safeStorageGetJSON(key, defaultValue) {
+    function safeStorageGetJSON(key, fallback) {
       const raw = safeStorageGet(key, null);
-      if (!raw) return defaultValue;
+      if (!raw) return fallback;
       try {
         return JSON.parse(raw);
       } catch (_err) {
-        return defaultValue;
+        return fallback;
       }
     }
 
-    function safeStorageSetJSON(key, obj) {
+    function safeStorageSetJSON(key, value) {
       try {
-        safeStorageSet(key, JSON.stringify(obj));
+        safeStorageSet(key, JSON.stringify(value));
       } catch (_err) {
-        // تجاهل امتلاء الذاكرة بأمان
+        // منع أي توقف في حال امتلاء سعة التخزين
       }
     }
 
     const STORAGE_KEYS = {
-      API_KEY: 'bedrock_arch_api_key_v1',
-      MODEL_NAME: 'bedrock_arch_model_v1',
-      CHATS: 'bedrock_arch_chats_v1',
-      ACTIVE_CHAT_ID: 'bedrock_arch_active_chat_v1',
+      API_KEY: 'bedrock_architect_api_key_v2',
+      MODEL_NAME: 'bedrock_architect_model_v2',
+      CHATS: 'bedrock_architect_chats_v2',
+      ACTIVE_CHAT_ID: 'bedrock_architect_active_chat_v2',
     };
 
     /* =====================================================================
-       2. حالة التطبيق والذاكرة المؤقتة للمرفقات الثنائية (Binary Assets)
+       2. حالة التطبيق ومخزن الأصول الثنائية (window.loadedArchiveAssets)
     ====================================================================== */
+    // مخزن عام للأصول الثنائية الثقيلة المستخرجة من الأرشيفات المرفوعة (صور، أصوات، مجسمات)
+    window.loadedArchiveAssets = {};
+
     const AppState = {
       apiKey: '',
       modelName: 'gemini-3.5-flash-lite',
@@ -347,15 +360,12 @@
       activeChatId: null,
       isGenerating: false,
       editingMessageIndex: null,
-      pendingAttachments: [], // صور + أرشيفات مفكوكة
-      // مخزن في الذاكرة للأصول الثنائية الثقيلة (صور، أصوات، .geo.json) من ملفات المود المرفوعة
-      uploadedBinaryPool: {}, // { [path]: Uint8Array }
-      // مخزن الحزم المولدة في الجلسة الحالية
-      generatedPackages: {}, // { [pkgId]: { fileName, addonName, description, filesCount, blob, base64DataUrl, previewIconUrl } }
+      pendingAttachments: [],
+      generatedPackages: {}, // { [pkgId]: { pkgId, fileName, addonName, modId, description, filesCount, blob, base64DataUrl, previewIconUrl } }
     };
 
     /* =====================================================================
-       3. أدوات مساعدة عامة (UUID، تنسيق النصوص، إشعارات)
+       3. أدوات مساعدة عامة
     ====================================================================== */
     function generateUUID() {
       if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -377,7 +387,7 @@
         .replace(/'/g, '&#39;');
     }
 
-    function showToast(message, duration = 3400) {
+    function showToast(message, duration = 3500) {
       const banner = document.getElementById('toast-banner');
       const textEl = document.getElementById('toast-text');
       if (!banner || !textEl) return;
@@ -405,7 +415,7 @@
     }
 
     /* =====================================================================
-       4. شاشة الدخول والإعدادات (Safe Storage Login)
+       4. شاشة الدخول والإعدادات لمرة واحدة (Safe Storage Login)
     ====================================================================== */
     function initAuthAndConfig() {
       AppState.apiKey = safeStorageGet(STORAGE_KEYS.API_KEY, '') || '';
@@ -414,12 +424,37 @@
       const modelLabel = document.getElementById('sidebar-model-label');
       if (modelLabel) modelLabel.textContent = AppState.modelName;
 
-      const setupScreen = document.getElementById('setup-screen');
       if (!AppState.apiKey.trim()) {
-        if (setupScreen) setupScreen.classList.remove('hidden');
+        openSetupModal(false);
       } else {
-        if (setupScreen) setupScreen.classList.add('hidden');
+        closeSetupModal();
       }
+    }
+
+    function openSetupModal(allowClose = true) {
+      const modal = document.getElementById('setup-modal');
+      const closeBtn = document.getElementById('close-setup-btn');
+      const keyInput = document.getElementById('setup-api-key');
+      const modelInput = document.getElementById('setup-model-name');
+
+      if (keyInput) keyInput.value = AppState.apiKey;
+      if (modelInput) modelInput.value = AppState.modelName || 'gemini-3.5-flash-lite';
+
+      if (closeBtn) {
+        if (allowClose && AppState.apiKey.trim()) {
+          closeBtn.classList.remove('hidden');
+        } else {
+          closeBtn.classList.add('hidden');
+        }
+      }
+
+      modal?.classList.remove('hidden');
+      toggleSidebar(false);
+    }
+
+    function closeSetupModal() {
+      if (!AppState.apiKey.trim()) return;
+      document.getElementById('setup-modal')?.classList.add('hidden');
     }
 
     function handleSaveSetup(event) {
@@ -442,22 +477,12 @@
       const modelLabel = document.getElementById('sidebar-model-label');
       if (modelLabel) modelLabel.textContent = model;
 
-      document.getElementById('setup-screen')?.classList.add('hidden');
-      showToast('تم حفظ الإعدادات بنجاح!');
-    }
-
-    function openSettingsModal() {
-      const setupScreen = document.getElementById('setup-screen');
-      const keyInput = document.getElementById('setup-api-key');
-      const modelInput = document.getElementById('setup-model-name');
-      if (keyInput) keyInput.value = AppState.apiKey;
-      if (modelInput) modelInput.value = AppState.modelName;
-      if (setupScreen) setupScreen.classList.remove('hidden');
-      toggleSidebar(false);
+      document.getElementById('setup-modal')?.classList.add('hidden');
+      showToast('تم حفظ مفتاح API واسم النموذج بنجاح!');
     }
 
     /* =====================================================================
-       5. إدارة سجل المحادثات (Chat History & Persistence)
+       5. إدارة القائمة الجانبية وحفظ المحادثات (Chat History Sidebar)
     ====================================================================== */
     function loadChatsFromStorage() {
       const saved = safeStorageGetJSON(STORAGE_KEYS.CHATS, []);
@@ -467,18 +492,18 @@
       if (AppState.chats.length === 0) {
         createNewChat(false);
       } else {
-        const exists = AppState.chats.some((c) => c.id === savedActiveId);
-        AppState.activeChatId = exists ? savedActiveId : AppState.chats[0].id;
+        const found = AppState.chats.some((c) => c.id === savedActiveId);
+        AppState.activeChatId = found ? savedActiveId : AppState.chats[0].id;
       }
       renderSidebarHistory();
       renderActiveChat();
     }
 
     function saveChatsToStorage() {
-      // حفظ النصوص والبيانات الوصفية دون تضخيم localStorage ببيانات Blob الضخمة
       const serializable = AppState.chats.map((chat) => ({
         id: chat.id,
         title: chat.title,
+        filesCount: chat.filesCount || 0,
         updatedAt: chat.updatedAt,
         messages: chat.messages.map((m) => ({
           id: m.id,
@@ -504,6 +529,7 @@
       const newChat = {
         id: generateUUID(),
         title: 'مود ماين كرافت جديد',
+        filesCount: 0,
         updatedAt: Date.now(),
         messages: [],
       };
@@ -549,6 +575,7 @@
       saveChatsToStorage();
       renderSidebarHistory();
       renderActiveChat();
+      showToast('تم حذف المحادثة.');
     }
 
     function toggleSidebar(forceState) {
@@ -556,8 +583,8 @@
       const backdrop = document.getElementById('sidebar-backdrop');
       if (!sidebar) return;
 
-      const isCurrentlyClosed = sidebar.classList.contains('translate-x-full');
-      const shouldOpen = typeof forceState === 'boolean' ? forceState : isCurrentlyClosed;
+      const isClosed = sidebar.classList.contains('translate-x-full');
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : isClosed;
 
       if (shouldOpen) {
         sidebar.classList.remove('translate-x-full');
@@ -570,24 +597,32 @@
 
     function renderSidebarHistory() {
       const list = document.getElementById('chat-history-list');
+      const countBadge = document.getElementById('chats-count-badge');
+      if (countBadge) countBadge.textContent = String(AppState.chats.length);
       if (!list) return;
 
       list.innerHTML = AppState.chats
         .map((chat) => {
           const isActive = chat.id === AppState.activeChatId;
+          const filesBadge = chat.filesCount
+            ? `<span class="px-1.5 py-0.5 rounded bg-[#D97757]/15 text-[#D97757] font-mono text-[10px]">${chat.filesCount} ملف</span>`
+            : '';
           return `
             <div onclick="switchChat('${chat.id}')"
                  class="group flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl cursor-pointer transition ${
                    isActive
-                     ? 'bg-[#262624] text-[#ECECEC] border border-[#3A3A36]'
+                     ? 'bg-[#262624] text-[#ECECEC] border border-[#3B3B37]'
                      : 'text-[#B5B4AE] hover:bg-[#1E1E1C] hover:text-[#ECECEC]'
                  }">
               <div class="min-w-0 flex-1">
                 <div class="text-xs sm:text-[13px] font-medium truncate">${escapeHtml(chat.title)}</div>
-                <div class="text-[10px] text-[#84837E] mt-0.5">${formatArabicDate(chat.updatedAt)}</div>
+                <div class="flex items-center gap-2 text-[10px] text-[#84837E] mt-1">
+                  <span>${formatArabicDate(chat.updatedAt)}</span>
+                  ${filesBadge}
+                </div>
               </div>
               <button type="button" onclick="deleteChat(event, '${chat.id}')" title="حذف المحادثة"
-                      class="opacity-70 sm:opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-[#343430] text-[#9B9A94] hover:text-[#D97757] transition">
+                      class="opacity-75 sm:opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-[#343430] text-[#9B9A94] hover:text-[#D97757] transition cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                 </svg>
@@ -599,7 +634,7 @@
     }
 
     /* =====================================================================
-       6. رفع وفك ضغط الملفات الذكي (Images + .mcaddon / .mcpack / .zip via JSZip)
+       6. رفع وفك ضغط الملفات عبر JSZip (Images + .mcaddon / .mcpack / .zip)
     ====================================================================== */
     function triggerAttachmentPicker() {
       const input = document.getElementById('universal-file-input');
@@ -616,7 +651,7 @@
       for (const file of files) {
         const lower = file.name.toLowerCase();
 
-        // 1) معالجة الصور المرفقة
+        // 1) الصور المرفقة
         if (file.type.startsWith('image/') || /\.(png|jpg|jpeg|webp)$/i.test(lower)) {
           try {
             const dataUrl = await readFileAsDataURL(file);
@@ -635,29 +670,28 @@
           continue;
         }
 
-        // 2) معالجة الأرشيفات المضغوطة (.mcaddon / .mcpack / .zip)
+        // 2) حزم المودات المضغوطة (.mcaddon / .mcpack / .zip)
         if (/\.(mcaddon|mcpack|zip)$/i.test(lower)) {
           try {
             showToast(`جاري فك ضغط وتحليل ${file.name}...`);
-            const archiveSummary = await extractAddonArchiveSmart(file);
+            const extracted = await extractAddonArchiveSmart(file);
             AppState.pendingAttachments.push({
               id: generateUUID(),
               kind: 'archive',
               name: file.name,
-              fileCount: archiveSummary.totalFiles,
-              codeFilesCount: archiveSummary.codeFiles.length,
-              binaryFilesCount: archiveSummary.binaryCount,
-              treeIndex: archiveSummary.treeIndex,
-              codeFiles: archiveSummary.codeFiles,
+              fileCount: extracted.totalFiles,
+              treeIndex: extracted.treeIndex,
+              codeFiles: extracted.codeFiles,
+              binaryCount: extracted.binaryCount,
             });
-            showToast(`تم فك ضغط ${file.name} (${archiveSummary.totalFiles} ملف) بنجاح.`);
+            showToast(`تم فك ضغط ${file.name} (${extracted.totalFiles} ملف) بنجاح.`);
           } catch (err) {
             showToast(`فشل فك ضغط ${file.name}: ${err?.message || 'ملف غير صالح'}`);
           }
           continue;
         }
 
-        showToast(`صيغة غير مدعومة: ${file.name}`);
+        showToast(`نوع ملف غير مدعوم: ${file.name}`);
       }
 
       renderAttachmentsBar();
@@ -673,73 +707,73 @@
     }
 
     /**
-     * يفك ضغط المود عبر JSZip:
-     * - يحتفظ بالأصول الثنائية الثقيلة (الصور، الأصوات، مجسمات .geo.json الضخمة) في الذاكرة دون إرسالها للـ API
-     * - يجمع فهرس المسارات ومحتوى الأكواد الأساسية (manifest.json, .js, .json) لإرسالها للنموذج
+     * فك ضغط ذكي للأرشيف:
+     * - يحتفظ بالصور والأصوات والمجسمات الثقيلة في window.loadedArchiveAssets دون إرسالها كنصوص للـ API
+     * - يجمع فهرس المسارات ومحتوى الأكواد الأساسية (manifest.json, .js, .json) فقط
      */
     async function extractAddonArchiveSmart(file) {
       if (typeof JSZip === 'undefined') {
         throw new Error('مكتبة JSZip غير متوفرة.');
       }
 
-      const arrayBuffer = await file.arrayBuffer();
-      const outerZip = await JSZip.loadAsync(arrayBuffer);
+      const buffer = await file.arrayBuffer();
+      const rootZip = await JSZip.loadAsync(buffer);
 
       const treeIndex = [];
       const codeFiles = [];
       let binaryCount = 0;
       let totalCodeChars = 0;
-      const MAX_TOTAL_CODE_CHARS = 42000;
+      const MAX_CODE_CHARS = 45000;
 
-      async function processZipEntries(zipInstance, prefix = '') {
-        const entries = Object.values(zipInstance.files);
+      async function walkZip(zipObj, prefix = '') {
+        const entries = Object.values(zipObj.files);
         for (const entry of entries) {
           if (entry.dir) continue;
           const fullPath = prefix ? `${prefix}/${entry.name}` : entry.name;
           const lowerPath = fullPath.toLowerCase();
 
-          // إذا كان بداخل .mcaddon حزمة .mcpack فرعية مضغوطة، نفك ضغطها أيضاً
+          // فك الحزم الفرعية (.mcpack / .zip) داخل .mcaddon
           if (lowerPath.endsWith('.mcpack') || lowerPath.endsWith('.zip')) {
             try {
-              const nestedBuf = await entry.async('uint8array');
-              const nestedZip = await JSZip.loadAsync(nestedBuf);
-              const folderName = fullPath.replace(/\.(mcpack|zip)$/i, '');
-              await processZipEntries(nestedZip, folderName);
+              const nestedBytes = await entry.async('uint8array');
+              const nestedZip = await JSZip.loadAsync(nestedBytes);
+              const subFolder = fullPath.replace(/\.(mcpack|zip)$/i, '');
+              await walkZip(nestedZip, subFolder);
               continue;
             } catch (_nestedErr) {
-              // تعامل معه كملف عادي إذا تعذر فكه
+              // متابعة كملف عادي
             }
           }
 
           treeIndex.push(fullPath);
 
-          const isHeavyAsset =
-            /\.(png|tga|jpg|jpeg|ogg|wav|mp3|fsb|bin|dat)$/i.test(lowerPath) ||
+          const isBinaryOrHeavyAsset =
+            /\.(png|tga|jpg|jpeg|webp|ogg|wav|mp3|fsb|bin|dat)$/i.test(lowerPath) ||
             lowerPath.endsWith('.geo.json');
 
-          const isCodeOrManifest =
-            /\.(json|js|ts|mcfunction|lang|txt)$/i.test(lowerPath) && !isHeavyAsset;
+          const isTextOrCode =
+            /\.(json|js|ts|mcfunction|lang|txt)$/i.test(lowerPath) && !isBinaryOrHeavyAsset;
 
-          if (isHeavyAsset || !isCodeOrManifest) {
+          if (isBinaryOrHeavyAsset || !isTextOrCode) {
             const bytes = await entry.async('uint8array');
-            AppState.uploadedBinaryPool[fullPath] = bytes;
+            window.loadedArchiveAssets[fullPath] = bytes;
             binaryCount++;
           } else {
-            const textContent = await entry.async('string');
-            if (totalCodeChars < MAX_TOTAL_CODE_CHARS) {
-              const sliceLimit = Math.min(textContent.length, 9000);
-              const clipped =
-                textContent.length > sliceLimit
-                  ? textContent.slice(0, sliceLimit) + '\n/* ... تم اختصار بقية الملف لتوفير الحصة ... */'
-                  : textContent;
-              codeFiles.push({ path: fullPath, content: clipped });
-              totalCodeChars += clipped.length;
+            const content = await entry.async('string');
+            if (totalCodeChars < MAX_CODE_CHARS) {
+              const maxPerFile = 9500;
+              const trimmed =
+                content.length > maxPerFile
+                  ? content.slice(0, maxPerFile) + '\n/* ... تم اختصار بقية الملف للحفاظ على الحصة ... */'
+                  : content;
+              codeFiles.push({ path: fullPath, content: trimmed });
+              totalCodeChars += trimmed.length;
             }
           }
         }
       }
 
-      await processZipEntries(outerZip);
+      await walkZip(rootZip);
 
       return {
         totalFiles: treeIndex.length,
@@ -780,7 +814,7 @@
             `;
           }
           return `
-            <div class="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#262624] border border-[#D97757]/50 text-xs">
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#262624] border border-[#D97757]/55 text-xs">
               <span class="text-[#D97757] font-mono font-bold">ZIP</span>
               <span class="max-w-[150px] truncate text-[#ECECEC] font-medium">${escapeHtml(att.name)}</span>
               <span class="text-[10px] text-[#9B9A94]">(${att.fileCount} ملف)</span>
@@ -792,15 +826,51 @@
     }
 
     /* =====================================================================
-       7. توليد أيقونات البيكسل آرت 16x16 برمجياً عبر Canvas (PNG)
+       7. محرك توليد بيكسل آرت 16x16 عبر HTML5 Canvas (PNG)
+          يدعم مصفوفات الألوان 16x16 وتعليمات الرسم البرمجية أو التوليد التلقائي
     ====================================================================== */
-    function generatePixelArtPngBase64(seedText = 'item', paletteHex = []) {
+    function renderPixelArtTextureToPng(textureSpec = {}) {
       const canvas = document.createElement('canvas');
       canvas.width = 16;
       canvas.height = 16;
       const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 16, 16);
 
-      // توليد هاش حتمي من اسم الأيتم أو الكتلة
+      // الحالة 1: مصفوفة بيكسل 16×16 صريحة من النموذج (pixels: string[][])
+      if (Array.isArray(textureSpec.pixels) && textureSpec.pixels.length === 16) {
+        for (let y = 0; y < 16; y++) {
+          const row = textureSpec.pixels[y];
+          if (!Array.isArray(row)) continue;
+          for (let x = 0; x < Math.min(16, row.length); x++) {
+            const color = row[x];
+            if (color && color !== 'transparent' && color !== '.' && color !== '0') {
+              ctx.fillStyle = color;
+              ctx.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+        const dataUrl = canvas.toDataURL('image/png');
+        return { dataUrl, base64: dataUrl.split(',')[1] };
+      }
+
+      // الحالة 2: تعليمات رسم برمجية (instructions: [{ x, y, w, h, color }])
+      if (Array.isArray(textureSpec.instructions) && textureSpec.instructions.length > 0) {
+        for (const cmd of textureSpec.instructions) {
+          if (!cmd || !cmd.color) continue;
+          ctx.fillStyle = cmd.color;
+          ctx.fillRect(
+            Number(cmd.x) || 0,
+            Number(cmd.y) || 0,
+            Number(cmd.w) || 1,
+            Number(cmd.h) || 1
+          );
+        }
+        const dataUrl = canvas.toDataURL('image/png');
+        return { dataUrl, base64: dataUrl.split(',')[1] };
+      }
+
+      // الحالة 3: توليد بيكسل آرت متماثل وعالي التباين بناءً على الاسم ولوحة الألوان
+      const seedText = String(textureSpec.seed || textureSpec.path || 'bedrock_item');
       let hash = 2166136261;
       for (let i = 0; i < seedText.length; i++) {
         hash ^= seedText.charCodeAt(i);
@@ -813,7 +883,7 @@
         return ((hash >>> 0) % 1000) / 1000;
       };
 
-      const defaultPalettes = [
+      const palettes = [
         ['#1E1B18', '#D97757', '#F4A261', '#FFE8D6'],
         ['#14213D', '#00B4D8', '#90E0EF', '#CAF0F8'],
         ['#1B4332', '#2D6A4F', '#52B788', '#B7E4C7'],
@@ -821,52 +891,47 @@
         ['#3D2B1F', '#B08968', '#DDB892', '#EDE0D4'],
       ];
 
-      const validPalette =
-        Array.isArray(paletteHex) && paletteHex.length >= 3
-          ? paletteHex
-          : defaultPalettes[Math.abs(hash) % defaultPalettes.length];
+      const pal =
+        Array.isArray(textureSpec.palette) && textureSpec.palette.length >= 3
+          ? textureSpec.palette
+          : palettes[Math.abs(hash) % palettes.length];
 
-      const outline = validPalette[0] || '#1A1A1A';
-      const primary = validPalette[1] || '#D97757';
-      const highlight = validPalette[2] || '#F4A261';
-      const accent = validPalette[3] || '#FFFFFF';
+      const outline = pal[0] || '#181816';
+      const primary = pal[1] || '#D97757';
+      const highlight = pal[2] || '#F4A261';
+      const accent = pal[3] || '#FFFFFF';
 
-      const isBlockTexture = /block|ore|brick|stone|wood|plank|log|machine|furnace|table/i.test(seedText);
+      const isBlock = /block|ore|brick|stone|wood|plank|log|machine|furnace|table|terrain/i.test(seedText);
 
-      ctx.clearRect(0, 0, 16, 16);
-
-      if (isBlockTexture) {
-        // نسيج بلوك 16x16 كامل مع إطار وتفاصيل بيكسل متناسقة
+      if (isBlock) {
         for (let y = 0; y < 16; y++) {
           for (let x = 0; x < 16; x++) {
-            const isEdge = x === 0 || y === 0 || x === 15 || y === 15;
-            if (isEdge) {
+            const isBorder = x === 0 || y === 0 || x === 15 || y === 15;
+            if (isBorder) {
               ctx.fillStyle = outline;
             } else {
               const r = nextRand();
               if (r < 0.16) ctx.fillStyle = accent;
-              else if (r < 0.45) ctx.fillStyle = highlight;
+              else if (r < 0.46) ctx.fillStyle = highlight;
               else ctx.fillStyle = primary;
             }
             ctx.fillRect(x, y, 1, 1);
           }
         }
       } else {
-        // أيقونة أداة / سلاح / أيتم متماثل بخلفية شفافة وإطار داكن
         const grid = Array.from({ length: 16 }, () => Array(16).fill(null));
         for (let y = 2; y <= 13; y++) {
           for (let x = 2; x <= 7; x++) {
-            const distCenter = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+            const dist = Math.abs(x - 7.5) + Math.abs(y - 7.5);
             const r = nextRand();
-            if (distCenter < 4.5 || (distCenter < 6.5 && r > 0.38)) {
-              const color = r > 0.78 ? accent : r > 0.42 ? highlight : primary;
-              grid[y][x] = color;
-              grid[y][15 - x] = color;
+            if (dist < 4.5 || (dist < 6.5 && r > 0.36)) {
+              const col = r > 0.78 ? accent : r > 0.42 ? highlight : primary;
+              grid[y][x] = col;
+              grid[y][15 - x] = col;
             }
           }
         }
 
-        // رسم الإطار الخارجي حول البيكسلات الممتلئة
         const dirs = [
           [1, 0],
           [-1, 0],
@@ -902,27 +967,28 @@
     }
 
     function base64ToUint8Array(base64) {
-      const binaryString = atob(base64);
-      const len = binaryString.length;
+      const bin = atob(base64);
+      const len = bin.length;
       const bytes = new Uint8Array(len);
       for (let i = 0; i < len; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
+        bytes[i] = bin.charCodeAt(i);
       }
       return bytes;
     }
 
     /* =====================================================================
-       8. بناء حزمة .mcaddon وتصديرها بتوافق كامل مع Android Capacitor WebView
+       8. تجميع حزمة .mcaddon ودالة التصدير والمشاركة لأندرويد Capacitor
     ====================================================================== */
-    async function assembleMcaddonPackage(aiPackageSpec) {
+    async function assembleMcaddonPackage(spec) {
       if (typeof JSZip === 'undefined') {
         throw new Error('مكتبة JSZip غير محمّلة.');
       }
 
       const zip = new JSZip();
-      const addonName = (aiPackageSpec.addonName || 'CustomBedrockAddon').trim();
-      const safeBaseName = addonName.replace(/[^a-zA-Z0-9_\-\u0600-\u06FF]/g, '_') || 'bedrock_addon';
-      const fileName = `${safeBaseName}.mcaddon`;
+      const addonName = (spec.addonName || 'BedrockCustomAddon').trim();
+      const modId = (spec.modId || addonName.toLowerCase().replace(/[^a-z0-9_]/g, '_')).trim() || 'custom_addon';
+      const safeFileNameBase = addonName.replace(/[^a-zA-Z0-9_\-\u0600-\u06FF]/g, '_') || 'bedrock_addon';
+      const fileName = `${safeFileNameBase}.mcaddon`;
 
       const bpFolder = 'behavior_pack';
       const rpFolder = 'resource_pack';
@@ -933,8 +999,8 @@
       const rpHeaderUuid = generateUUID();
       const rpModuleUuid = generateUUID();
 
-      const files = Array.isArray(aiPackageSpec.files) ? aiPackageSpec.files : [];
-      const textures = Array.isArray(aiPackageSpec.textures) ? aiPackageSpec.textures : [];
+      const files = Array.isArray(spec.files) ? spec.files : [];
+      const textures = Array.isArray(spec.textures) ? spec.textures : [];
 
       let hasBpManifest = false;
       let hasRpManifest = false;
@@ -942,19 +1008,17 @@
       let scriptEntryPath = 'scripts/main.js';
       let previewIconUrl = '';
 
-      // 1) تضمين الأصول الثنائية المحفوظة في الذاكرة إذا طلب النموذج الإبقاء عليها أو تعديل مود مرفوع
-      if (aiPackageSpec.preserveUploadedAssets && Object.keys(AppState.uploadedBinaryPool).length > 0) {
-        const deletedSet = new Set(
-          Array.isArray(aiPackageSpec.deletedPaths) ? aiPackageSpec.deletedPaths : []
-        );
-        for (const [assetPath, bytes] of Object.entries(AppState.uploadedBinaryPool)) {
+      // 1) دمج الأصول الثنائية المحفوظة في window.loadedArchiveAssets عند تعديل مود مرفوع
+      if (spec.preserveUploadedAssets && Object.keys(window.loadedArchiveAssets).length > 0) {
+        const deletedSet = new Set(Array.isArray(spec.deletedPaths) ? spec.deletedPaths : []);
+        for (const [assetPath, bytes] of Object.entries(window.loadedArchiveAssets)) {
           if (!deletedSet.has(assetPath)) {
             zip.file(assetPath, bytes);
           }
         }
       }
 
-      // 2) إضافة جميع ملفات الكود والـ JSON المولدة
+      // 2) إضافة ملفات الكود والـ JSON المولدة
       for (const f of files) {
         if (!f || !f.path) continue;
         const cleanPath = f.path.replace(/^\/+/, '');
@@ -970,32 +1034,36 @@
         zip.file(cleanPath, contentStr);
       }
 
-      // 3) توليد أيقونات وملفات نسيج PNG 16x16 برمجياً عبر Canvas لتفادي المربعات البنفسجية والسوداء
-      const textureList = textures.length > 0
-        ? textures
-        : [
-            {
-              path: `${rpFolder}/textures/items/${safeBaseName.toLowerCase()}_icon.png`,
-              seed: addonName,
-              palette: ['#1E1B18', '#D97757', '#F4A261', '#FFE8D6'],
-            },
-          ];
+      // 3) توليد أيقونات وأنسجة PNG 16×16 عبر Canvas
+      const textureEntries =
+        textures.length > 0
+          ? textures
+          : [
+              {
+                path: `${rpFolder}/textures/items/${modId}_icon.png`,
+                seed: addonName,
+                palette: ['#1E1B18', '#D97757', '#F4A261', '#FFE8D6'],
+              },
+            ];
 
-      for (const tex of textureList) {
+      for (const tex of textureEntries) {
         if (!tex || !tex.path) continue;
-        const texPath = tex.path.replace(/^\/+/, '');
-        const generated = generatePixelArtPngBase64(tex.seed || texPath, tex.palette || []);
-        if (!previewIconUrl) previewIconUrl = generated.dataUrl;
-        zip.file(texPath, base64ToUint8Array(generated.base64));
+        const cleanTexPath = tex.path.replace(/^\/+/, '');
+        const rendered = renderPixelArtTextureToPng(tex);
+        if (!previewIconUrl) previewIconUrl = rendered.dataUrl;
+        zip.file(cleanTexPath, base64ToUint8Array(rendered.base64));
       }
 
-      // أيقونة الحزمة pack_icon.png لكل من BP و RP
-      const packIcon = generatePixelArtPngBase64(addonName + '_pack', ['#191919', '#D97757', '#F2A65A', '#ECECEC']);
+      // توليد pack_icon.png لكل من BP و RP
+      const packIcon = renderPixelArtTextureToPng({
+        seed: addonName + '_pack',
+        palette: ['#191919', '#D97757', '#F2A65A', '#ECECEC'],
+      });
       if (!previewIconUrl) previewIconUrl = packIcon.dataUrl;
       zip.file(`${bpFolder}/pack_icon.png`, base64ToUint8Array(packIcon.base64));
       zip.file(`${rpFolder}/pack_icon.png`, base64ToUint8Array(packIcon.base64));
 
-      // 4) التأكد من وجود manifest.json سليم للـ Behavior Pack و Resource Pack بأرقام UUID فريدة
+      // 4) إنشاء manifest.json تلقائياً إذا لم يُرسل صراحةً
       if (!hasBpManifest) {
         const bpModules = [
           {
@@ -1018,7 +1086,7 @@
           format_version: 2,
           header: {
             name: `${addonName} (BP)`,
-            description: aiPackageSpec.description || 'Generated by Bedrock Add-on Architect',
+            description: spec.description || 'Generated by Bedrock Add-on Architect',
             uuid: bpHeaderUuid,
             version: [1, 0, 0],
             min_engine_version: [1, 21, 0],
@@ -1047,7 +1115,7 @@
           format_version: 2,
           header: {
             name: `${addonName} (RP)`,
-            description: aiPackageSpec.description || 'Generated by Bedrock Add-on Architect',
+            description: spec.description || 'Generated by Bedrock Add-on Architect',
             uuid: rpHeaderUuid,
             version: [1, 0, 0],
             min_engine_version: [1, 21, 0],
@@ -1063,7 +1131,7 @@
         zip.file(`${rpFolder}/manifest.json`, JSON.stringify(rpManifest, null, 2));
       }
 
-      // 5) توليد الـ Blob ورابط Base64 Data URL الاحتياطي
+      // 5) إنشاء Blob الناتج عن JSZip
       const blob = await zip.generateAsync({
         type: 'blob',
         mimeType: 'application/octet-stream',
@@ -1071,24 +1139,18 @@
         compressionOptions: { level: 6 },
       });
 
-      const base64Zip = await zip.generateAsync({
-        type: 'base64',
-        compression: 'DEFLATE',
-        compressionOptions: { level: 6 },
-      });
-      const base64DataUrl = `data:application/octet-stream;base64,${base64Zip}`;
-
       const pkgId = generateUUID();
-      const totalEntries = Object.keys(zip.files).filter((k) => !zip.files[k].dir).length;
+      const filesCount = Object.keys(zip.files).filter((k) => !zip.files[k].dir).length;
 
       const record = {
         pkgId,
         fileName,
         addonName,
-        description: aiPackageSpec.description || 'حزمة إضافات ماين كرافت بيدروك جاهزة للتشغيل',
-        filesCount: totalEntries,
+        modId,
+        description: spec.description || 'حزمة إضافات ماين كرافت بيدروك جاهزة للتثبيت',
+        filesCount,
         blob,
-        base64DataUrl,
+        base64DataUrl: null,
         previewIconUrl,
       };
 
@@ -1098,93 +1160,96 @@
 
     /**
      * دالة تحميل وتصدير ملف .mcaddon داخل تطبيق أندرويد Capacitor WebView:
-     * 1. إنشاء كائن File حقيقي من Blob الناتج عن JSZip.
-     * 2. استخدام واجهة المشاركة الأصلية للأندرويد navigator.share({ files: [file], title: fileName })
-     *    لإرسال المود مباشرة إلى ZArchiver أو Minecraft أو حفظه في الجهاز.
-     * 3. خطة احتياطية: التحميل عبر رابط data:application/octet-stream;base64,... عند عدم دعم المشاركة أو فشلها.
+     * 1) إنشاء ملف حقيقي من الـ Blob الناتج عن JSZip:
+     *    const file = new File([blob], fileName, { type: "application/octet-stream" });
+     * 2) التحقق من دعم المشاركة الأصلية للأندرويد واستدعاؤها:
+     *    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+     *        await navigator.share({ files: [file], title: fileName });
+     *    }
+     * 3) الخطة الاحتياطية: تحويل الـ Blob عبر FileReader إلى رابط data:application/octet-stream;base64,...
+     *    ومحاولة تنزيله عبر عنصر <a> مخفي.
      */
     async function downloadMcaddonForCapacitor(pkgId) {
       const pkg = AppState.generatedPackages[pkgId];
       if (!pkg || !pkg.blob) {
-        showToast('هذا الملف غير متوفر في الذاكرة الحالية. اطلب إعادة بنائه لتنزيله.');
+        showToast('الملف غير موجود في الذاكرة الحالية. أعد توليد المود لتنزيله.');
         return;
       }
 
+      const blob = pkg.blob;
       const fileName = pkg.fileName.endsWith('.mcaddon') ? pkg.fileName : `${pkg.fileName}.mcaddon`;
 
-      // الخطوة 1: إنشاء كائن File حقيقي من الـ Blob
-      const file = new File([pkg.blob], fileName, {
-        type: 'application/octet-stream',
-      });
+      // 1) إنشاء ملف حقيقي من كود الـ Blob الناتج عن JSZip
+      const file = new File([blob], fileName, { type: 'application/octet-stream' });
 
-      // الخطوة 2: استخدام واجهة المشاركة الأصلية للأندرويد (navigator.share)
+      // 2) التحقق من دعم المشاركة الأصلية للأندرويد واستدعاؤها
       try {
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
             title: fileName,
           });
-          showToast(`تم فتح قائمة المشاركة لـ ${fileName}`);
+          showToast(`تم فتح قائمة مشاركة أندرويد لملف ${fileName}`);
           return;
         }
       } catch (shareErr) {
-        // إذا ألغى المستخدم نافذة المشاركة يدوياً نتوقف بلطف دون خطأ
+        // تجاهل AbortError إذا قام المستخدم بإغلاق نافذة المشاركة بنفسه
         if (shareErr && shareErr.name === 'AbortError') {
           return;
         }
-        // في حال أي خطأ تقني آخر ننتقل تلقائياً للخطة الاحتياطية Base64 Data URL
+        // الانتقال التلقائي للخطة الاحتياطية عند أي فشل تقني آخر
       }
 
-      // الخطوة 3: الخطة الاحتياطية عبر رابط data:application/octet-stream;base64,...
+      // 3) الخطة الاحتياطية: تحويل الـ Blob عبر FileReader إلى رابط data:application/octet-stream;base64,...
       try {
-        let dataUrl = pkg.base64DataUrl;
-        if (!dataUrl) {
-          dataUrl = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => {
-              const raw = String(reader.result || '');
-              const base64Part = raw.includes(',') ? raw.split(',')[1] : raw;
-              resolve(`data:application/octet-stream;base64,${base64Part}`);
-            };
-            reader.onerror = () => reject(reader.error || new Error('Base64 conversion failed'));
-            reader.readAsDataURL(pkg.blob);
-          });
-          pkg.base64DataUrl = dataUrl;
-        }
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = String(reader.result || '');
+            const base64Part = result.includes(',') ? result.split(',')[1] : result;
+            resolve(`data:application/octet-stream;base64,${base64Part}`);
+          };
+          reader.onerror = () => reject(reader.error || new Error('FileReader conversion failed'));
+          reader.readAsDataURL(blob);
+        });
 
-        const link = document.createElement('a');
-        link.href = dataUrl;
-        link.download = fileName;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        pkg.base64DataUrl = dataUrl;
 
-        showToast(`بدأ تنزيل ${fileName} عبر Data URL...`);
+        const hiddenLink = document.createElement('a');
+        hiddenLink.href = dataUrl;
+        hiddenLink.download = fileName;
+        hiddenLink.style.display = 'none';
+        document.body.appendChild(hiddenLink);
+        hiddenLink.click();
+        document.body.removeChild(hiddenLink);
+
+        showToast(`بدأ تنزيل ${fileName} عبر الرابط الاحتياطي.`);
       } catch (_fallbackErr) {
-        showToast('تعذر تصدير الملف في بيئة العرض الحالية.');
+        showToast('تعذر تنزيل أو مشاركة الملف في هذه البيئة.');
       }
     }
 
     /* =====================================================================
-       9. الاتصال بـ Gemini API وهندسة الأوامر لمودات Bedrock
+       9. هندسة أوامر الذكاء الاصطناعي والاتصال بـ Gemini API
     ====================================================================== */
-    const SYSTEM_PROMPT = `أنت كبير مهندسي البرمجيات وخبير عالمي في تطوير وتعديل إضافات ماين كرافت بيدروك (Minecraft Bedrock Add-ons: Behavior Packs, Resource Packs, @minecraft/server Scripting API, JSON, .geo.json, & 16x16 Pixel Art).
+    const ARCHITECT_SYSTEM_PROMPT = `أنت كبير مهندسي البرمجيات ومصمم تجارب المستخدمين، وخبير عالمي في تطوير وتعديل إضافات ماين كرافت بيدروك (Minecraft Bedrock Add-ons: Behavior Packs, Resource Packs, @minecraft/server Scripting API, JSON, .geo.json, & 16x16 Pixel Art).
 
 قواعد العمل الصارمة:
-1. أجب باللغة العربية بأسلوب هندسي احترافي وواضح.
-2. فكر بعمق في المعمارية البرمجية، التوافق مع إصدار 1.21.0+، وتجنب أي أخطاء في JSON أو تضارب UUIDs.
-3. عندما يطلب المستخدم إنشاء مود جديد أو تعديل مود مرفوع، يجب أن تُضمّن في نهاية ردك كتلة JSON محاطة بوسم:
-<MCADDON_BUILD>
+1. اكتب ردك باللغة العربية الواضحة والاحترافية.
+2. ابدأ دائماً بخطة تفكير هندسية مفصلة داخل وسم <thinking>...</thinking> تشرح فيها بنية الإضافة، المعرفات، السكربتات، وتنسيق الأنسجة لتجنب المربعات البنفسجية والسوداء.
+3. بعد وسم التفكير، اكتب شرحاً عربياً موجزاً للمود وكيفية استخدامه داخل اللعبة.
+4. عندما يطلب المستخدم إنشاء مود جديد أو تعديل مود مرفوع، يجب أن تُضمّن في نهاية ردك كتلة JSON صالحة محاطة بوسم:
+<MCADDON_JSON>
 {
   "addonName": "اسم المود بالانجليزية بدون مسافات",
+  "modId": "custom_mod_id",
   "description": "وصف عربي موجز للمود",
   "preserveUploadedAssets": true,
   "deletedPaths": [],
   "textures": [
     {
-      "path": "resource_pack/textures/items/example_item.png",
-      "seed": "example_item",
+      "path": "resource_pack/textures/items/custom_sword.png",
+      "seed": "custom_sword",
       "palette": ["#1E1B18", "#D97757", "#F4A261", "#FFE8D6"]
     }
   ],
@@ -1203,30 +1268,30 @@
     }
   ]
 }
-</MCADDON_BUILD>
-4. تأكد من ربط كل عنصر أو كتلة في resource_pack بملف item_texture.json أو terrain_texture.json وبنفس مسار ملف PNG المذكور في مصفوفة textures حتى لا تظهر أي مربعات سوداء أو بنفسجية داخل اللعبة.
-5. لا تضع أي نصوص إضافية بعد إغلاق </MCADDON_BUILD>.`;
+</MCADDON_JSON>
+5. يمكنك في مصفوفة textures إرسال مصفوفة ألوان 16x16 ("pixels": [[...16 لون...], ...16 صف...]) أو مصفوفة تعليمات رسم ("instructions": [{"x":0,"y":0,"w":16,"h":16,"color":"#D97757"}]) أو ("seed" + "palette") ليتم تحويلها إلى ملف PNG حقيقي بدقة 16x16.
+6. تأكد من ربط كل عنصر أو كتلة في resource_pack بملف item_texture.json أو terrain_texture.json وبنفس المسار الموجود في textures بدون امتداد .png في تعريف texture_data.`;
 
     async function callGeminiArchitectAPI(chatMessages) {
       const apiKey = AppState.apiKey.trim();
       const model = AppState.modelName.trim() || 'gemini-3.5-flash-lite';
 
       if (!apiKey) {
-        throw new Error('مفتاح Gemini API غير موجود. يرجى إدخاله في الإعدادات.');
+        throw new Error('مفتاح Gemini API غير مضبوط. يرجى إدخاله من زر الإعدادات.');
       }
 
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const contents = chatMessages.map((msg) => {
         const parts = [];
-        let combinedText = msg.text || '';
+        let fullText = msg.text || '';
 
         if (msg.archivePromptContext) {
-          combinedText += `\n\n${msg.archivePromptContext}`;
+          fullText += `\n\n${msg.archivePromptContext}`;
         }
 
-        if (combinedText.trim()) {
-          parts.push({ text: combinedText });
+        if (fullText.trim()) {
+          parts.push({ text: fullText });
         }
 
         if (Array.isArray(msg.imagesForApi)) {
@@ -1255,7 +1320,7 @@
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: SYSTEM_PROMPT }],
+            parts: [{ text: ARCHITECT_SYSTEM_PROMPT }],
           },
           contents,
           generationConfig: {
@@ -1267,43 +1332,52 @@
 
       const data = await response.json();
       if (!response.ok) {
-        const errMsg = data?.error?.message || `خطأ من الخادم (${response.status})`;
+        const errMsg = data?.error?.message || `خطأ من Gemini API (${response.status})`;
         throw new Error(errMsg);
       }
 
       const candidate = data?.candidates?.[0];
-      const textParts = candidate?.content?.parts || [];
-      const fullResponse = textParts.map((p) => p.text || '').join('\n').trim();
+      const parts = candidate?.content?.parts || [];
+      const text = parts.map((p) => p.text || '').join('\n').trim();
 
-      if (!fullResponse) {
+      if (!text) {
         throw new Error('لم يُرجع النموذج أي محتوى نصي.');
       }
 
-      return fullResponse;
+      return text;
     }
 
-    function parseModelOutput(rawText) {
-      let cleanText = rawText;
+    function parseArchitectResponse(rawText) {
+      let workingText = rawText;
+      let thinkingText = '';
       let buildSpec = null;
 
-      const buildMatch = rawText.match(/<MCADDON_BUILD>([\s\S]*?)<\/MCADDON_BUILD>/i);
-      if (buildMatch) {
-        cleanText = rawText.replace(buildMatch[0], '').trim();
-        const jsonCandidate = buildMatch[1]
+      // 1) استخراج خطة التفكير من <thinking>...</thinking>
+      const thinkingMatch = workingText.match(/<thinking>([\s\S]*?)<\/thinking>/i);
+      if (thinkingMatch) {
+        thinkingText = thinkingMatch[1].trim();
+        workingText = workingText.replace(thinkingMatch[0], '').trim();
+      }
+
+      // 2) استخراج كتلة بناء الحزمة من <MCADDON_JSON>...</MCADDON_JSON>
+      const jsonMatch = workingText.match(/<MCADDON_JSON>([\s\S]*?)<\/MCADDON_JSON>/i);
+      if (jsonMatch) {
+        workingText = workingText.replace(jsonMatch[0], '').trim();
+        const cleanedJson = jsonMatch[1]
           .trim()
           .replace(/^```json\s*/i, '')
           .replace(/^```\s*/i, '')
           .replace(/```$/i, '')
           .trim();
+
         try {
-          buildSpec = JSON.parse(jsonCandidate);
-        } catch (_parseErr) {
-          // محاولة استخراج أول كائن JSON صالح
-          const firstBrace = jsonCandidate.indexOf('{');
-          const lastBrace = jsonCandidate.lastIndexOf('}');
+          buildSpec = JSON.parse(cleanedJson);
+        } catch (_err) {
+          const firstBrace = cleanedJson.indexOf('{');
+          const lastBrace = cleanedJson.lastIndexOf('}');
           if (firstBrace !== -1 && lastBrace > firstBrace) {
             try {
-              buildSpec = JSON.parse(jsonCandidate.slice(firstBrace, lastBrace + 1));
+              buildSpec = JSON.parse(cleanedJson.slice(firstBrace, lastBrace + 1));
             } catch (_e2) {
               buildSpec = null;
             }
@@ -1311,23 +1385,24 @@
         }
       }
 
-      const thinkingSteps = [
-        'تحليل متطلبات الإضافة وبنية Behavior Pack و Resource Pack لإصدار Bedrock 1.21+',
-        'توليد معرفات UUIDs فريدة والتحقق من صحة مخططات JSON وربط @minecraft/server',
-        buildSpec
-          ? `رسم أيقونات البيكسل آرت 16×16 (PNG) وتجميع حزمة ${buildSpec.addonName || 'Add-on'}.mcaddon للتصدير عبر Capacitor Share`
-          : 'صياغة الحل الهندسي وتوضيح تفاصيل التعديل والتركيب',
-      ].join('\n• ');
+      if (!thinkingText) {
+        thinkingText =
+          '• تحليل متطلبات الإضافة وبنية Behavior Pack و Resource Pack لإصدار Bedrock 1.21+\n' +
+          '• توليد معرفات UUIDs فريدة والتحقق من توافق JSON و @minecraft/server\n' +
+          '• رسم أيقونات البيكسل آرت 16×16 (PNG) وتجميع الحزمة للتصدير المباشر';
+      }
 
       return {
-        displayText: cleanText || 'تم تصميم وبناء حزمة المود بنجاح! يمكنك مشاركتها أو تثبيتها مباشرة من البطاقة بالأسفل.',
-        thinking: '• ' + thinkingSteps,
+        displayText:
+          workingText ||
+          'تم تصميم وبناء حزمة المود بنجاح! اضغط على زر التصدير بالأسفل لمشاركتها مع ZArchiver أو Minecraft.',
+        thinking: thinkingText,
         buildSpec,
       };
     }
 
     /* =====================================================================
-       10. إرسال الرسائل وتعديل الرسائل (Edit Message & Branching)
+       10. إرسال الرسائل وتعديلها وإعادة البناء (Edit Message & Branching)
     ====================================================================== */
     async function handleSendMessage() {
       if (AppState.isGenerating) return;
@@ -1341,7 +1416,6 @@
       const chat = getActiveChat();
       if (!chat) return;
 
-      // تجهيز المرفقات للرسالة
       const attachmentsMeta = [];
       const imagesForApi = [];
       let archivePromptContext = '';
@@ -1352,10 +1426,10 @@
           imagesForApi.push({ mimeType: att.mimeType, base64Data: att.base64Data });
         } else if (att.kind === 'archive') {
           attachmentsMeta.push({ kind: 'archive', name: att.name, fileCount: att.fileCount });
-          const filesSection = att.codeFiles
+          const filesDump = att.codeFiles
             .map((cf) => `--- FILE: ${cf.path} ---\n${cf.content}`)
             .join('\n\n');
-          archivePromptContext += `[محتوى الأرشيف المرفق: ${att.name}]\nفهرس الملفات الكامل:\n${att.treeIndex.join('\n')}\n\nالأكواد والملفات النصية:\n${filesSection}\n`;
+          archivePromptContext += `[الأرشيف المرفق: ${att.name}]\nفهرس الملفات الكامل:\n${att.treeIndex.join('\n')}\n\nالأكواد والملفات النصية:\n${filesDump}\n`;
         }
       }
 
@@ -1365,12 +1439,11 @@
           ? 'افحص الملفات والمرفقات المرفوعة وأنشئ أو عدّل حزمة .mcaddon متكاملة بناءً عليها.'
           : '');
 
-      // تحديث عنوان المحادثة تلقائياً من أول رسالة
       if (chat.messages.length === 0) {
-        chat.title = finalUserText.slice(0, 38) + (finalUserText.length > 38 ? '...' : '');
+        chat.title = finalUserText.slice(0, 36) + (finalUserText.length > 36 ? '...' : '');
       }
 
-      const userMsg = {
+      chat.messages.push({
         id: generateUUID(),
         role: 'user',
         text: finalUserText,
@@ -1378,12 +1451,9 @@
         imagesForApi,
         archivePromptContext,
         timestamp: Date.now(),
-      };
-
-      chat.messages.push(userMsg);
+      });
       chat.updatedAt = Date.now();
 
-      // تفريغ الإدخال والمرفقات
       if (inputEl) {
         inputEl.value = '';
         inputEl.style.height = 'auto';
@@ -1394,20 +1464,20 @@
       renderSidebarHistory();
       renderActiveChat();
 
-      await executeAssistantTurn(chat);
+      await runAssistantGeneration(chat);
     }
 
     function startEditUserMessage(msgIndex) {
       if (AppState.isGenerating) {
-        showToast('لا يمكن التعديل أثناء توليد الرد الحالي.');
+        showToast('انتظر اكتمال توليد الرد الحالي قبل التعديل.');
         return;
       }
       AppState.editingMessageIndex = msgIndex;
       renderActiveChat();
-      const editBox = document.getElementById(`edit-textarea-${msgIndex}`);
-      if (editBox) {
-        editBox.focus();
-        editBox.setSelectionRange(editBox.value.length, editBox.value.length);
+      const textarea = document.getElementById(`edit-textarea-${msgIndex}`);
+      if (textarea) {
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
       }
     }
 
@@ -1417,9 +1487,9 @@
     }
 
     async function saveAndBranchUserMessage(msgIndex) {
-      const editBox = document.getElementById(`edit-textarea-${msgIndex}`);
-      const updatedText = (editBox?.value || '').trim();
-      if (!updatedText) {
+      const textarea = document.getElementById(`edit-textarea-${msgIndex}`);
+      const newText = (textarea?.value || '').trim();
+      if (!newText) {
         showToast('لا يمكن حفظ رسالة فارغة.');
         return;
       }
@@ -1427,8 +1497,8 @@
       const chat = getActiveChat();
       if (!chat || !chat.messages[msgIndex]) return;
 
-      // تحديث نص الرسالة وحذف جميع الرسائل والردود التي تلتها (Branching)
-      chat.messages[msgIndex].text = updatedText;
+      // تحديث الرسالة وحذف جميع الرسائل والردود التي تلتها (Branching)
+      chat.messages[msgIndex].text = newText;
       chat.messages[msgIndex].timestamp = Date.now();
       chat.messages = chat.messages.slice(0, msgIndex + 1);
       chat.updatedAt = Date.now();
@@ -1438,28 +1508,30 @@
       renderSidebarHistory();
       renderActiveChat();
 
-      // إعادة الإرسال للذكاء الاصطناعي لبناء المود من بعد الرسالة المعدّلة
-      await executeAssistantTurn(chat);
+      // إعادة الإرسال للـ API لإعادة بناء المود من هذه النقطة
+      await runAssistantGeneration(chat);
     }
 
-    async function executeAssistantTurn(chat) {
+    async function runAssistantGeneration(chat) {
       AppState.isGenerating = true;
       const sendBtn = document.getElementById('send-btn');
       if (sendBtn) sendBtn.disabled = true;
 
-      renderActiveChat(true); // عرض مؤشر التفكير الحي
+      renderActiveChat(true);
 
       try {
-        const rawAiText = await callGeminiArchitectAPI(chat.messages);
-        const parsed = parseModelOutput(rawAiText);
+        const rawResponse = await callGeminiArchitectAPI(chat.messages);
+        const parsed = parseArchitectResponse(rawResponse);
 
         let packageMeta = null;
         if (parsed.buildSpec) {
           const pkgRecord = await assembleMcaddonPackage(parsed.buildSpec);
+          chat.filesCount = pkgRecord.filesCount;
           packageMeta = {
             pkgId: pkgRecord.pkgId,
             fileName: pkgRecord.fileName,
             addonName: pkgRecord.addonName,
+            modId: pkgRecord.modId,
             description: pkgRecord.description,
             filesCount: pkgRecord.filesCount,
             previewIconUrl: pkgRecord.previewIconUrl,
@@ -1479,8 +1551,8 @@
         chat.messages.push({
           id: generateUUID(),
           role: 'assistant',
-          text: `حدث خطأ أثناء الاتصال بنموذج Gemini:\n${err?.message || 'خطأ غير متوقع'}`,
-          thinking: '• تعذر إكمال الطلب — يرجى التحقق من مفتاح API أو الاتصال بالإنترنت.',
+          text: `حدث خطأ أثناء الاتصال بنموذج Gemini:\n${err?.message || 'خطأ غير معروف'}`,
+          thinking: '• تعذر إكمال البناء — تحقق من مفتاح API أو اتصال الشبكة.',
           timestamp: Date.now(),
         });
       } finally {
@@ -1493,44 +1565,42 @@
     }
 
     /* =====================================================================
-       11. عرض الرسائل والبطاقات التفاعلية (UI Rendering)
+       11. عرض الرسائل والبطاقات التفاعلية في الواجهة
     ====================================================================== */
     function formatMessageBodyHtml(text = '') {
       const escaped = escapeHtml(text);
-      // تنسيق كتل الكود ```...```
       const withCodeBlocks = escaped.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_m, lang, code) => {
         return `
           <div class="my-3 rounded-2xl bg-[#141413] border border-[#32322F] overflow-hidden" dir="ltr">
             <div class="px-3.5 py-1.5 bg-[#1F1F1D] border-b border-[#2D2D2A] flex items-center justify-between text-[11px] font-mono text-[#9B9A94]">
               <span>${lang || 'code'}</span>
-              <span>Bedrock JSON / JS</span>
+              <span>Bedrock Add-on</span>
             </div>
             <pre class="p-3.5 text-xs font-mono text-[#ECECEC] overflow-x-auto leading-relaxed"><code>${code}</code></pre>
           </div>
         `;
       });
 
-      // تنسيق الكود السطري `...` والخط العريض **...**
       return withCodeBlocks
         .replace(/`([^`\n]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-[#141413] text-[#F29C7E] font-mono text-xs">$1</code>')
         .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-white">$1</strong>')
         .replace(/\n/g, '<br />');
     }
 
-    function renderActiveChat(showTypingIndicator = false) {
+    function renderActiveChat(showTyping = false) {
       const container = document.getElementById('messages-container');
       const titleEl = document.getElementById('active-chat-title');
       const chat = getActiveChat();
       if (!container || !chat) return;
 
       if (titleEl) {
-        titleEl.textContent = chat.title || 'معماري مودات ماين كرافت بيدروك';
+        titleEl.textContent = chat.title || 'معماري إضافات ماين كرافت بيدروك';
       }
 
-      if (chat.messages.length === 0 && !showTypingIndicator) {
+      if (chat.messages.length === 0 && !showTyping) {
         container.innerHTML = `
           <div class="max-w-2xl mx-auto pt-8 sm:pt-14 text-center space-y-5 msg-enter">
-            <div class="w-14 h-14 mx-auto rounded-3xl bg-[#262624] border border-[#D97757]/40 flex items-center justify-center text-[#D97757] shadow-lg">
+            <div class="w-14 h-14 mx-auto rounded-3xl bg-[#262624] border border-[#D97757]/45 flex items-center justify-center text-[#D97757] shadow-lg">
               <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
                 <path d="M12 22V12" />
@@ -1539,23 +1609,23 @@
               </svg>
             </div>
             <div class="space-y-2">
-              <h3 class="text-xl sm:text-2xl font-bold text-[#ECECEC]">ماذا سنبني في ماين كرافت بيدروك اليوم؟</h3>
+              <h3 class="text-xl sm:text-2xl font-bold text-[#ECECEC]">معماري إضافات ماين كرافت بيدروك</h3>
               <p class="text-xs sm:text-sm text-[#9B9A94] max-w-lg mx-auto leading-relaxed">
-                صف فكرة المود، أو اضغط على زر <span class="text-[#D97757] font-bold">+</span> لرفع صور أو ملف <span class="font-mono text-[#ECECEC]">.mcaddon</span> من ZArchiver لتعديله وتصديره مباشرة عبر مشاركة أندرويد.
+                ابتكر مودات كاملة بأيقونات بيكسل آرت <span class="font-mono text-[#ECECEC]">16×16</span> وسكربتات <span class="font-mono text-[#D97757]">@minecraft/server</span>، أو ارفع حزمة <span class="font-mono text-[#ECECEC]">.mcaddon</span> من ZArchiver لتعديلها ومشاركتها مباشرة.
               </p>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-right pt-2">
-              <button type="button" onclick="useQuickPrompt('ابتكر مود سيوف أسطورية بقدرات خاصة بالبرق والنار مع أيقونات بيكسل آرت 16x16 وسكربت @minecraft/server')"
-                      class="p-3.5 rounded-2xl bg-[#262624] hover:bg-[#2E2E2B] border border-[#363632] text-xs text-[#ECECEC] leading-relaxed transition cursor-pointer text-right">
-                <span class="text-[#D97757] font-semibold block mb-1">⚔️ مود أسلحة أسطورية</span>
-                سيوف بقدرات البرق والنار مع أيقونات بيكسل آرت وسكربت تفاعلي
+              <button type="button" onclick="useQuickPrompt('ابتكر مود أسلحة عناصرية (سيف البرق وعصا النار) مع قدرات خاصة عبر @minecraft/server وأيقونات بيكسل آرت 16x16')"
+                      class="p-3.5 rounded-2xl bg-[#262624] hover:bg-[#2F2F2C] border border-[#363632] text-xs text-[#ECECEC] leading-relaxed transition cursor-pointer text-right">
+                <span class="text-[#D97757] font-semibold block mb-1">⚔️ مود أسلحة عناصرية</span>
+                سيف البرق وعصا النار بقدرات برمجية وأيقونات 16×16
               </button>
 
-              <button type="button" onclick="useQuickPrompt('أنشئ مود آلة تكرير المعادن الأوتوماتيكية ومولد طاقة مع بلوكات مخصصة ووصفات تصنيع')"
-                      class="p-3.5 rounded-2xl bg-[#262624] hover:bg-[#2E2E2B] border border-[#363632] text-xs text-[#ECECEC] leading-relaxed transition cursor-pointer text-right">
-                <span class="text-[#D97757] font-semibold block mb-1">⚙️ آلات ومصانع ذكية</span>
-                بلوكات تقنية لتكرير المعادن مع نسيج بيكسل آرت ووصفات Crafting
+              <button type="button" onclick="useQuickPrompt('أنشئ مود بلوكات تقنية متطورة: فرن صهر فائق السرعة ومولد طاقة مع وصفات تصنيع ونسيج بيكسل آرت 16x16')"
+                      class="p-3.5 rounded-2xl bg-[#262624] hover:bg-[#2F2F2C] border border-[#363632] text-xs text-[#ECECEC] leading-relaxed transition cursor-pointer text-right">
+                <span class="text-[#D97757] font-semibold block mb-1">⚙️ بلوكات وآلات تقنية</span>
+                فرن صهر فائق ومولد طاقة مع وصفات Crafting ونسيج مخصص
               </button>
             </div>
           </div>
@@ -1563,7 +1633,7 @@
         return;
       }
 
-      const htmlParts = chat.messages.map((msg, idx) => {
+      const blocks = chat.messages.map((msg, idx) => {
         if (msg.role === 'user') {
           const isEditing = AppState.editingMessageIndex === idx;
           const attachmentsHtml = (msg.attachmentsMeta || [])
@@ -1599,13 +1669,13 @@
 
           return `
             <div class="max-w-3xl mx-auto flex justify-start msg-enter">
-              <div class="group relative max-w-[90%] sm:max-w-[82%] rounded-3xl bg-[#262624] border border-[#353531] px-4 py-3 text-sm text-[#ECECEC] leading-relaxed shadow">
+              <div class="group relative max-w-[92%] sm:max-w-[82%] rounded-3xl bg-[#262624] border border-[#353531] px-4 py-3 text-sm text-[#ECECEC] leading-relaxed shadow">
                 ${attachmentsHtml ? `<div class="flex flex-wrap gap-2 mb-2">${attachmentsHtml}</div>` : ''}
                 <div class="whitespace-pre-wrap break-words">${escapeHtml(msg.text)}</div>
                 <div class="mt-2 pt-1.5 border-t border-[#32322E] flex items-center justify-between gap-3 text-[10px] text-[#8E8D87]">
                   <span>${formatArabicDate(msg.timestamp)}</span>
                   <button type="button" onclick="startEditUserMessage(${idx})" title="تعديل الرسالة وإعادة التوليد"
-                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#1C1C1A] hover:bg-[#33332F] text-[#B5B4AE] hover:text-[#D97757] transition cursor-pointer">
+                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#1A1A18] hover:bg-[#33332F] text-[#B5B4AE] hover:text-[#D97757] transition cursor-pointer">
                     <span>✎</span>
                     <span>تعديل</span>
                   </button>
@@ -1615,13 +1685,13 @@
           `;
         }
 
-        // رسالة المساعد الذكي (Assistant)
+        // رسالة المساعد الذكي
         const thinkingHtml = msg.thinking
           ? `
             <details class="mb-3 rounded-2xl bg-[#20201E] border border-[#30302D] overflow-hidden">
               <summary class="px-3.5 py-2 text-xs font-mono text-[#9B9A94] hover:text-[#ECECEC] cursor-pointer select-none flex items-center justify-between">
                 <span>&lt; Thinking &amp; designing...</span>
-                <span class="text-[10px] text-[#D97757]">عرض الخطوات</span>
+                <span class="text-[10px] text-[#D97757]">تفاصيل الهندسة</span>
               </summary>
               <div class="px-3.5 py-2.5 border-t border-[#2C2C29] text-xs text-[#B5B4AE] leading-relaxed whitespace-pre-line">
                 ${escapeHtml(msg.thinking)}
@@ -1632,7 +1702,7 @@
 
         const pkgCardHtml = msg.packageMeta
           ? `
-            <div class="mt-4 rounded-2xl bg-[#262624] border border-[#D97757]/55 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 shadow-lg">
+            <div class="mt-4 rounded-2xl bg-[#262624] border border-[#D97757]/60 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 shadow-lg">
               <div class="flex items-center gap-3 min-w-0">
                 ${
                   msg.packageMeta.previewIconUrl
@@ -1640,9 +1710,10 @@
                     : `<div class="w-12 h-12 rounded-xl bg-[#D97757]/15 border border-[#D97757]/40 flex items-center justify-center text-[#D97757] font-mono font-bold text-xs shrink-0">MC</div>`
                 }
                 <div class="min-w-0">
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
                     <span class="px-2 py-0.5 rounded-md bg-[#D97757]/20 text-[#D97757] font-mono text-[10px] font-bold">MCADDON</span>
                     <span class="text-[11px] text-[#9B9A94]">${msg.packageMeta.filesCount || 4} ملفات</span>
+                    <span class="text-[10px] font-mono text-[#7D7C77]">${escapeHtml(msg.packageMeta.modId || '')}</span>
                   </div>
                   <h4 class="text-sm font-bold text-[#ECECEC] truncate mt-1" dir="ltr">${escapeHtml(msg.packageMeta.fileName)}</h4>
                   <p class="text-xs text-[#9B9A94] truncate">${escapeHtml(msg.packageMeta.description)}</p>
@@ -1654,7 +1725,7 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
-                <span>مشاركة / تثبيت المود</span>
+                <span>تحميل / مشاركة المود</span>
               </button>
             </div>
           `
@@ -1674,8 +1745,8 @@
         `;
       });
 
-      if (showTypingIndicator) {
-        htmlParts.push(`
+      if (showTyping) {
+        blocks.push(`
           <div class="max-w-3xl mx-auto flex items-start gap-3 msg-enter">
             <div class="w-8 h-8 rounded-xl bg-[#D97757]/15 border border-[#D97757]/40 flex items-center justify-center text-[#D97757] font-bold text-xs shrink-0">
               AI
@@ -1692,7 +1763,7 @@
         `);
       }
 
-      container.innerHTML = htmlParts.join('');
+      container.innerHTML = blocks.join('');
       container.scrollTop = container.scrollHeight;
     }
 
@@ -1717,7 +1788,7 @@
     }
 
     /* =====================================================================
-       12. تهيئة التطبيق عند التشغيل
+       12. بدء تشغيل التطبيق بأمان عند اكتمال تحميل DOM
     ====================================================================== */
     window.addEventListener('DOMContentLoaded', () => {
       initAuthAndConfig();
