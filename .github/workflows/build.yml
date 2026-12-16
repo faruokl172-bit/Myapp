@@ -30,17 +30,22 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
-      - name: Initialize Project & Copy HTML
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Initialize Project & Build Web Assets
         run: |
-          mkdir -p myapp/www
-          cp index.html myapp/www/index.html
+          mkdir myapp
           cd myapp
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "${{ github.event.inputs.app_name }}" "${{ github.event.inputs.package_id }}" --web-dir www
+          mkdir -p www
+          cp ../index.html www/index.html
           npx cap add android
+          npx cap sync android
 
       - name: Build Android APK
         run: |
@@ -57,4 +62,3 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           
-  
