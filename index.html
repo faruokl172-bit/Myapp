@@ -1,1873 +1,1009 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="dark">
+<html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>معماري إضافات ماين كرافت بيدروك — Bedrock Add-on Architect</title>
-
-  <!-- خطوط عربية وبرمجية -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- JSZip لفك وضغط حزم .mcaddon / .mcpack / .zip -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
-  <!-- Acorn لفحص صحة أكواد JavaScript -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/acorn/8.14.0/acorn.min.js"></script>
-
-  <style>
-    html, body {
-      width: 100%;
-      max-width: 100vw;
-      height: 100%;
-      overflow-x: hidden;
-      background-color: #191919;
-      color: #ECECEC;
-      font-family: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
-    }
-    * {
-      box-sizing: border-box;
-      min-width: 0;
-    }
-    .font-mono {
-      font-family: 'JetBrains Mono', monospace;
-    }
-    .pixelated {
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-    }
-    @keyframes msgEnter {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .msg-enter {
-      animation: msgEnter 0.2s ease-out forwards;
-    }
-    @keyframes dotPulse {
-      0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
-      40% { opacity: 1; transform: scale(1.1); }
-    }
-    .dot-1 { animation: dotPulse 1.2s infinite ease-in-out 0s; }
-    .dot-2 { animation: dotPulse 1.2s infinite ease-in-out 0.2s; }
-    .dot-3 { animation: dotPulse 1.2s infinite ease-in-out 0.4s; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كتالوج ومحاكي شاشة الغسالة</title>
+    <!-- تحميل مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خط Cairo للعربية وخط رقمي للشاشة -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+    <!-- تحميل أيقونات Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f9ff;
+        }
+        /* تأثير حركي ناعم للبطاقات */
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -8px rgba(2, 132, 199, 0.15);
+        }
+        /* تنسيق لوحة التحكم الزجاجية السوداء */
+        .washer-panel {
+            background: linear-gradient(145deg, #1a1d24, #0d0f14);
+            box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+            border: 2px solid #2d333b;
+        }
+        /* شاشة الـ LED المضيئة */
+        .led-display {
+            font-family: 'Orbitron', monospace;
+            background-color: #050608;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.9), 0 0 1px rgba(255,255,255,0.2);
+            color: #f8fafc;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(56, 189, 248, 0.6);
+        }
+        .led-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #262930;
+            transition: all 0.2s ease;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+        }
+        .led-dot.active {
+            background-color: #fff;
+            box-shadow: 0 0 6px #fff, 0 0 12px #38bdf8, 0 0 18px #38bdf8;
+        }
+        .led-dot.active-red {
+            background-color: #ff4d4d;
+            box-shadow: 0 0 6px #ff4d4d, 0 0 12px #ef4444;
+        }
+        .panel-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            transition: all 0.15s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .panel-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+        .panel-btn:active:not(:disabled) {
+            transform: scale(0.95);
+            background: rgba(56, 189, 248, 0.2);
+        }
+        .panel-btn-start {
+            background: linear-gradient(145deg, #f8fafc, #cbd5e1);
+            color: #0284c7;
+            border: 2px solid #94a3b8;
+        }
+        .panel-btn-start:hover {
+            background: linear-gradient(145deg, #ffffff, #e2e8f0);
+        }
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e0f2fe;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 4px;
+        }
+        @media print {
+            .no-print { display: none !important; }
+        }
+    </style>
 </head>
-<body class="bg-[#191919] text-[#ECECEC] flex flex-col h-screen overflow-hidden">
-
-  <!-- إشعار عائم في أعلى الشاشة (Toast / Progress) -->
-  <div id="toast-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[100] w-[92vw] max-w-md rounded-2xl border border-[#D97757]/70 bg-[#262624] px-4 py-2.5 shadow-2xl flex-col gap-1.5">
-    <div class="flex items-center justify-between gap-2 text-xs">
-      <div class="flex items-center gap-2 min-w-0">
-        <span id="toast-dot" class="w-2 h-2 rounded-full bg-[#D97757] shrink-0"></span>
-        <span id="toast-text" class="truncate text-[#ECECEC]"></span>
-      </div>
-      <span id="toast-percent" class="hidden font-mono text-[11px] text-[#D97757] shrink-0">0%</span>
-    </div>
-    <div id="toast-progress-wrap" class="hidden w-full h-1.5 rounded-full bg-[#191919] overflow-hidden">
-      <div id="toast-progress-bar" class="h-full bg-[#D97757] transition-all duration-150" style="width: 0%"></div>
-    </div>
-  </div>
-
-  <!-- خلفية القائمة الجانبية -->
-  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 bg-black/60 z-40"></div>
-
-  <!-- القائمة الجانبية لحفظ المحادثات -->
-  <aside id="history-sidebar" class="fixed top-0 right-0 h-full w-72 max-w-[82vw] bg-[#141413] border-l border-[#2D2D2A] z-50 transform translate-x-full transition-transform duration-200 flex flex-col">
-    <div class="p-3.5 border-b border-[#2D2D2A] flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="text-sm font-bold text-[#ECECEC]">المحادثات</span>
-        <span id="chats-count-badge" class="px-1.5 py-0.5 rounded-md bg-[#262624] text-[#D97757] font-mono text-[10px]">0</span>
-      </div>
-      <button type="button" onclick="toggleSidebar(false)" class="p-1.5 rounded-lg hover:bg-[#262624] text-[#9B9A94] cursor-pointer">✕</button>
-    </div>
-
-    <div class="p-3">
-      <button type="button" onclick="createNewChat(true)" class="w-full py-2.5 px-3 rounded-xl bg-[#D97757] hover:bg-[#C56444] text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
-        <span>+ محادثة جديدة</span>
-      </button>
-    </div>
-
-    <div id="chat-history-list" class="flex-1 overflow-y-auto px-3 pb-3 space-y-1.5"></div>
-
-    <div class="p-3 border-t border-[#2D2D2A] flex items-center justify-between gap-2">
-      <div class="min-w-0">
-        <div class="text-[10px] text-[#8E8D87]">النموذج النشط</div>
-        <div id="sidebar-model-label" class="text-[11px] font-mono text-[#ECECEC] truncate">gemini-2.5-pro</div>
-      </div>
-      <button type="button" onclick="openSetupModal(true)" class="px-2.5 py-1.5 rounded-lg bg-[#262624] hover:bg-[#33332F] text-[11px] text-[#D97757] border border-[#383834] cursor-pointer shrink-0">
-        الإعدادات
-      </button>
-    </div>
-  </aside>
-
-  <!-- شاشة إعداد مفتاح API -->
-  <div id="setup-modal" class="hidden fixed inset-0 z-[90] bg-black/75 flex items-center justify-center p-4">
-    <form onsubmit="handleSaveSetup(event)" class="w-full max-w-md rounded-3xl bg-[#262624] border border-[#3B3B37] p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-base font-bold text-[#ECECEC]">إعداد معماري إضافات بيدروك</h2>
-          <p class="text-xs text-[#9B9A94] mt-0.5">يُحفظ المفتاح محلياً في جهازك فقط (Safe Storage)</p>
-        </div>
-        <button id="close-setup-btn" type="button" onclick="closeSetupModal()" class="hidden p-1.5 rounded-lg hover:bg-[#343430] text-[#9B9A94] cursor-pointer">✕</button>
-      </div>
-
-      <div class="space-y-1.5">
-        <label for="setup-api-key" class="block text-xs font-medium text-[#ECECEC]">مفتاح Gemini API Key</label>
-        <input id="setup-api-key" type="password" dir="ltr" placeholder="AIzaSy..." class="w-full rounded-xl bg-[#191919] border border-[#3B3B37] px-3.5 py-2.5 text-sm font-mono text-[#ECECEC] focus:outline-none focus:border-[#D97757]" />
-      </div>
-
-      <div class="space-y-1.5">
-        <label for="setup-model-name" class="block text-xs font-medium text-[#ECECEC]">اسم النموذج</label>
-        <div class="flex items-center gap-2">
-          <select id="setup-model-select" onchange="handleModelSelectChange(event)" class="flex-1 rounded-xl bg-[#191919] border border-[#3B3B37] px-3 py-2.5 text-xs font-mono text-[#ECECEC] focus:outline-none focus:border-[#D97757]"></select>
-          <button id="refresh-models-btn" type="button" onclick="refreshAvailableModels(true)" class="px-3 py-2.5 rounded-xl bg-[#191919] hover:bg-[#32322E] border border-[#3B3B37] text-xs text-[#D97757] cursor-pointer shrink-0">تحديث</button>
-        </div>
-        <input id="setup-model-name" type="text" dir="ltr" value="gemini-2.5-pro" class="w-full rounded-xl bg-[#191919] border border-[#3B3B37] px-3.5 py-2 text-xs font-mono text-[#9B9A94] focus:outline-none focus:border-[#D97757]" />
-      </div>
-
-      <button type="submit" class="w-full py-2.5 rounded-xl bg-[#D97757] hover:bg-[#C56444] text-white text-sm font-semibold transition cursor-pointer">
-        حفظ والدخول
-      </button>
-    </form>
-  </div>
-
-  <!-- الشريط العلوي -->
-  <header class="h-14 shrink-0 border-b border-[#2D2D2A] bg-[#191919] px-3.5 flex items-center justify-between gap-2">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <button type="button" onclick="toggleSidebar(true)" title="القائمة الجانبية" class="w-9 h-9 rounded-xl bg-[#262624] hover:bg-[#32322E] border border-[#353531] flex items-center justify-center text-[#ECECEC] cursor-pointer shrink-0">
-        ☰
-      </button>
-      <div class="min-w-0">
-        <h1 id="active-chat-title" class="text-sm font-bold text-[#ECECEC] truncate">معماري إضافات ماين كرافت بيدروك</h1>
-        <p class="text-[10px] text-[#9B9A94] font-mono truncate">Autonomous Agent • Bedrock 1.21+ • 45 Turns</p>
-      </div>
-    </div>
-
-    <button type="button" onclick="createNewChat(true)" class="px-3 py-1.5 rounded-xl bg-[#262624] hover:bg-[#32322E] border border-[#353531] text-xs text-[#D97757] font-semibold cursor-pointer shrink-0">
-      + جديد
-    </button>
-  </header>
-
-  <!-- منطقة الرسائل -->
-  <main id="messages-container" class="flex-1 overflow-y-auto px-3.5 py-4 space-y-5"></main>
-
-  <!-- شريط الإدخال السفلي العائم -->
-  <footer class="shrink-0 px-3 pb-3 pt-1 bg-[#191919]">
-    <div class="max-w-3xl mx-auto">
-      <div id="attachments-preview-bar" class="hidden flex-wrap gap-2 mb-2"></div>
-
-      <div class="rounded-3xl bg-[#262624] border border-[#383834] focus-within:border-[#D97757]/70 p-2 flex items-end gap-2 shadow-xl">
-        <input id="universal-file-input" type="file" multiple accept="image/*,.mcaddon,.mcpack,.zip" onchange="handleAttachmentsSelected(event)" class="hidden" />
-        <button type="button" onclick="triggerAttachmentPicker()" title="إرفاق صور أو ملفات .mcaddon" class="w-9 h-9 rounded-2xl bg-[#191919] hover:bg-[#33332F] border border-[#3A3A36] flex items-center justify-center text-lg text-[#D97757] cursor-pointer shrink-0">
-          +
-        </button>
-
-        <textarea id="chat-input" rows="1" placeholder="صف المود الذي تريد ابتكاره أو ارفع .mcaddon لتعديله..." oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)" class="flex-1 bg-transparent text-sm text-[#ECECEC] placeholder-[#8E8D87] resize-none focus:outline-none py-2 px-1 max-h-40"></textarea>
-
-        <button id="send-btn" type="button" onclick="handleSendMessage()" class="w-9 h-9 rounded-2xl bg-[#D97757] hover:bg-[#C56444] disabled:opacity-40 flex items-center justify-center text-white cursor-pointer shrink-0 transition">
-          <svg class="w-4 h-4 rotate-180" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
-          </svg>
-        </button>
-      </div>
-    </div>
-  </footer>
-
-  <script>
-    /* =====================================================================
-       0. حارس الواجهة العام (Global Error Guard)
-    ====================================================================== */
-    let lastErrorGuardToastAt = 0;
-    function triggerGlobalErrorGuard(errLike) {
-      const now = Date.now();
-      if (now - lastErrorGuardToastAt > 2500) {
-        lastErrorGuardToastAt = now;
-        showToast('تم احتواء خطأ بسيط واستعادة الجلسة');
-      }
-      if (typeof AppState !== 'undefined' && AppState.isGenerating) {
-        AppState.isGenerating = false;
-        const sendBtn = document.getElementById('send-btn');
-        if (sendBtn) sendBtn.disabled = false;
-      }
-      console.warn('GlobalErrorGuard:', errLike);
-    }
-
-    window.addEventListener('error', (event) => {
-      triggerGlobalErrorGuard(event && (event.error || event.message));
-    });
-
-    window.addEventListener('unhandledrejection', (event) => {
-      event.preventDefault();
-      triggerGlobalErrorGuard(event && event.reason);
-    });
-
-    /* =====================================================================
-       1. طبقة الحفظ الآمن (Safe Storage Layer)
-    ====================================================================== */
-    const inMemoryStorage = {};
-
-    function safeStorageGet(key, fallback = null) {
-      try {
-        const val = window.localStorage.getItem(key);
-        return val !== null ? val : fallback;
-      } catch (_err) {
-        return Object.prototype.hasOwnProperty.call(inMemoryStorage, key)
-          ? inMemoryStorage[key]
-          : fallback;
-      }
-    }
-
-    function safeStorageSet(key, value) {
-      try {
-        window.localStorage.setItem(key, value);
-      } catch (_err) {
-        inMemoryStorage[key] = value;
-      }
-    }
-
-    function safeStorageGetJSON(key, fallback) {
-      const raw = safeStorageGet(key, null);
-      if (!raw) return fallback;
-      try {
-        return JSON.parse(raw);
-      } catch (_err) {
-        return fallback;
-      }
-    }
-
-    function safeStorageSetJSON(key, value) {
-      try {
-        safeStorageSet(key, JSON.stringify(value));
-      } catch (_err) {
-        // تجاهل امتلاء الذاكرة
-      }
-    }
-
-    const STORAGE_KEYS = {
-      API_KEY: 'bedrock_architect_api_key_v3',
-      MODEL_NAME: 'bedrock_architect_model_v3',
-      AVAILABLE_MODELS: 'bedrock_architect_available_models_v3',
-      PLANNER_MODEL: 'bedrock_architect_planner_model_v3',
-      WRITER_MODEL: 'bedrock_architect_writer_model_v3',
-      CHATS: 'bedrock_architect_chats_v3',
-      ACTIVE_CHAT_ID: 'bedrock_architect_active_chat_v3',
-    };
-
-    /* =====================================================================
-       2. حالة التطبيق ونظام الملفات الافتراضي (VFS)
-    ====================================================================== */
-    window.loadedArchiveAssets = {};
-    window.agentVFS = {};
-
-    const AppState = {
-      apiKey: '',
-      modelName: 'gemini-2.5-pro',
-      plannerModel: '',
-      writerModel: '',
-      availableModels: [],
-      chats: [],
-      activeChatId: null,
-      isGenerating: false,
-      agentStatusText: '',
-      agentProgressPct: 0,
-      recentWrittenFiles: [],
-      editingMessageIndex: null,
-      pendingAttachments: [],
-      generatedPackages: {},
-    };
-
-    /* =====================================================================
-       3. أدوات مساعدة عامة والإشعارات
-    ====================================================================== */
-    function generateUUID() {
-      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        return crypto.randomUUID();
-      }
-      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-        const r = (Math.random() * 16) | 0;
-        const v = c === 'x' ? r : (r & 0x3) | 0x8;
-        return v.toString(16);
-      });
-    }
-
-    function escapeHtml(str) {
-      return String(str == null ? '' : str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function formatArabicDate(ts) {
-      const date = ts ? new Date(ts) : new Date();
-      if (Number.isNaN(date.getTime())) return '';
-      try {
-        return date.toLocaleString('ar-EG', {
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-      } catch (_err) {
-        return date.toISOString().slice(0, 16).replace('T', ' ');
-      }
-    }
-
-    function setAgentStatus(text, pct) {
-      AppState.agentStatusText = text;
-      if (typeof pct === 'number') {
-        AppState.agentProgressPct = Math.max(0, Math.min(100, Math.round(pct)));
-      }
-      const el = document.getElementById('agent-live-status');
-      if (el) el.textContent = text;
-      const bar = document.getElementById('agent-live-progress-bar');
-      if (bar) bar.style.width = `${AppState.agentProgressPct}%`;
-      const recentEl = document.getElementById('agent-recent-files');
-      if (recentEl && AppState.recentWrittenFiles.length > 0) {
-        recentEl.textContent = AppState.recentWrittenFiles.slice(-3).join(' • ');
-      }
-    }
-
-    function recordWrittenFile(path) {
-      const clean = String(path || '').replace(/^\/+/, '');
-      if (!clean) return;
-      AppState.recentWrittenFiles.push(`كتبت ${clean}`);
-      setAgentStatus(`كتبت ${clean}`);
-    }
-
-    function resetToastTheme() {
-      const banner = document.getElementById('toast-banner');
-      const dot = document.getElementById('toast-dot');
-      if (!banner) return;
-      banner.classList.remove('border-emerald-500/80', 'bg-[#17261E]');
-      banner.classList.add('border-[#D97757]/70', 'bg-[#262624]');
-      if (dot) {
-        dot.classList.remove('bg-emerald-400');
-        dot.classList.add('bg-[#D97757]');
-      }
-    }
-
-    function showTopProgressToast(message, percent) {
-      clearTimeout(window.__toastTimer);
-      const banner = document.getElementById('toast-banner');
-      const textEl = document.getElementById('toast-text');
-      const pctEl = document.getElementById('toast-percent');
-      const barWrap = document.getElementById('toast-progress-wrap');
-      const barEl = document.getElementById('toast-progress-bar');
-      if (!banner || !textEl) return;
-
-      resetToastTheme();
-      const clamped = Math.max(0, Math.min(100, Math.round(percent || 0)));
-      textEl.textContent = message;
-      if (pctEl) {
-        pctEl.textContent = `${clamped}%`;
-        pctEl.classList.remove('hidden');
-      }
-      if (barWrap) barWrap.classList.remove('hidden');
-      if (barEl) barEl.style.width = `${clamped}%`;
-
-      banner.classList.remove('hidden');
-      banner.classList.add('flex');
-    }
-
-    function showToast(message, duration) {
-      const banner = document.getElementById('toast-banner');
-      const textEl = document.getElementById('toast-text');
-      const pctEl = document.getElementById('toast-percent');
-      const barWrap = document.getElementById('toast-progress-wrap');
-      if (!banner || !textEl) return;
-
-      resetToastTheme();
-      if (pctEl) pctEl.classList.add('hidden');
-      if (barWrap) barWrap.classList.add('hidden');
-
-      textEl.textContent = message;
-      banner.classList.remove('hidden');
-      banner.classList.add('flex');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
-        banner.classList.add('hidden');
-        banner.classList.remove('flex');
-      }, duration || 3500);
-    }
-
-    function showSuccessToast(message, duration) {
-      const banner = document.getElementById('toast-banner');
-      const textEl = document.getElementById('toast-text');
-      const dot = document.getElementById('toast-dot');
-      const pctEl = document.getElementById('toast-percent');
-      const barWrap = document.getElementById('toast-progress-wrap');
-      if (!banner || !textEl) return;
-
-      if (pctEl) pctEl.classList.add('hidden');
-      if (barWrap) barWrap.classList.add('hidden');
-
-      banner.classList.remove('border-[#D97757]/70', 'bg-[#262624]');
-      banner.classList.add('border-emerald-500/80', 'bg-[#17261E]');
-      if (dot) {
-        dot.classList.remove('bg-[#D97757]');
-        dot.classList.add('bg-emerald-400');
-      }
-
-      textEl.textContent = message;
-      banner.classList.remove('hidden');
-      banner.classList.add('flex');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
-        banner.classList.add('hidden');
-        banner.classList.remove('flex');
-        resetToastTheme();
-      }, duration || 4500);
-    }
-
-    /* =====================================================================
-       5. إعدادات API واختيار النماذج ديناميكياً من Google
-    ====================================================================== */
-    async function pickModels(apiKey) {
-      const cleanKey = (apiKey || '').trim();
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`);
-      const data = await r.json();
-      if (!r.ok) {
-        const msg = (data && data.error && data.error.message) || `تعذر جلب قائمة النماذج (${r.status})`;
-        throw new Error(msg);
-      }
-      const models = Array.isArray(data.models) ? data.models : [];
-      const names = models
-        .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-        .map((m) => String(m.name || '').replace(/^models\//, ''))
-        .filter((n) => n.startsWith('gemini') && !/embed|image|tts|live|vision|audio/i.test(n));
-
-      const pick = (re) => names.find((n) => re.test(n));
-      return {
-        planner: pick(/pro/) ?? pick(/flash(?!-lite)/) ?? names[0] ?? 'gemini-2.5-pro',
-        writer: pick(/flash(?!-lite)/) ?? pick(/flash/) ?? names[0] ?? 'gemini-2.5-flash',
-        all: names,
-      };
-    }
-
-    function populateModelSelect(modelsList, selectedModel) {
-      const selectEl = document.getElementById('setup-model-select');
-      const inputEl = document.getElementById('setup-model-name');
-      if (!selectEl) return;
-
-      const list = Array.isArray(modelsList) ? modelsList.slice() : [];
-      const current = (selectedModel || (inputEl && inputEl.value) || AppState.modelName || '').trim();
-      if (current && !list.includes(current)) {
-        list.unshift(current);
-      }
-
-      if (list.length === 0) {
-        selectEl.innerHTML = '<option value="">أدخل المفتاح واضغط تحديث لجلب القائمة</option>';
-        return;
-      }
-
-      selectEl.innerHTML = list
-        .map((m) => `<option value="${escapeHtml(m)}" ${m === current ? 'selected' : ''}>${escapeHtml(m)}</option>`)
-        .join('');
-    }
-
-    function handleModelSelectChange(event) {
-      const val = (event && event.target && event.target.value) || '';
-      const inputEl = document.getElementById('setup-model-name');
-      if (val && inputEl) {
-        inputEl.value = val;
-      }
-    }
-
-    async function refreshAvailableModels(showFeedback) {
-      const keyInput = document.getElementById('setup-api-key');
-      const modelInput = document.getElementById('setup-model-name');
-      const btn = document.getElementById('refresh-models-btn');
-      const apiKey = ((keyInput && keyInput.value) || AppState.apiKey || '').trim();
-
-      if (!apiKey) {
-        if (showFeedback) showToast('أدخل مفتاح Gemini API أولاً لجلب النماذج.');
-        return;
-      }
-
-      if (btn) btn.disabled = true;
-      try {
-        const picked = await pickModels(apiKey);
-        AppState.availableModels = picked.all;
-        AppState.plannerModel = picked.planner;
-        AppState.writerModel = picked.writer;
-
-        safeStorageSetJSON(STORAGE_KEYS.AVAILABLE_MODELS, picked.all);
-        safeStorageSet(STORAGE_KEYS.PLANNER_MODEL, picked.planner);
-        safeStorageSet(STORAGE_KEYS.WRITER_MODEL, picked.writer);
-
-        const currentInputVal = ((modelInput && modelInput.value) || '').trim();
-        const chosen = picked.all.includes(currentInputVal) ? currentInputVal : picked.planner;
-        if (modelInput && chosen) modelInput.value = chosen;
-        populateModelSelect(picked.all, chosen);
-
-        if (showFeedback) {
-          showToast(`تم جلب ${picked.all.length} موديل من Google`);
-        }
-      } catch (err) {
-        if (showFeedback) {
-          showToast(`تعذر جلب النماذج: ${(err && err.message) || 'خطأ'}`);
-        }
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
-    function initAuthAndConfig() {
-      AppState.apiKey = safeStorageGet(STORAGE_KEYS.API_KEY, '') || '';
-      AppState.modelName = safeStorageGet(STORAGE_KEYS.MODEL_NAME, 'gemini-2.5-pro') || 'gemini-2.5-pro';
-      AppState.plannerModel = safeStorageGet(STORAGE_KEYS.PLANNER_MODEL, '') || '';
-      AppState.writerModel = safeStorageGet(STORAGE_KEYS.WRITER_MODEL, '') || '';
-      const cachedModels = safeStorageGetJSON(STORAGE_KEYS.AVAILABLE_MODELS, []);
-      AppState.availableModels = Array.isArray(cachedModels) ? cachedModels : [];
-
-      const modelLabel = document.getElementById('sidebar-model-label');
-      if (modelLabel) modelLabel.textContent = AppState.modelName;
-
-      populateModelSelect(AppState.availableModels, AppState.modelName);
-
-      if (!AppState.apiKey.trim()) {
-        openSetupModal(false);
-      } else {
-        closeSetupModal();
-        if (AppState.availableModels.length === 0) {
-          refreshAvailableModels(false);
-        }
-      }
-    }
-
-    function openSetupModal(allowClose) {
-      const modal = document.getElementById('setup-modal');
-      const closeBtn = document.getElementById('close-setup-btn');
-      const keyInput = document.getElementById('setup-api-key');
-      const modelInput = document.getElementById('setup-model-name');
-
-      if (keyInput) keyInput.value = AppState.apiKey;
-      if (modelInput) modelInput.value = AppState.modelName || 'gemini-2.5-pro';
-      populateModelSelect(AppState.availableModels, AppState.modelName);
-
-      if (closeBtn) {
-        if (allowClose && AppState.apiKey.trim()) closeBtn.classList.remove('hidden');
-        else closeBtn.classList.add('hidden');
-      }
-      if (modal) modal.classList.remove('hidden');
-      toggleSidebar(false);
-      if (AppState.apiKey.trim() && AppState.availableModels.length === 0) {
-        refreshAvailableModels(false);
-      }
-    }
-
-    function closeSetupModal() {
-      if (!AppState.apiKey.trim()) return;
-      const modal = document.getElementById('setup-modal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    async function handleSaveSetup(event) {
-      event.preventDefault();
-      const keyInput = document.getElementById('setup-api-key');
-      const modelInput = document.getElementById('setup-model-name');
-      const selectInput = document.getElementById('setup-model-select');
-      const key = ((keyInput && keyInput.value) || '').trim();
-      const model = (
-        ((modelInput && modelInput.value) || '') ||
-        ((selectInput && selectInput.value) || '') ||
-        'gemini-2.5-pro'
-      ).trim();
-
-      if (!key) {
-        showToast('يرجى إدخال مفتاح Gemini API Key صالح.');
-        return;
-      }
-
-      AppState.apiKey = key;
-      AppState.modelName = model;
-      safeStorageSet(STORAGE_KEYS.API_KEY, key);
-      safeStorageSet(STORAGE_KEYS.MODEL_NAME, model);
-
-      if (AppState.availableModels.length === 0) {
-        try {
-          const picked = await pickModels(key);
-          AppState.availableModels = picked.all;
-          AppState.plannerModel = picked.planner;
-          AppState.writerModel = picked.writer;
-          safeStorageSetJSON(STORAGE_KEYS.AVAILABLE_MODELS, picked.all);
-          safeStorageSet(STORAGE_KEYS.PLANNER_MODEL, picked.planner);
-          safeStorageSet(STORAGE_KEYS.WRITER_MODEL, picked.writer);
-          if (!model && picked.planner) {
-            AppState.modelName = picked.planner;
-            safeStorageSet(STORAGE_KEYS.MODEL_NAME, AppState.modelName);
-          }
-          populateModelSelect(picked.all, AppState.modelName);
-        } catch (_err) {
-          // الاستمرار بالموديل المدخل
-        }
-      }
-
-      const modelLabel = document.getElementById('sidebar-model-label');
-      if (modelLabel) modelLabel.textContent = AppState.modelName;
-
-      const modal = document.getElementById('setup-modal');
-      if (modal) modal.classList.add('hidden');
-      showToast('تم حفظ مفتاح API واسم النموذج بنجاح!');
-    }
-
-    /* =====================================================================
-       6. القائمة الجانبية وإدارة المحادثات
-    ====================================================================== */
-    function loadChatsFromStorage() {
-      const saved = safeStorageGetJSON(STORAGE_KEYS.CHATS, []);
-      AppState.chats = Array.isArray(saved) ? saved : [];
-      const savedActiveId = safeStorageGet(STORAGE_KEYS.ACTIVE_CHAT_ID, null);
-
-      if (AppState.chats.length === 0) {
-        createNewChat(false);
-      } else {
-        const found = AppState.chats.some((c) => c.id === savedActiveId);
-        AppState.activeChatId = found ? savedActiveId : AppState.chats[0].id;
-      }
-      renderSidebarHistory();
-      renderActiveChat(false);
-    }
-
-    function saveChatsToStorage() {
-      const serializable = AppState.chats.map((chat) => ({
-        id: chat.id,
-        title: chat.title,
-        filesCount: chat.filesCount || 0,
-        updatedAt: chat.updatedAt,
-        messages: chat.messages.map((m) => ({
-          id: m.id,
-          role: m.role,
-          text: m.text,
-          thinking: m.thinking || '',
-          attachmentsMeta: m.attachmentsMeta || [],
-          packageMeta: m.packageMeta || null,
-          isTruncated: Boolean(m.isTruncated),
-          timestamp: m.timestamp,
-        })),
-      }));
-      safeStorageSetJSON(STORAGE_KEYS.CHATS, serializable);
-      if (AppState.activeChatId) safeStorageSet(STORAGE_KEYS.ACTIVE_CHAT_ID, AppState.activeChatId);
-    }
-
-    function getActiveChat() {
-      return AppState.chats.find((c) => c.id === AppState.activeChatId) || null;
-    }
-
-    function createNewChat(shouldRender) {
-      const newChat = {
-        id: generateUUID(),
-        title: 'مود ماين كرافت جديد',
-        filesCount: 0,
-        updatedAt: Date.now(),
-        messages: [],
-      };
-      AppState.chats.unshift(newChat);
-      AppState.activeChatId = newChat.id;
-      AppState.editingMessageIndex = null;
-      AppState.pendingAttachments = [];
-      renderAttachmentsBar();
-      saveChatsToStorage();
-
-      if (shouldRender) {
-        renderSidebarHistory();
-        renderActiveChat(false);
-        toggleSidebar(false);
-      }
-    }
-
-    function switchChat(chatId) {
-      if (AppState.isGenerating) {
-        showToast('انتظر اكتمال توليد المود الحالي أولاً.');
-        return;
-      }
-      AppState.activeChatId = chatId;
-      AppState.editingMessageIndex = null;
-      AppState.pendingAttachments = [];
-      renderAttachmentsBar();
-      saveChatsToStorage();
-      renderSidebarHistory();
-      renderActiveChat(false);
-      toggleSidebar(false);
-    }
-
-    function deleteChat(event, chatId) {
-      event.stopPropagation();
-      AppState.chats = AppState.chats.filter((c) => c.id !== chatId);
-      if (AppState.chats.length === 0) {
-        createNewChat(true);
-        return;
-      }
-      if (AppState.activeChatId === chatId) AppState.activeChatId = AppState.chats[0].id;
-      saveChatsToStorage();
-      renderSidebarHistory();
-      renderActiveChat(false);
-      showToast('تم حذف المحادثة.');
-    }
-
-    function toggleSidebar(forceState) {
-      const sidebar = document.getElementById('history-sidebar');
-      const backdrop = document.getElementById('sidebar-backdrop');
-      if (!sidebar) return;
-      const isClosed = sidebar.classList.contains('translate-x-full');
-      const shouldOpen = typeof forceState === 'boolean' ? forceState : isClosed;
-      if (shouldOpen) {
-        sidebar.classList.remove('translate-x-full');
-        if (backdrop) backdrop.classList.remove('hidden');
-      } else {
-        sidebar.classList.add('translate-x-full');
-        if (backdrop) backdrop.classList.add('hidden');
-      }
-    }
-
-    function renderSidebarHistory() {
-      const list = document.getElementById('chat-history-list');
-      const countBadge = document.getElementById('chats-count-badge');
-      if (countBadge) countBadge.textContent = String(AppState.chats.length);
-      if (!list) return;
-
-      list.innerHTML = AppState.chats
-        .map((chat) => {
-          const isActive = chat.id === AppState.activeChatId;
-          const filesBadge = chat.filesCount
-            ? `<span class="px-1.5 py-0.5 rounded bg-[#D97757]/15 text-[#D97757] font-mono text-[10px]">${chat.filesCount} ملف</span>`
-            : '';
-          const activeClass = isActive
-            ? 'bg-[#262624] text-[#ECECEC] border border-[#3B3B37]'
-            : 'text-[#B5B4AE] hover:bg-[#1E1E1C] hover:text-[#ECECEC]';
-          return `<div onclick="switchChat('${chat.id}')" class="group flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl cursor-pointer transition ${activeClass}">
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-medium truncate">${escapeHtml(chat.title || 'مود ماين كرافت جديد')}</div>
-              <div class="flex items-center gap-1.5 mt-1 text-[10px] text-[#8E8D87]">
-                <span>${formatArabicDate(chat.updatedAt)}</span>
-                ${filesBadge}
-              </div>
+<body class="text-slate-800 antialiased pb-16">
+
+    <!-- الهيدر العلوي -->
+    <header class="bg-gradient-to-l from-sky-700 to-cyan-600 text-white shadow-lg rounded-b-3xl mb-8">
+        <div class="max-w-6xl mx-auto px-6 py-8 text-center">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl mb-3 shadow-inner">
+                <i class="ph-duotone ph-washing-machine text-4xl text-white"></i>
             </div>
-            <button type="button" onclick="deleteChat(event, '${chat.id}')" title="حذف المحادثة" class="p-1.5 rounded-lg hover:bg-[#343430] text-[#9B9A94] hover:text-[#D97757] transition cursor-pointer">✕</button>
-          </div>`;
-        })
-        .join('');
-    }
-
-    /* =====================================================================
-       7. رفع وفك ضغط الملفات عبر JSZip
-    ====================================================================== */
-    function triggerAttachmentPicker() {
-      const input = document.getElementById('universal-file-input');
-      if (input) {
-        input.value = '';
-        input.click();
-      }
-    }
-
-    function readFileAsDataURL(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(reader.error || new Error('FileReader error'));
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function extractAddonArchiveSmart(file) {
-      if (typeof JSZip === 'undefined') throw new Error('مكتبة JSZip غير متوفرة.');
-      const buffer = await file.arrayBuffer();
-      const rootZip = await JSZip.loadAsync(buffer);
-      const treeIndex = [];
-      let binaryCount = 0;
-
-      async function walkZip(zipObj, prefix) {
-        const entries = Object.values(zipObj.files);
-        for (const entry of entries) {
-          if (entry.dir) continue;
-          const fullPath = prefix ? `${prefix}/${entry.name}` : entry.name;
-          const lowerPath = fullPath.toLowerCase();
-
-          if (lowerPath.endsWith('.mcpack') || lowerPath.endsWith('.zip')) {
-            try {
-              const nestedBytes = await entry.async('uint8array');
-              const nestedZip = await JSZip.loadAsync(nestedBytes);
-              const subFolder = fullPath.replace(/\.(mcpack|zip)$/i, '');
-              await walkZip(nestedZip, subFolder);
-              continue;
-            } catch (_nestedErr) {
-              // متابعة كملف عادي
-            }
-          }
-
-          treeIndex.push(fullPath);
-          const isBinary = /\.(png|tga|jpg|jpeg|webp|ogg|wav|mp3|fsb|bin|dat)$/i.test(lowerPath);
-          const isText = /\.(json|js|ts|mcfunction|lang|txt)$/i.test(lowerPath) && !isBinary;
-
-          if (isBinary || !isText) {
-            window.loadedArchiveAssets[fullPath] = await entry.async('uint8array');
-            binaryCount++;
-          } else {
-            window.agentVFS[fullPath] = await entry.async('string');
-          }
-        }
-      }
-
-      await walkZip(rootZip, '');
-      return { totalFiles: treeIndex.length, treeIndex, binaryCount };
-    }
-
-    async function handleAttachmentsSelected(event) {
-      const files = Array.from((event.target && event.target.files) || []);
-      for (const file of files) {
-        const lower = file.name.toLowerCase();
-        if (file.type.startsWith('image/') || /\.(png|jpg|jpeg|webp)$/i.test(lower)) {
-          try {
-            const dataUrl = await readFileAsDataURL(file);
-            AppState.pendingAttachments.push({
-              id: generateUUID(),
-              kind: 'image',
-              name: file.name,
-              mimeType: file.type || 'image/png',
-              dataUrl,
-              base64Data: dataUrl.split(',')[1] || '',
-            });
-          } catch (_err) {
-            showToast(`تعذر قراءة الصورة: ${file.name}`);
-          }
-        } else if (/\.(mcaddon|mcpack|zip)$/i.test(lower)) {
-          try {
-            showToast(`جاري فك ضغط ${file.name}...`);
-            const extracted = await extractAddonArchiveSmart(file);
-            AppState.pendingAttachments.push({
-              id: generateUUID(),
-              kind: 'archive',
-              name: file.name,
-              fileCount: extracted.totalFiles,
-            });
-            showToast(`تم فك ضغط ${file.name} (${extracted.totalFiles} ملف) بنجاح.`);
-          } catch (err) {
-            showToast(`فشل فك ضغط ${file.name}: ${(err && err.message) || 'ملف غير صالح'}`);
-          }
-        }
-      }
-      renderAttachmentsBar();
-    }
-
-    function removePendingAttachment(attId) {
-      AppState.pendingAttachments = AppState.pendingAttachments.filter((a) => a.id !== attId);
-      renderAttachmentsBar();
-    }
-
-    function renderAttachmentsBar() {
-      const bar = document.getElementById('attachments-preview-bar');
-      if (!bar) return;
-      if (AppState.pendingAttachments.length === 0) {
-        bar.innerHTML = '';
-        bar.classList.add('hidden');
-        bar.classList.remove('flex');
-        return;
-      }
-      bar.classList.remove('hidden');
-      bar.classList.add('flex');
-      bar.innerHTML = AppState.pendingAttachments
-        .map((att) => {
-          if (att.kind === 'image') {
-            return `<div class="flex items-center gap-2 px-2.5 py-1.5 rounded-2xl bg-[#262624] border border-[#3B3B37] text-xs">
-              <img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" class="w-7 h-7 rounded-lg object-cover border border-[#444]" />
-              <span class="max-w-[120px] truncate text-[#ECECEC]">${escapeHtml(att.name)}</span>
-              <button type="button" onclick="removePendingAttachment('${att.id}')" class="text-[#9B9A94] hover:text-[#D97757] px-1 cursor-pointer">✕</button>
-            </div>`;
-          }
-          return `<div class="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#262624] border border-[#D97757]/55 text-xs">
-            <span class="text-[#D97757] font-mono font-bold">ZIP</span>
-            <span class="max-w-[150px] truncate text-[#ECECEC] font-medium">${escapeHtml(att.name)}</span>
-            <span class="text-[10px] text-[#9B9A94]">(${att.fileCount} ملف)</span>
-            <button type="button" onclick="removePendingAttachment('${att.id}')" class="text-[#9B9A94] hover:text-[#D97757] px-1 cursor-pointer">✕</button>
-          </div>`;
-        })
-        .join('');
-    }
-
-    /* =====================================================================
-       8. الوكيل الذكي (Autonomous Agent Loop + write_files + validate المتقدم)
-    ====================================================================== */
-    const AGENT_TOOLS_DECLARATIONS = [
-      {
-        name: 'list_files',
-        description: 'عرض قائمة جميع الملفات الموجودة في نظام الملفات الافتراضي للمود (VFS).',
-        parameters: { type: 'OBJECT', properties: {} },
-      },
-      {
-        name: 'read_file',
-        description: 'قراءة محتوى ملف نصي أو برمجي من المود.',
-        parameters: {
-          type: 'OBJECT',
-          properties: { path: { type: 'STRING', description: 'مسار الملف' } },
-          required: ['path'],
-        },
-      },
-      {
-        name: 'write_file',
-        description: 'إنشاء ملف جديد أو استبدال محتوى ملف واحد داخل المود.',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            path: { type: 'STRING', description: 'مسار الملف' },
-            content: { type: 'STRING', description: 'المحتوى الكامل' },
-          },
-          required: ['path', 'content'],
-        },
-      },
-      {
-        name: 'write_files',
-        description: 'إنشاء أو تحديث مجموعة من الملفات دفعة واحدة في دورة واحدة (الأسرع والأفضل).',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            files: {
-              type: 'ARRAY',
-              description: 'مصفوفة الملفات',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  path: { type: 'STRING', description: 'مسار الملف' },
-                  content: { type: 'STRING', description: 'محتوى الملف' },
-                },
-                required: ['path', 'content'],
-              },
-            },
-          },
-          required: ['files'],
-        },
-      },
-      {
-        name: 'edit_file',
-        description: 'استبدال نص معين بنص آخر داخل ملف موجود.',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            path: { type: 'STRING', description: 'مسار الملف' },
-            old_text: { type: 'STRING', description: 'النص القديم المطلوب استبداله' },
-            new_text: { type: 'STRING', description: 'النص الجديد' },
-          },
-          required: ['path', 'old_text', 'new_text'],
-        },
-      },
-      {
-        name: 'validate',
-        description: 'فحص عميق لجميع ملفات JSON (بـ JSON.parse) وملفات JS (بـ Acorn) وUUIDs في manifest.json وربط التكسترات والوصفات.',
-        parameters: { type: 'OBJECT', properties: {} },
-      },
-      {
-        name: 'package',
-        description: 'تجميع وضغط جميع ملفات المود في حزمة .mcaddon عبر JSZip.',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            addonName: { type: 'STRING', description: 'اسم المود بالإنجليزية' },
-            description: { type: 'STRING', description: 'وصف عربي موجز' },
-          },
-        },
-      },
-    ];
-
-    async function executeAgentTool(name, args) {
-      if (name === 'list_files') {
-        setAgentStatus('بقرأ قائمة الملفات...', 12);
-        return { ok: true, files: Object.keys(window.agentVFS) };
-      }
-
-      if (name === 'read_file') {
-        const p = (args.path || '').replace(/^\/+/, '');
-        setAgentStatus(`بقرأ ${p}...`);
-        if (!Object.prototype.hasOwnProperty.call(window.agentVFS, p)) {
-          return { ok: false, error: `الملف غير موجود: ${p}` };
-        }
-        return { ok: true, path: p, content: window.agentVFS[p] };
-      }
-
-      if (name === 'write_file') {
-        const p = (args.path || '').replace(/^\/+/, '');
-        window.agentVFS[p] = String(args.content || '');
-        recordWrittenFile(p);
-        return { ok: true, path: p, bytes: window.agentVFS[p].length };
-      }
-
-      if (name === 'write_files') {
-        const arr = Array.isArray(args.files) ? args.files : [];
-        const written = [];
-        for (const f of arr) {
-          if (!f || !f.path) continue;
-          const p = String(f.path).replace(/^\/+/, '');
-          const c = String(f.content || '');
-          window.agentVFS[p] = c;
-          written.push({ path: p, bytes: c.length });
-          recordWrittenFile(p);
-        }
-        setAgentStatus(`تمت كتابة ${written.length} ملفات دفعة واحدة`, 58);
-        return { ok: true, count: written.length, written };
-      }
-
-      if (name === 'edit_file') {
-        const p = (args.path || '').replace(/^\/+/, '');
-        setAgentStatus(`بعدّل ${p}...`);
-        if (!Object.prototype.hasOwnProperty.call(window.agentVFS, p)) {
-          return { ok: false, error: `الملف غير موجود: ${p}` };
-        }
-        const current = window.agentVFS[p];
-        if (!current.includes(args.old_text)) {
-          return { ok: false, error: 'النص المطلوب استبداله غير موجود في الملف.' };
-        }
-        window.agentVFS[p] = current.replace(args.old_text, args.new_text);
-        recordWrittenFile(p);
-        return { ok: true, path: p };
-      }
-
-      if (name === 'validate') {
-        setAgentStatus('بفحص الصيغة وUUIDs والتكسترات والوصفات...', 78);
-        const errors = [];
-        const parsedJsons = {};
-        const definedIdentifiers = new Set();
-
-        for (const [path, content] of Object.entries(window.agentVFS)) {
-          if (path.toLowerCase().endsWith('.json')) {
-            try {
-              parsedJsons[path] = JSON.parse(content);
-            } catch (err) {
-              errors.push({ path, type: 'JSON', message: err.message });
-            }
-          } else if (path.toLowerCase().endsWith('.js')) {
-            if (typeof acorn !== 'undefined' && acorn.parse) {
-              try {
-                acorn.parse(content, { ecmaVersion: 'latest', sourceType: 'module' });
-              } catch (err) {
-                errors.push({ path, type: 'JS', message: err.message });
-              }
-            }
-          }
-        }
-
-        const seenUuids = new Set();
-        for (const [path, obj] of Object.entries(parsedJsons)) {
-          if (path.toLowerCase().endsWith('manifest.json') && obj && typeof obj === 'object') {
-            const hUuid = obj.header && obj.header.uuid;
-            if (!hUuid) errors.push({ path, type: 'MANIFEST', message: 'header.uuid مفقود' });
-            else if (seenUuids.has(hUuid)) errors.push({ path, type: 'UUID', message: `UUID مكرر: ${hUuid}` });
-            else seenUuids.add(hUuid);
-
-            if (Array.isArray(obj.modules)) {
-              for (const m of obj.modules) {
-                if (!m || !m.uuid) errors.push({ path, type: 'MANIFEST', message: 'module.uuid مفقود' });
-                else if (seenUuids.has(m.uuid)) errors.push({ path, type: 'UUID', message: `UUID مكرر في module: ${m.uuid}` });
-                else seenUuids.add(m.uuid);
-              }
-            }
-          }
-
-          const blockId = obj && obj['minecraft:block'] && obj['minecraft:block'].description && obj['minecraft:block'].description.identifier;
-          const itemId = obj && obj['minecraft:item'] && obj['minecraft:item'].description && obj['minecraft:item'].description.identifier;
-          if (blockId) definedIdentifiers.add(blockId);
-          if (itemId) definedIdentifiers.add(itemId);
-        }
-
-        const terrainTexKey = Object.keys(parsedJsons).find((k) => k.toLowerCase().endsWith('terrain_texture.json'));
-        const terrainTexData = terrainTexKey && parsedJsons[terrainTexKey] && parsedJsons[terrainTexKey].texture_data
-          ? parsedJsons[terrainTexKey].texture_data
-          : null;
-
-        if (terrainTexData) {
-          for (const [path, obj] of Object.entries(parsedJsons)) {
-            const mat = obj && obj['minecraft:block'] && obj['minecraft:block'].components && obj['minecraft:block'].components['minecraft:material_instances'];
-            if (mat && mat['*'] && mat['*'].texture) {
-              const texName = mat['*'].texture;
-              if (!Object.prototype.hasOwnProperty.call(terrainTexData, texName)) {
-                errors.push({ path, type: 'TEXTURE', message: `تكستشر البلوك غير موجود في terrain_texture.json: ${texName}` });
-              }
-            }
-          }
-        }
-
-        for (const [path, obj] of Object.entries(parsedJsons)) {
-          const shaped = obj && obj['minecraft:recipe_shaped'];
-          if (shaped && shaped.result && shaped.result.item) {
-            const resItem = shaped.result.item;
-            if (!resItem.startsWith('minecraft:') && !definedIdentifiers.has(resItem)) {
-              errors.push({ path, type: 'RECIPE', message: `نتيجة الوصفة تشير إلى عنصر غير معرّف في المود: ${resItem}` });
-            }
-          }
-        }
-
-        return {
-          ok: errors.length === 0,
-          status: errors.length === 0 ? 'no errors' : 'has errors',
-          errors_count: errors.length,
-          errors,
-        };
-      }
-
-      if (name === 'package') {
-        if (typeof JSZip === 'undefined') {
-          return { ok: false, error: 'مكتبة JSZip غير متوفرة.' };
-        }
-        setAgentStatus('بجمع وضغط حزمة .mcaddon...', 90);
-        const rawAddonName = (args && args.addonName) || 'BedrockCustomAddon';
-        const modId = rawAddonName.toLowerCase().replace(/[^a-z0-9_]/g, '_') || 'custom_addon';
-        const fileName = `${modId}.mcaddon`;
-        const description = (args && args.description) || 'إضافة ماين كرافت بيدروك متكاملة';
-
-        const zip = new JSZip();
-        const vfsEntries = Object.entries(window.agentVFS);
-
-        const hasBpManifest = vfsEntries.some(([p]) => p.toLowerCase().endsWith('behavior_pack/manifest.json'));
-        const hasRpManifest = vfsEntries.some(([p]) => p.toLowerCase().endsWith('resource_pack/manifest.json'));
-
-        const bpHeaderUuid = generateUUID();
-        const bpModuleUuid = generateUUID();
-        const rpHeaderUuid = generateUUID();
-        const rpModuleUuid = generateUUID();
-
-        if (!hasBpManifest) {
-          const bpManifest = {
-            format_version: 2,
-            header: {
-              name: `${rawAddonName} BP`,
-              description,
-              uuid: bpHeaderUuid,
-              version: [1, 0, 0],
-              min_engine_version: [1, 21, 0],
-            },
-            modules: [
-              {
-                type: 'data',
-                uuid: bpModuleUuid,
-                version: [1, 0, 0],
-              },
-            ],
-            dependencies: hasRpManifest
-              ? []
-              : [
-                  {
-                    uuid: rpHeaderUuid,
-                    version: [1, 0, 0],
-                  },
-                ],
-          };
-          zip.file('behavior_pack/manifest.json', JSON.stringify(bpManifest, null, 2));
-        }
-
-        if (!hasRpManifest) {
-          const rpManifest = {
-            format_version: 2,
-            header: {
-              name: `${rawAddonName} RP`,
-              description,
-              uuid: rpHeaderUuid,
-              version: [1, 0, 0],
-              min_engine_version: [1, 21, 0],
-            },
-            modules: [
-              {
-                type: 'resources',
-                uuid: rpModuleUuid,
-                version: [1, 0, 0],
-              },
-            ],
-          };
-          zip.file('resource_pack/manifest.json', JSON.stringify(rpManifest, null, 2));
-        }
-
-        for (const [path, content] of vfsEntries) {
-          const cleanPath = String(path).replace(/^\/+/, '');
-          if (cleanPath) zip.file(cleanPath, content);
-        }
-
-        for (const [assetPath, bytes] of Object.entries(window.loadedArchiveAssets)) {
-          const cleanPath = String(assetPath).replace(/^\/+/, '');
-          if (cleanPath && !zip.file(cleanPath)) {
-            zip.file(cleanPath, bytes);
-          }
-        }
-
-        let previewIconUrl = '';
-        const pngEntry = Object.entries(window.loadedArchiveAssets).find(([p]) => p.toLowerCase().endsWith('.png'));
-        if (pngEntry && pngEntry[1]) {
-          try {
-            const binary = Array.from(pngEntry[1], (b) => String.fromCharCode(b)).join('');
-            previewIconUrl = `data:image/png;base64,${btoa(binary)}`;
-          } catch (_imgErr) {
-            previewIconUrl = '';
-          }
-        }
-
-        const base64Data = await zip.generateAsync({ type: 'base64' }, (meta) => {
-          const pct = 90 + Math.round((meta.percent || 0) * 0.1);
-          showTopProgressToast(`جاري ضغط ${fileName}...`, pct);
-        });
-
-        const pkgId = generateUUID();
-        const filesCount = Object.keys(zip.files).filter((k) => !zip.files[k].dir).length;
-
-        AppState.generatedPackages[pkgId] = {
-          pkgId,
-          fileName,
-          addonName: rawAddonName,
-          modId,
-          description,
-          filesCount,
-          base64Data,
-          previewIconUrl,
-        };
-
-        return {
-          ok: true,
-          fileName,
-          filesCount,
-          _pkgRecord: AppState.generatedPackages[pkgId],
-        };
-      }
-
-      return { ok: false, error: `أداة غير معروفة: ${name}` };
-    }
-
-    function waitMs(ms) {
-      return new Promise((resolve) => setTimeout(resolve, ms));
-    }
-
-    const ARCHITECT_SYSTEM_PROMPT = String.raw`أنت وكيل برمجي ومعماري إضافات ماين كرافت بيدروك (Minecraft Bedrock Add-on Architect v1.21+).
-اعمل في حلقة منظمة:
-1. خطط بوضوح واشرح افتراضاتك بإيجاز.
-2. اكتب الملفات باستخدام write_files دفعة واحدة متى أمكن، أو write_file / edit_file عند الحاجة.
-3. شغّل validate دائماً بعد كتابة أو تعديل الملفات، وأصلح أي أخطاء JSON أو JS أو UUIDs أو تكسترات أو وصفات قبل التجميع.
-4. شغّل package فقط بعد نجاح validate بدون أخطاء، ثم لخّص النتيجة بوضوح.`;
-
-    async function saveOrOpenMcaddon(pkgId, mode) {
-      try {
-        const pkg = AppState.generatedPackages[pkgId];
-        if (!pkg || !pkg.base64Data) {
-          showToast('بيانات الحزمة غير متوفرة في الذاكرة. أعد التوليد إذا لزم الأمر.');
-          return;
-        }
-
-        const fileName = pkg.fileName || 'bedrock_addon.mcaddon';
-        const cap = window.Capacitor;
-        const hasFs = Boolean(cap && cap.Plugins && cap.Plugins.Filesystem);
-
-        if (hasFs) {
-          const fsPlugin = cap.Plugins.Filesystem;
-          if (typeof fsPlugin.requestPermissions === 'function') {
-            await fsPlugin.requestPermissions();
-          }
-
-          const targetDir = mode === 'open' ? 'CACHE' : 'DOCUMENTS';
-          const writeRes = await fsPlugin.writeFile({
-            path: fileName,
-            data: pkg.base64Data,
-            directory: targetDir,
-            recursive: true,
-          });
-
-          if (mode === 'open') {
-            const fileUri = (writeRes && writeRes.uri) || '';
-            if (cap.Plugins.FileOpener && typeof cap.Plugins.FileOpener.open === 'function' && fileUri) {
-              await cap.Plugins.FileOpener.open({
-                filePath: fileUri,
-                contentType: 'application/octet-stream',
-              });
-              showSuccessToast(`تم فتح ${fileName} لبدء الفتح في ماين كرافت.`);
-              return;
-            }
-            if (cap.Plugins.Share && typeof cap.Plugins.Share.share === 'function' && fileUri) {
-              await cap.Plugins.Share.share({
-                title: fileName,
-                url: fileUri,
-                dialogTitle: 'فتح في ماين كرافت أو حفظ الملف',
-              });
-              showSuccessToast(`تم إرسال ${fileName} إلى قائمة المشاركة.`);
-              return;
-            }
-          }
-
-          showSuccessToast(`✅ تم حفظ ${fileName} بنجاح في مجلد ${targetDir}!`);
-          return;
-        }
-
-        const dataUrl = `data:application/octet-stream;base64,${pkg.base64Data}`;
-        const link = document.createElement('a');
-        link.href = dataUrl;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        showSuccessToast(`✅ تم تجهيز وتنزيل ${fileName} بنجاح!`);
-      } catch (err) {
-        showToast(`تعذر حفظ أو فتح الملف: ${(err && err.message) || 'خطأ غير متوقع'}`);
-      }
-    }
-
-    async function callWithFallback(models, body, apiKey) {
-      const list = Array.isArray(models) ? models.filter(Boolean) : [];
-      if (list.length === 0) {
-        throw new Error('مفيش موديل متاح من القايمة');
-      }
-
-      for (const m of list) {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const r = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-        if (r.ok) {
-          return r.json();
-        }
-        const t = await r.text();
-        if (!/no longer available|not found|404/i.test(t)) {
-          throw new Error(t);
-        }
-        showToast(`الموديل ${m} غير متاح، التجربة على الموديل التالي...`, 2500);
-      }
-
-      throw new Error('مفيش موديل متاح من القايمة');
-    }
-
-    async function callGeminiRaw(contents, options) {
-      const opts = options || {};
-      const apiKey = AppState.apiKey.trim();
-      const baseModel = (AppState.modelName || '').trim();
-      const preferredModel = (opts.modelOverride || baseModel).trim();
-      const thinkingBudget = typeof opts.thinkingBudget === 'number' ? opts.thinkingBudget : 0;
-      const MAX_RETRIES = 3;
-
-      if (!apiKey) throw new Error('مفتاح Gemini API غير مضبوط. يرجى إدخاله من زر الإعدادات.');
-
-      let candidateModels = AppState.availableModels.slice();
-      if (candidateModels.length === 0) {
-        try {
-          const picked = await pickModels(apiKey);
-          AppState.availableModels = picked.all;
-          AppState.plannerModel = picked.planner;
-          AppState.writerModel = picked.writer;
-          safeStorageSetJSON(STORAGE_KEYS.AVAILABLE_MODELS, picked.all);
-          safeStorageSet(STORAGE_KEYS.PLANNER_MODEL, picked.planner);
-          safeStorageSet(STORAGE_KEYS.WRITER_MODEL, picked.writer);
-          candidateModels = picked.all.slice();
-        } catch (_pickErr) {
-          candidateModels = [];
-        }
-      }
-
-      const orderedModels = [];
-      const addUnique = (m) => {
-        if (m && !orderedModels.includes(m)) orderedModels.push(m);
-      };
-      addUnique(preferredModel);
-      addUnique(baseModel);
-      for (const m of candidateModels) addUnique(m);
-
-      const requestBody = {
-        systemInstruction: { parts: [{ text: ARCHITECT_SYSTEM_PROMPT }] },
-        tools: [{ functionDeclarations: AGENT_TOOLS_DECLARATIONS }],
-        contents,
-        generationConfig: {
-          temperature: 0.25,
-          maxOutputTokens: 8192,
-          thinkingConfig: { thinkingBudget },
-        },
-      };
-
-      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-        try {
-          return await callWithFallback(orderedModels, requestBody, apiKey);
-        } catch (err) {
-          const msg = (err && err.message) || '';
-          if (attempt < MAX_RETRIES && /network|fetch|503|429|overload|high demand/i.test(msg)) {
-            showToast(`الخادم مزدحم، إعادة المحاولة (${attempt + 1}/${MAX_RETRIES})...`, 4000);
-            await waitMs(4000);
-            continue;
-          }
-          throw err;
-        }
-      }
-    }
-
-    async function runAgentLoop(chatMessages) {
-      const contents = chatMessages.map((msg) => {
-        const parts = [];
-        let fullText = msg.text || '';
-        if (msg.archivePromptContext) fullText += '\n\n' + msg.archivePromptContext.slice(0, 35000);
-        if (fullText.trim()) parts.push({ text: fullText });
-        if (Array.isArray(msg.imagesForApi)) {
-          for (const img of msg.imagesForApi) {
-            if (img.base64Data) {
-              parts.push({ inlineData: { mimeType: img.mimeType || 'image/png', data: img.base64Data } });
-            }
-          }
-        }
-        return { role: msg.role === 'user' ? 'user' : 'model', parts: parts.length ? parts : [{ text: '...' }] };
-      });
-
-      const MAX_TURNS = 45;
-      const toolTrace = [];
-      let lastPkgRecord = null;
-      const thinkingNotes = [];
-      const primaryModel = (AppState.modelName || AppState.plannerModel || '').trim();
-      const fastWriteModel = (AppState.writerModel || primaryModel).trim();
-
-      let phase = 'plan'; // 'plan' | 'write' | 'fix'
-      AppState.recentWrittenFiles = [];
-
-      for (let turn = 0; turn < MAX_TURNS; turn++) {
-        let modelForTurn = primaryModel;
-        let thinkingBudgetForTurn = 1536;
-        let estimatedPct = 15;
-
-        if (phase === 'write') {
-          modelForTurn = fastWriteModel;
-          thinkingBudgetForTurn = 0;
-          estimatedPct = Math.min(68, 30 + turn * 10);
-        } else if (phase === 'fix') {
-          modelForTurn = primaryModel;
-          thinkingBudgetForTurn = 1536;
-          estimatedPct = 82;
-        }
-
-        setAgentStatus(`بيفكر (${phase === 'write' ? 'كتابة سريعة' : phase === 'fix' ? 'إصلاح' : 'تخطيط'}) • دورة ${turn + 1}/${MAX_TURNS}`, estimatedPct);
-        const data = await callGeminiRaw(contents, {
-          modelOverride: modelForTurn,
-          thinkingBudget: thinkingBudgetForTurn,
-        });
-        const candidate = data && data.candidates ? data.candidates[0] : null;
-        const parts = (candidate && candidate.content && candidate.content.parts) || [];
-
-        contents.push({ role: 'model', parts });
-
-        const fnCalls = parts.filter((p) => p.functionCall).map((p) => p.functionCall);
-        const textParts = parts.filter((p) => p.text).map((p) => p.text);
-        if (textParts.length && fnCalls.length) thinkingNotes.push(textParts.join('\n'));
-
-        if (fnCalls.length === 0) {
-          setAgentStatus('اكتمل التجهيز', 100);
-          return {
-            displayText: textParts.join('\n').trim() || 'انتهيت من تنفيذ المهمة.',
-            thinking: [
-              ...thinkingNotes,
-              ...(toolTrace.length ? ['\nسجل أدوات الوكيل:', ...toolTrace.map((t) => '• ' + t)] : []),
-            ].join('\n').trim(),
-            packageRecord: lastPkgRecord,
-            isTruncated: false,
-          };
-        }
-
-        const results = await Promise.all(
-          fnCalls.map(async (fc) => {
-            const argInfo = fc.args && fc.args.path
-              ? `(${fc.args.path})`
-              : (fc.name === 'write_files' && Array.isArray(fc.args && fc.args.files) ? `(${fc.args.files.length} ملفات)` : '');
-            toolTrace.push(fc.name + argInfo);
-            const result = await executeAgentTool(fc.name, fc.args || {});
-            if (fc.name === 'package' && result._pkgRecord) {
-              lastPkgRecord = result._pkgRecord;
-              delete result._pkgRecord;
-            }
-            return { name: fc.name, result };
-          })
-        );
-
-        const wroteSomething = results.some((r) => r.name === 'write_files' || r.name === 'write_file' || r.name === 'edit_file');
-        const validatedResult = results.find((r) => r.name === 'validate');
-
-        if (validatedResult) {
-          phase = validatedResult.result && validatedResult.result.errors_count > 0 ? 'fix' : 'plan';
-        } else if (wroteSomething) {
-          phase = 'write';
-        }
-
-        const responseParts = results.map((r) => ({
-          functionResponse: { name: r.name, response: r.result },
-        }));
-        contents.push({ role: 'user', parts: responseParts });
-      }
-
-      return {
-        displayText: 'وصلت للحد الأقصى لدورات الوكيل (45 دورة). اضغط زر «أكمل» لمتابعة الفحص والتجميع من حيث توقفت.',
-        thinking: toolTrace.map((t) => '• ' + t).join('\n'),
-        packageRecord: lastPkgRecord,
-        isTruncated: true,
-      };
-    }
-
-    async function runAssistantGeneration(chat) {
-      AppState.isGenerating = true;
-      AppState.agentProgressPct = 8;
-      AppState.recentWrittenFiles = [];
-      const sendBtn = document.getElementById('send-btn');
-      if (sendBtn) sendBtn.disabled = true;
-      renderActiveChat(true);
-
-      try {
-        const result = await runAgentLoop(chat.messages);
-        let packageMeta = null;
-        if (result.packageRecord) {
-          const pkgRecord = result.packageRecord;
-          chat.filesCount = pkgRecord.filesCount;
-          packageMeta = {
-            pkgId: pkgRecord.pkgId,
-            fileName: pkgRecord.fileName,
-            addonName: pkgRecord.addonName,
-            modId: pkgRecord.modId,
-            description: pkgRecord.description,
-            filesCount: pkgRecord.filesCount,
-            previewIconUrl: pkgRecord.previewIconUrl,
-          };
-        }
-
-        chat.messages.push({
-          id: generateUUID(),
-          role: 'assistant',
-          text: result.displayText,
-          thinking: result.thinking,
-          packageMeta,
-          isTruncated: Boolean(result.isTruncated),
-          timestamp: Date.now(),
-        });
-        chat.updatedAt = Date.now();
-      } catch (err) {
-        chat.messages.push({
-          id: generateUUID(),
-          role: 'assistant',
-          text: `حدث خطأ أثناء تشغيل الوكيل:\n${(err && err.message) || 'خطأ غير معروف'}`,
-          thinking: '• تعذر إكمال حلقة الوكيل — تحقق من مفتاح API واسم النموذج.',
-          timestamp: Date.now(),
-        });
-      } finally {
-        AppState.isGenerating = false;
-        AppState.agentStatusText = '';
-        AppState.agentProgressPct = 0;
-        AppState.recentWrittenFiles = [];
-        if (sendBtn) sendBtn.disabled = false;
-        saveChatsToStorage();
-        renderSidebarHistory();
-        renderActiveChat(false);
-      }
-    }
-
-    async function continueAgentWork() {
-      if (AppState.isGenerating) return;
-      const chat = getActiveChat();
-      if (!chat) return;
-      chat.messages.push({
-        id: generateUUID(),
-        role: 'user',
-        text: 'أكمل من حيث توقفت: ابدأ بـ list_files ثم أكمل الملفات الناقصة، ثم validate وأصلح الأخطاء، ثم package.',
-        timestamp: Date.now(),
-      });
-      chat.updatedAt = Date.now();
-      saveChatsToStorage();
-      renderSidebarHistory();
-      renderActiveChat(false);
-      await runAssistantGeneration(chat);
-    }
-
-    /* =====================================================================
-       9. إرسال وتعديل الرسائل
-    ====================================================================== */
-    async function handleSendMessage() {
-      if (AppState.isGenerating) return;
-      const inputEl = document.getElementById('chat-input');
-      const userText = ((inputEl && inputEl.value) || '').trim();
-      const hasAttachments = AppState.pendingAttachments.length > 0;
-      if (!userText && !hasAttachments) return;
-
-      const chat = getActiveChat();
-      if (!chat) return;
-
-      const attachmentsMeta = AppState.pendingAttachments.map((a) => ({
-        kind: a.kind,
-        name: a.name,
-        dataUrl: a.kind === 'image' ? a.dataUrl : undefined,
-      }));
-      const imagesForApi = AppState.pendingAttachments
-        .filter((a) => a.kind === 'image')
-        .map((a) => ({ mimeType: a.mimeType, base64Data: a.base64Data }));
-      const archivePromptContext = AppState.pendingAttachments
-        .filter((a) => a.kind === 'archive')
-        .map((a) => `أرشيف مرفوع: ${a.name} (${a.fileCount} ملف)`)
-        .join('\n');
-
-      const finalUserText = userText || 'افحص الملفات المرفوعة وأنشئ أو عدّل حزمة .mcaddon متكاملة بناءً عليها.';
-
-      if (chat.messages.length === 0) {
-        chat.title = finalUserText.slice(0, 36) + (finalUserText.length > 36 ? '...' : '');
-      }
-
-      chat.messages.push({
-        id: generateUUID(),
-        role: 'user',
-        text: finalUserText,
-        attachmentsMeta,
-        imagesForApi,
-        archivePromptContext,
-        timestamp: Date.now(),
-      });
-      chat.updatedAt = Date.now();
-
-      if (inputEl) {
-        inputEl.value = '';
-        inputEl.style.height = 'auto';
-      }
-      AppState.pendingAttachments = [];
-      renderAttachmentsBar();
-      saveChatsToStorage();
-      renderSidebarHistory();
-      renderActiveChat(false);
-
-      await runAssistantGeneration(chat);
-    }
-
-    function startEditUserMessage(msgIndex) {
-      if (AppState.isGenerating) {
-        showToast('انتظر اكتمال توليد الرد الحالي قبل التعديل.');
-        return;
-      }
-      AppState.editingMessageIndex = msgIndex;
-      renderActiveChat(false);
-      const textarea = document.getElementById(`edit-textarea-${msgIndex}`);
-      if (textarea) {
-        textarea.focus();
-        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
-      }
-    }
-
-    function cancelEditUserMessage() {
-      AppState.editingMessageIndex = null;
-      renderActiveChat(false);
-    }
-
-    async function saveAndBranchUserMessage(msgIndex) {
-      const textarea = document.getElementById(`edit-textarea-${msgIndex}`);
-      const newText = ((textarea && textarea.value) || '').trim();
-      if (!newText) {
-        showToast('لا يمكن حفظ رسالة فارغة.');
-        return;
-      }
-      const chat = getActiveChat();
-      if (!chat || !chat.messages[msgIndex]) return;
-
-      chat.messages[msgIndex].text = newText;
-      chat.messages[msgIndex].timestamp = Date.now();
-      chat.messages = chat.messages.slice(0, msgIndex + 1);
-      chat.updatedAt = Date.now();
-
-      AppState.editingMessageIndex = null;
-      saveChatsToStorage();
-      renderSidebarHistory();
-      renderActiveChat(false);
-      await runAssistantGeneration(chat);
-    }
-
-    /* =====================================================================
-       10. عرض الرسائل والبطاقات التفاعلية
-    ====================================================================== */
-    function formatMessageBodyHtml(text) {
-      const escaped = escapeHtml(text || '');
-      const withCodeBlocks = escaped.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_m, lang, code) => {
-        return `<div class="my-3 rounded-2xl bg-[#141413] border border-[#32322F] overflow-hidden" dir="ltr">
-          <div class="px-3.5 py-1.5 bg-[#1F1F1D] border-b border-[#2D2D2A] flex items-center justify-between text-[11px] font-mono text-[#9B9A94]">
-            <span>${lang || 'code'}</span>
-            <span>Bedrock Add-on</span>
-          </div>
-          <pre class="p-3.5 text-xs font-mono text-[#ECECEC] overflow-x-auto leading-relaxed"><code>${code}</code></pre>
-        </div>`;
-      });
-
-      return withCodeBlocks
-        .replace(/`([^`\n]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-[#141413] text-[#F29C7E] font-mono text-xs">$1</code>')
-        .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-white">$1</strong>')
-        .replace(/\n/g, '<br />');
-    }
-
-    function renderActiveChat(showTyping) {
-      const container = document.getElementById('messages-container');
-      const titleEl = document.getElementById('active-chat-title');
-      const chat = getActiveChat();
-      if (!container || !chat) return;
-
-      if (titleEl) titleEl.textContent = chat.title || 'معماري إضافات ماين كرافت بيدروك';
-
-      if (chat.messages.length === 0 && !showTyping) {
-        container.innerHTML = `<div class="max-w-2xl mx-auto pt-8 sm:pt-14 text-center space-y-5 msg-enter">
-          <div class="w-14 h-14 mx-auto rounded-3xl bg-[#262624] border border-[#D97757]/45 flex items-center justify-center text-[#D97757] shadow-lg">
-            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
-              <path d="M12 22V12" />
-              <path d="M12 12L3 7" />
-              <path d="M12 12l9-5" />
-            </svg>
-          </div>
-          <div class="space-y-2">
-            <h3 class="text-xl sm:text-2xl font-bold text-[#ECECEC]">معماري إضافات ماين كرافت بيدروك</h3>
-            <p class="text-xs sm:text-sm text-[#9B9A94] max-w-lg mx-auto leading-relaxed">
-              وكيل ذكي يكتب عدة ملفات دفعة واحدة (<span class="font-mono text-[#ECECEC]">write_files</span>)، يفحص الصيغة وUUIDs والتكسترات والوصفات، ثم يضغط <span class="font-mono text-[#ECECEC]">.mcaddon</span> جاهزة للحفظ أو الفتح المباشر.
+            <h1 class="text-2xl md:text-4xl font-extrabold mb-2 tracking-tight">دليل التشغيل والمحاكي التفاعلي للغسالة</h1>
+            <p class="text-sky-100 text-sm md:text-base max-w-2xl mx-auto">
+                جربي أزرار الغسالة مباشرة على الشاشة التفاعلية بالأسفل، وتعرفي على جميع البرامج وطريقة التشغيل الصحيحة خطوة بخطوة.
             </p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-right pt-2">
-            <button type="button" onclick="useQuickPrompt('ابتكر مود أسلحة عناصرية (سيف البرق وعصا النار) مع قدرات خاصة عبر @minecraft/server')" class="p-3.5 rounded-2xl bg-[#262624] hover:bg-[#2F2F2C] border border-[#363632] text-xs text-[#ECECEC] leading-relaxed transition cursor-pointer text-right">
-              <span class="text-[#D97757] font-semibold block mb-1">⚔️ مود أسلحة عناصرية</span>
-              سيف البرق وعصا النار بقدرات برمجية
-            </button>
-            <button type="button" onclick="useQuickPrompt('أنشئ مود بلوكات تقنية متطورة: فرن صهر فائق السرعة ومولد طاقة')" class="p-3.5 rounded-2xl bg-[#262624] hover:bg-[#2F2F2C] border border-[#363632] text-xs text-[#ECECEC] leading-relaxed transition cursor-pointer text-right">
-              <span class="text-[#D97757] font-semibold block mb-1">⚙️ بلوكات وآلات تقنية</span>
-              فرن صهر فائق ومولد طاقة مع وصفات Crafting
-            </button>
-          </div>
-        </div>`;
-        return;
-      }
-
-      const blocks = chat.messages.map((msg, idx) => {
-        if (msg.role === 'user') {
-          if (AppState.editingMessageIndex === idx) {
-            return `<div class="max-w-3xl mx-auto flex justify-start msg-enter">
-              <div class="w-full rounded-3xl bg-[#262624] border border-[#D97757] p-3.5 space-y-2.5">
-                <div class="text-xs font-semibold text-[#D97757]">تعديل الرسالة وإعادة البناء:</div>
-                <textarea id="edit-textarea-${idx}" rows="3" class="w-full rounded-2xl bg-[#191919] border border-[#383834] p-3 text-sm text-[#ECECEC] focus:outline-none focus:border-[#D97757]">${escapeHtml(msg.text)}</textarea>
-                <div class="flex items-center justify-end gap-2">
-                  <button type="button" onclick="cancelEditUserMessage()" class="px-3.5 py-1.5 rounded-xl bg-[#191919] text-xs text-[#9B9A94] border border-[#353531] cursor-pointer">إلغاء</button>
-                  <button type="button" onclick="saveAndBranchUserMessage(${idx})" class="px-4 py-1.5 rounded-xl bg-[#D97757] text-xs font-semibold text-white cursor-pointer">حفظ وإعادة البناء</button>
-                </div>
-              </div>
-            </div>`;
-          }
-
-          const attachmentsHtml = (msg.attachmentsMeta || [])
-            .map((att) =>
-              att.kind === 'image' && att.dataUrl
-                ? `<img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" class="w-16 h-16 rounded-xl object-cover border border-[#3D3D38]" />`
-                : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#191919] border border-[#383834] text-[11px] font-mono text-[#D97757]">📦 ${escapeHtml(att.name)}</span>`
-            )
-            .join('');
-
-          return `<div class="max-w-3xl mx-auto flex justify-start msg-enter">
-            <div class="group relative max-w-[92%] sm:max-w-[82%] rounded-3xl bg-[#262624] border border-[#353531] px-4 py-3 text-sm text-[#ECECEC] leading-relaxed shadow">
-              ${attachmentsHtml ? `<div class="flex flex-wrap gap-2 mb-2">${attachmentsHtml}</div>` : ''}
-              <div class="whitespace-pre-wrap break-words">${escapeHtml(msg.text)}</div>
-              <div class="mt-2 pt-1.5 border-t border-[#32322E] flex items-center justify-between gap-3 text-[10px] text-[#8E8D87]">
-                <span>${formatArabicDate(msg.timestamp)}</span>
-                <button type="button" onclick="startEditUserMessage(${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#1A1A18] hover:bg-[#33332F] text-[#B5B4AE] hover:text-[#D97757] cursor-pointer">
-                  <span>✎</span><span>تعديل</span>
+            
+            <!-- أزرار تنقل سريعة -->
+            <div class="flex flex-wrap justify-center gap-2.5 mt-5 no-print">
+                <a href="#simulator" class="bg-slate-900 text-white hover:bg-slate-800 font-bold py-2 px-5 rounded-full shadow-md transition flex items-center gap-2 text-sm">
+                    <i class="ph-bold ph-hand-tap"></i> الشاشة التفاعلية
+                </a>
+                <a href="#steps" class="bg-white text-sky-700 hover:bg-sky-50 font-bold py-2 px-5 rounded-full shadow-md transition flex items-center gap-2 text-sm">
+                    <i class="ph-bold ph-list-numbers"></i> طريقة التشغيل
+                </a>
+                <a href="#controls" class="bg-sky-800/40 hover:bg-sky-800/60 text-white border border-white/30 font-bold py-2 px-5 rounded-full transition flex items-center gap-2 text-sm">
+                    <i class="ph-bold ph-sliders"></i> شرح الأزرار
+                </a>
+                <a href="#programs" class="bg-sky-800/40 hover:bg-sky-800/60 text-white border border-white/30 font-bold py-2 px-5 rounded-full transition flex items-center gap-2 text-sm">
+                    <i class="ph-bold ph-list-checks"></i> البرامج
+                </a>
+                <button onclick="window.print()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-5 rounded-full shadow-md transition flex items-center gap-2 text-sm">
+                    <i class="ph-bold ph-printer"></i> طباعة / PDF
                 </button>
-              </div>
             </div>
-          </div>`;
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 space-y-12">
+
+        <!-- =========================================
+             القسم التفاعلي: محاكي شاشة الغسالة الحقيقية
+             ========================================= -->
+        <section id="simulator" class="no-print">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-slate-800 text-cyan-400 flex items-center justify-center">
+                        <i class="ph-duotone ph-monitor-play text-2xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-extrabold text-slate-800">شاشة الغسالة التفاعلية (جربي بنفسك!)</h2>
+                        <p class="text-xs md:text-sm text-slate-500">اضغطي على زر <strong>Power / كهرباء</strong> أولاً لتشغيل اللوحة</p>
+                    </div>
+                </div>
+                <div id="simStatusBadge" class="inline-flex items-center gap-2 bg-slate-200 text-slate-600 px-3 py-1.5 rounded-full text-xs font-bold self-start">
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-400" id="simStatusDot"></span>
+                    <span id="simStatusText">الغسالة مطفأة</span>
+                </div>
+            </div>
+
+            <!-- جسم لوحة التحكم -->
+            <div class="washer-panel rounded-3xl p-4 sm:p-6 text-white overflow-x-auto" dir="ltr">
+                <div class="min-w-[680px]">
+                    <!-- الصف العلوي: البرامج + الشاشة الرقمية -->
+                    <div class="grid grid-cols-12 gap-3 items-center mb-6">
+                        
+                        <!-- البرامج اليسرى (6 برامج) -->
+                        <div class="col-span-5 grid grid-cols-3 gap-x-2 gap-y-4">
+                            <!-- Normal -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Normal</span>
+                                <span class="text-[10px] text-slate-400 mb-1">عادي</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-normal"></div>
+                                    <div class="w-8 h-8 rounded bg-rose-900/60 border border-rose-500/40 flex items-center justify-center text-rose-300">
+                                        <i class="ph-duotone ph-t-shirt text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Deep Wash -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Deep Wash</span>
+                                <span class="text-[10px] text-slate-400 mb-1">غسيل عميق</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-deep"></div>
+                                    <div class="w-8 h-8 rounded bg-blue-900/60 border border-blue-500/40 flex items-center justify-center text-blue-300">
+                                        <i class="ph-duotone ph-sparkle text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Wool Wash -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Wool Wash</span>
+                                <span class="text-[10px] text-slate-400 mb-1">غسيل صوف</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-wool"></div>
+                                    <div class="w-8 h-8 rounded bg-amber-900/60 border border-amber-500/40 flex items-center justify-center text-amber-300">
+                                        <i class="ph-duotone ph-yarn text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Standard -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Standard</span>
+                                <span class="text-[10px] text-slate-400 mb-1">معياري</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-standard"></div>
+                                    <div class="w-8 h-8 rounded bg-emerald-900/60 border border-emerald-500/40 flex items-center justify-center text-emerald-300">
+                                        <i class="ph-duotone ph-check-square-offset text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Quick -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Quick</span>
+                                <span class="text-[10px] text-slate-400 mb-1">سريع</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-quick"></div>
+                                    <div class="w-8 h-8 rounded bg-cyan-900/60 border border-cyan-500/40 flex items-center justify-center text-cyan-300">
+                                        <i class="ph-duotone ph-lightning text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Delicate -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Delicate</span>
+                                <span class="text-[10px] text-slate-400 mb-1">ناعم</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-delicate"></div>
+                                    <div class="w-8 h-8 rounded bg-pink-900/60 border border-pink-500/40 flex items-center justify-center text-pink-300">
+                                        <i class="ph-duotone ph-feather text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- الشاشة الرقمية الوسطى -->
+                        <div class="col-span-2 flex flex-col items-center justify-center">
+                            <div class="led-display w-full h-20 rounded-xl border border-slate-700/80 flex items-center justify-center relative">
+                                <span id="ledScreenText" class="text-4xl tracking-widest opacity-20">--</span>
+                                <!-- أيقونة قفل الأطفال داخل الشاشة -->
+                                <i id="screenLockIcon" class="ph-fill ph-lock-key text-amber-400 text-sm absolute top-2 right-2 hidden"></i>
+                            </div>
+                            <!-- لمبات درجة الحرارة أسفل الشاشة -->
+                            <div class="flex items-center justify-between w-full px-1 mt-2 text-[9px] text-slate-400">
+                                <div class="flex flex-col items-center gap-1">
+                                    <div class="led-dot" id="led-temp-cold"></div>
+                                    <span>Cold بارد</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-1">
+                                    <div class="led-dot" id="led-temp-warm"></div>
+                                    <span>Warm دافئ</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-1">
+                                    <div class="led-dot" id="led-temp-hot"></div>
+                                    <span>Hot ساخن</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- البرامج اليمنى (6 برامج) -->
+                        <div class="col-span-5 grid grid-cols-3 gap-x-2 gap-y-4">
+                            <!-- Blanket -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Blanket</span>
+                                <span class="text-[10px] text-slate-400 mb-1">بطانية</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-blanket"></div>
+                                    <div class="w-8 h-8 rounded bg-indigo-900/60 border border-indigo-500/40 flex items-center justify-center text-indigo-300">
+                                        <i class="ph-duotone ph-bed text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Rinse + Spin -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Rinse + Spin</span>
+                                <span class="text-[10px] text-slate-400 mb-1">شطف + عصر</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-rinse_spin"></div>
+                                    <div class="w-8 h-8 rounded bg-sky-900/60 border border-sky-500/40 flex items-center justify-center text-sky-300">
+                                        <i class="ph-duotone ph-arrows-clockwise text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Tub Clean -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Tub Clean</span>
+                                <span class="text-[10px] text-slate-400 mb-1">تنظيف الحلة</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-tub_clean"></div>
+                                    <div class="w-8 h-8 rounded bg-teal-900/60 border border-teal-500/40 flex items-center justify-center text-teal-300">
+                                        <i class="ph-duotone ph-shield-check text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Jeans -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Jeans</span>
+                                <span class="text-[10px] text-slate-400 mb-1">جينز</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-jeans"></div>
+                                    <div class="w-8 h-8 rounded bg-slate-700/80 border border-slate-400/40 flex items-center justify-center text-slate-200">
+                                        <i class="ph-duotone ph-pants text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Spin -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Spin</span>
+                                <span class="text-[10px] text-slate-400 mb-1">عصر</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-spin"></div>
+                                    <div class="w-8 h-8 rounded bg-purple-900/60 border border-purple-500/40 flex items-center justify-center text-purple-300">
+                                        <i class="ph-duotone ph-fan text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Air Dry -->
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Air Dry</span>
+                                <span class="text-[10px] text-slate-400 mb-1">تجفيف بالهواء</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="led-dot" id="led-air_dry"></div>
+                                    <div class="w-8 h-8 rounded bg-cyan-900/60 border border-cyan-400/40 flex items-center justify-center text-cyan-200">
+                                        <i class="ph-duotone ph-wind text-lg"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- الصف السفلي: الـ 8 أزرار الرئيسية -->
+                    <div class="grid grid-cols-8 gap-2.5 pt-4 border-t border-slate-800 relative">
+                        <!-- 1. Power -->
+                        <div class="flex flex-col items-center">
+                            <button onclick="simPower()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-rose-500 shadow-md" title="كهرباء">
+                                <i class="ph-bold ph-power text-2xl"></i>
+                            </button>
+                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Power</span>
+                            <span class="text-[10px] text-slate-400">كهرباء</span>
+                        </div>
+
+                        <!-- 2. Start/Pause -->
+                        <div class="flex flex-col items-center">
+                            <button onclick="simStartPause()" class="panel-btn-start w-full h-14 rounded-lg flex items-center justify-center shadow-md transition active:scale-95" title="تشغيل / إيقاف مؤقت">
+                                <i class="ph-fill ph-play-pause text-2xl"></i>
+                            </button>
+                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Start/Pause</span>
+                            <span class="text-[10px] text-slate-400">تشغيل / إيقاف</span>
+                        </div>
+
+                        <!-- 3. Temp -->
+                        <div class="flex flex-col items-center">
+                            <button onclick="simTemp()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200" title="درجة الحرارة">
+                                <i class="ph-duotone ph-thermometer text-2xl"></i>
+                            </button>
+                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Temp</span>
+                            <span class="text-[10px] text-slate-400">درجة الحرارة</span>
+                        </div>
+
+                        <!-- 4. Water Level -->
+                        <div class="flex flex-col items-center">
+                            <button onclick="simWaterLevel()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200" title="مستوى المياه">
+                                <i class="ph-duotone ph-waves text-2xl"></i>
+                            </button>
+                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Water Level</span>
+                            <span class="text-[10px] text-slate-400">مستوى المياه</span>
+                        </div>
+
+                        <!-- 5. Soak -->
+                        <div class="flex flex-col items-center">
+                            <button onclick="simSoak()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200" title="نقع">
+                                <i class="ph-duotone ph-drop text-2xl"></i>
+                            </button>
+                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Soak</span>
+                            <span class="text-[10px] text-slate-400">نقع</span>
+                        </div>
+
+                        <!-- 6. Rinse (with Child Lock indicator between 6 & 7) -->
+                        <div class="flex flex-col items-center relative">
+                            <button onclick="simRinse()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200" title="شطف">
+                                <i class="ph-duotone ph-shower text-2xl"></i>
+                            </button>
+                            <!-- علامة قفل الأطفال بين زري شطف وعصر -->
+                            <button onclick="simToggleChildLock()" title="اضغطي هنا لتجربة قفل الأطفال (شطف + عصر معاً)" class="absolute -right-[14px] top-4 z-10 w-5 h-5 rounded-full bg-slate-800 border border-amber-400/60 text-amber-400 flex items-center justify-center hover:bg-amber-400 hover:text-slate-900 transition">
+                                <i class="ph-bold ph-lock-key text-[10px]"></i>
+                            </button>
+                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Rinse</span>
+                            <span class="text-[10px] text-slate-400">شطف</span>
+                        </div>
+
+                        <!-- 7. Spin/Air dry -->
+                        <div class="flex flex-col items-center">
+                            <button onclick="simSpin()" oncontextmenu="event.preventDefault(); simAirDry();" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200" title="عصر / تجفيف بالهواء">
+                                <i class="ph-duotone ph-wind text-2xl"></i>
+                            </button>
+                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Spin/Air dry</span>
+                            <span class="text-[10px] text-slate-400">عصر / تجفيف</span>
+                        </div>
+
+                        <!-- 8. Programs -->
+                        <div class="flex flex-col items-center">
+                            <button onclick="simPrograms()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200" title="برامج">
+                                <i class="ph-duotone ph-squares-four text-2xl"></i>
+                            </button>
+                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Programs</span>
+                            <span class="text-[10px] text-slate-400">برامج</span>
+                        </div>
+                    </div>
+
+                    <!-- شريط المعلومات الحي داخل المحاكي -->
+                    <div class="mt-5 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs" dir="rtl">
+                        <div id="simMessage" class="text-cyan-300 font-semibold flex items-center gap-2">
+                            <i class="ph-fill ph-info text-base"></i>
+                            <span>اضغطي على زر (Power / كهرباء) لتشغيل الغسالة وتجربة البرامج.</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="simAirDry()" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 px-2.5 py-1 rounded text-[11px] transition">
+                                تجربة ضغط مطول (تجفيف بالهواء)
+                            </button>
+                            <button onclick="simDelay()" class="bg-slate-800 hover:bg-slate-700 text-orange-300 border border-orange-500/30 px-2.5 py-1 rounded text-[11px] transition">
+                                تجربة ضغط مطول (تأخير البدء)
+                            </button>
+                            <button onclick="simToggleChildLock()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded text-[11px] transition">
+                                قفل الأطفال
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             القسم الأول: خطوات التشغيل الصحيحة
+             ========================================= -->
+        <section id="steps">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <i class="ph-duotone ph-list-numbers text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-800">أولاً: طريقة التشغيل الصحيحة خطوة بخطوة</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center card-hover">
+                    <div class="w-10 h-10 mx-auto rounded-full bg-sky-600 text-white font-extrabold flex items-center justify-center mb-3">1</div>
+                    <h3 class="font-bold text-slate-800 mb-1">تحضير الغسالة</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">تأكدي من فتح صنبور المياه وتوصيل الكهرباء ووضع الملابس والمنظف داخل الحلة.</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center card-hover">
+                    <div class="w-10 h-10 mx-auto rounded-full bg-sky-600 text-white font-extrabold flex items-center justify-center mb-3">2</div>
+                    <h3 class="font-bold text-slate-800 mb-1">تشغيل الطاقة</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">اضغطي على زر <strong>Power / كهرباء</strong> لتشغيل لوحة التحكم والشاشة الرقمية.</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center card-hover">
+                    <div class="w-10 h-10 mx-auto rounded-full bg-sky-600 text-white font-extrabold flex items-center justify-center mb-3">3</div>
+                    <h3 class="font-bold text-slate-800 mb-1">اختيار البرنامج</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">اضغطي على زر <strong>Programs / برامج</strong> للتنقل واختيار البرنامج المناسب لنوع الملابس.</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center card-hover">
+                    <div class="w-10 h-10 mx-auto rounded-full bg-sky-600 text-white font-extrabold flex items-center justify-center mb-3">4</div>
+                    <h3 class="font-bold text-slate-800 mb-1">تعديل الإعدادات</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">(اختياري) عدّلي مستوى المياه، درجة الحرارة، النقع، الشطف أو العصر حسب حاجتك.</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm text-center card-hover bg-emerald-50/30">
+                    <div class="w-10 h-10 mx-auto rounded-full bg-emerald-600 text-white font-extrabold flex items-center justify-center mb-3">5</div>
+                    <h3 class="font-bold text-emerald-900 mb-1">بدء الغسيل</h3>
+                    <p class="text-xs text-emerald-800 leading-relaxed">اضغطي على زر <strong>Start / تشغيل</strong>. سيبدأ الغسيل وتعرض الشاشة الوقت المتبقي.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             القسم الثاني: شرح جميع الأزرار بالتفصيل
+             ========================================= -->
+        <section id="controls">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
+                    <i class="ph-duotone ph-faders text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-800">ثانياً: الشرح التفصيلي لجميع أزرار لوحة التحكم</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                <!-- زر الكهرباء -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
+                    <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-power text-3xl"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">1. كهرباء (Power)</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        لتشغيل الغسالة أو إيقافها. في حال تفعيل <strong>قفل الأطفال</strong>، يجب إلغاء القفل أولاً ثم الضغط على زر "كهرباء".
+                    </p>
+                </div>
+
+                <!-- زر التشغيل -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-play-pause text-3xl"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">2. تشغيل / إيقاف مؤقت</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        لبدء البرنامج المختار أو إيقافه مؤقتاً أثناء التشغيل. يجب إلغاء <strong>قفل الأطفال</strong> أولاً لاستخدامه.
+                    </p>
+                </div>
+
+                <!-- زر الحرارة وقفل الأطفال -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
+                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-thermometer text-3xl"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">3. الحرارة / قفل الأطفال</h3>
+                    <ul class="text-sm text-slate-600 space-y-1.5 list-disc list-inside leading-relaxed">
+                        <li><strong>مدخلين (بارد وساخن):</strong> يختار (بارد - دافئ - ساخن). عند "دافئ" يعمل الصمامان معاً، وأثناء الشطف يدخل الماء البارد فقط.</li>
+                        <li><strong>مدخل واحد (بارد فقط):</strong> لتنشيط أو إلغاء قفل الأطفال بالضغط المطول.</li>
+                    </ul>
+                </div>
+
+                <!-- زر مستوى المياه -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-waves text-3xl"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">4. مستوى المياه</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        يحدد كمية الماء حسب كمية الملابس ودرجة اتساخها. يمكنكِ تغييره قبل بدء البرنامج. بعض البرامج تستخدم <span class="font-bold text-cyan-700">Fuzzy Logic</span> لتحديد المستوى تلقائياً حسب وزن الغسيل.
+                    </p>
+                </div>
+
+                <!-- زر النقع -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover relative overflow-hidden">
+                    <span class="absolute top-3 left-3 text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">موديلات اللمس</span>
+                    <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-drop text-3xl"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">5. نقع (Soak)</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        يمنحكِ وقتاً إضافياً لنقع الملابس لإزالة البقع الصعبة. يمكنكِ ضبط الوقت بالتدريج: <br>
+                        <span class="font-semibold text-indigo-700">(0 - 10 - 20 - 30 - 40 دقيقة)</span>
+                    </p>
+                </div>
+
+                <!-- زر الشطف -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover relative overflow-hidden">
+                    <span class="absolute top-3 left-3 text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">موديلات اللمس</span>
+                    <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-shower text-3xl"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">6. شطف (Rinse)</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        يضبط عدد مرات الشطف المطلوبة: <span class="font-bold text-sky-700">(1، 2، 3، أو 4 مرات)</span>، وبعد اختيار العدد تعرض الشاشة الوقت المتبقي النهائي للدورة.
+                    </p>
+                </div>
+
+                <!-- زر العصر -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover relative overflow-hidden">
+                    <span class="absolute top-3 left-3 text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">موديلات اللمس</span>
+                    <div class="w-12 h-12 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-wind text-3xl"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">7. عصر / تجفيف بالهواء</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        ضغطة واحدة لعرض وقت العصر، وضغطة أخرى لتغييره أو إلغاء العصر. <br>
+                        <strong class="text-teal-700">ضغط مطول (3 ثوانٍ):</strong> يفعل التجفيف بالهواء (يظهر رمز <span class="font-mono bg-slate-100 px-1 rounded">AD</span>).
+                    </p>
+                </div>
+
+                <!-- زر البرامج -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
+                    <div class="w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-squares-four text-3xl"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">8. البرامج / تأخير البدء</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        للتنقل بين برامج الغسيل. <br>
+                        <strong class="text-orange-700">ضغط مطول (3 ثوانٍ):</strong> للدخول إلى وضع تأخير بدء الغسيل (Delay) لتأجيل تشغيل الغسالة لوقت لاحق.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             القسم الثالث: دليل برامج الغسيل
+             ========================================= -->
+        <section id="programs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-t-shirt text-2xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-slate-800">ثالثاً: دليل برامج الغسيل</h2>
+                </div>
+                
+                <!-- فلتر البرامج -->
+                <div class="flex bg-white p-1 rounded-xl shadow-sm border border-sky-100 self-start no-print">
+                    <button onclick="filterPrograms('all', this)" class="filter-btn bg-sky-600 text-white px-4 py-1.5 rounded-lg text-sm font-bold transition">الكل</button>
+                    <button onclick="filterPrograms('basic', this)" class="filter-btn text-slate-600 hover:bg-sky-50 px-4 py-1.5 rounded-lg text-sm font-bold transition">الأساسية</button>
+                    <button onclick="filterPrograms('touch', this)" class="filter-btn text-slate-600 hover:bg-sky-50 px-4 py-1.5 rounded-lg text-sm font-bold transition">موديلات اللمس</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="programsGrid">
+                <!-- عادي -->
+                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-t-shirt text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">عادي <span class="text-xs font-normal text-slate-400">(Normal)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">دورة غسيل قياسية مناسبة للغسيل اليومي والملابس العادية.</p>
+                    </div>
+                </div>
+
+                <!-- غسيل عميق -->
+                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-sparkle text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">غسيل عميق <span class="text-xs font-normal text-slate-400">(Deep Wash)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">دورة غسيل قوية مخصصة للملابس شديدة الاتساخ والبقع الصعبة.</p>
+                    </div>
+                </div>
+
+                <!-- سريع -->
+                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-lightning text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">سريع <span class="text-xs font-normal text-slate-400">(Quick)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">دورة غسيل قصيرة للملابس ذات الاتساخ الخفيف والتي تحتاج لتنظيف سريع.</p>
+                    </div>
+                </div>
+
+                <!-- ناعم / رقيق -->
+                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-feather text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">ناعم / رقيق <span class="text-xs font-normal text-slate-400">(Delicate)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">دورة غسيل لطيفة مخصصة للملابس الحساسة التي تحتاج إلى عناية خاصة.</p>
+                    </div>
+                </div>
+
+                <!-- بطانية -->
+                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-bed text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">بطانية <span class="text-xs font-normal text-slate-400">(Blanket)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">برنامج مخصص لغسل المفروشات والأغراض الكبيرة مثل البطانيات والألحفة.</p>
+                    </div>
+                </div>
+
+                <!-- شطف + عصر -->
+                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-arrows-clockwise text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">شطف + عصر <span class="text-xs font-normal text-slate-400">(Rinse+Spin)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">دورة تقوم بشطف الملابس ثم عصرها فقط (بدون غسيل بالمسحوق).</p>
+                    </div>
+                </div>
+
+                <!-- عصر -->
+                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-fan text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">عصر فقط <span class="text-xs font-normal text-slate-400">(Spin)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">دورة مخصصة لعصر الملابس للتخلص من الماء الزائد بعد الغسيل اليدوي.</p>
+                    </div>
+                </div>
+
+                <!-- تنظيف الحلة -->
+                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-shield-check text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">تنظيف الحلة <span class="text-xs font-normal text-slate-400">(Tub Clean)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">للحفاظ على نظافة الحلة وإزالة الرواسب والبكتيريا والروائح الكريهة.</p>
+                    </div>
+                </div>
+
+                <!-- معياري (اللمس) -->
+                <div class="program-card touch bg-white rounded-2xl p-5 shadow-sm border border-purple-100 card-hover flex gap-4 relative">
+                    <span class="absolute top-3 left-3 text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">لمس</span>
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-check-square-offset text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">معياري <span class="text-xs font-normal text-slate-400">(Standard)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">دورة غسيل قياسية للملابس القطنية والملابس اليومية العادية.</p>
+                    </div>
+                </div>
+
+                <!-- غسيل صوف (اللمس) -->
+                <div class="program-card touch bg-white rounded-2xl p-5 shadow-sm border border-purple-100 card-hover flex gap-4 relative">
+                    <span class="absolute top-3 left-3 text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">لمس</span>
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-fuchsia-50 text-fuchsia-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-yarn text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">غسيل صوف <span class="text-xs font-normal text-slate-400">(Wool)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">دورة غسيل خفيفة ومخصصة لحماية الصوف والأقمشة الرقيقة.</p>
+                    </div>
+                </div>
+
+                <!-- جينز (اللمس) -->
+                <div class="program-card touch bg-white rounded-2xl p-5 shadow-sm border border-purple-100 card-hover flex gap-4 relative">
+                    <span class="absolute top-3 left-3 text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">لمس</span>
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                        <i class="ph-duotone ph-pants text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">جينز <span class="text-xs font-normal text-slate-400">(Jeans)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">دورة غسيل قوية ومصممة لتنظيف الجينز والأقمشة الثقيلة.</p>
+                    </div>
+                </div>
+
+                <!-- تجفيف بالهواء (اللمس) -->
+                <div class="program-card touch bg-white rounded-2xl p-5 shadow-sm border border-purple-100 card-hover flex gap-4 relative">
+                    <span class="absolute top-3 left-3 text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">لمس</span>
+                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                        <i class="ph-duotone ph-wind text-3xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">تجفيف بالهواء <span class="text-xs font-normal text-slate-400">(Air Dry)</span></h3>
+                        <p class="text-sm text-slate-600 mt-1">إعادة تجفيف الملابس باستخدام تيار هواء طبيعي لتقليل الرطوبة.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- نصائح ذهبية -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-gradient-to-l from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 flex items-start gap-4">
+                <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <i class="ph-duotone ph-lock-key text-3xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-amber-900 text-base mb-1">قفل الأطفال (Child Lock)</h3>
+                    <p class="text-xs sm:text-sm text-amber-800 leading-relaxed">
+                        في الموديل الظاهر بالصورة، يتم تفعيل أو إلغاء قفل الأطفال بالضغط المستمر على زري <span class="font-bold bg-amber-200/60 px-1.5 py-0.5 rounded">"شطف + عصر"</span> (المتصلين برمز القفل) معاً في نفس الوقت.
+                    </p>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-l from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-5 flex items-start gap-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i class="ph-duotone ph-sparkle text-3xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-emerald-900 text-base mb-1">نصيحة لتنظيف الحلة</h3>
+                    <p class="text-xs sm:text-sm text-emerald-800 leading-relaxed">
+                        شغّلي برنامج <strong>تنظيف الحلة (Tub Clean)</strong> مرة كل شهر (بدون ملابس) مع كوب من الخل أو منظف الغسالات لإزالة الرواسب والروائح الكريهة.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- الفوتر -->
+    <footer class="text-center text-slate-400 text-sm mt-12">
+        <p>تم التصميم ليكون دليلكِ التفاعلي الشامل للاستخدام اليومي ✨</p>
+    </footer>
+
+    <!-- =========================================
+         الجافاسكريبت: المحاكي + تصفية البرامج
+         ========================================= -->
+    <script>
+        // --- 1. تصفية بطاقات البرامج ---
+        function filterPrograms(type, btnElement) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-sky-600', 'text-white');
+                btn.classList.add('text-slate-600', 'hover:bg-sky-50');
+            });
+            btnElement.classList.add('bg-sky-600', 'text-white');
+            btnElement.classList.remove('text-slate-600', 'hover:bg-sky-50');
+
+            document.querySelectorAll('.program-card').forEach(card => {
+                card.style.display = (type === 'all' || card.classList.contains(type)) ? 'flex' : 'none';
+            });
         }
 
-        const thinkingHtml = msg.thinking
-          ? `<details class="mb-3 rounded-2xl bg-[#20201E] border border-[#30302D] overflow-hidden">
-              <summary class="px-3.5 py-2 text-xs font-mono text-[#9B9A94] hover:text-[#ECECEC] cursor-pointer select-none flex items-center justify-between gap-2">
-                <span class="truncate">&lt; Thinking &amp; Agent Trace...</span>
-                <span class="text-[10px] text-[#D97757] shrink-0">سجل الوكيل</span>
-              </summary>
-              <div class="px-3.5 py-3 border-t border-[#2C2C29] text-xs text-[#C5C4BE] leading-relaxed whitespace-pre-line">${escapeHtml(msg.thinking)}</div>
-            </details>`
-          : '';
+        // --- 2. منطق محاكي شاشة الغسالة ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playBeep(freq = 880, duration = 0.08) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
 
-        const continueBtnHtml = msg.isTruncated
-          ? `<div class="mt-3">
-              <button type="button" onclick="continueAgentWork()" class="px-4 py-2 rounded-xl bg-[#D97757] hover:bg-[#C56444] text-white text-xs font-semibold cursor-pointer shadow">
-                ↻ أكمل من حيث توقفت
-              </button>
-            </div>`
-          : '';
+        const programsList = [
+            { id: 'normal', name: 'عادي (Normal)', time: 45 },
+            { id: 'deep', name: 'غسيل عميق (Deep Wash)', time: 58 },
+            { id: 'wool', name: 'غسيل صوف (Wool Wash)', time: 35 },
+            { id: 'standard', name: 'معياري (Standard)', time: 48 },
+            { id: 'quick', name: 'سريع (Quick)', time: 24 },
+            { id: 'delicate', name: 'ناعم (Delicate)', time: 38 },
+            { id: 'blanket', name: 'بطانية (Blanket)', time: 65 },
+            { id: 'rinse_spin', name: 'شطف + عصر', time: 18 },
+            { id: 'tub_clean', name: 'تنظيف الحلة (Tub Clean)', time: 75 },
+            { id: 'jeans', name: 'جينز (Jeans)', time: 55 },
+            { id: 'spin', name: 'عصر فقط (Spin)', time: 8 },
+            { id: 'air_dry', name: 'تجفيف بالهواء (Air Dry)', time: 30 }
+        ];
 
-        const pkgCardHtml = msg.packageMeta
-          ? `<div class="mt-4 rounded-2xl bg-[#262624] border border-[#D97757]/60 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 shadow-lg">
-              <div class="flex items-center gap-3 min-w-0">
-                ${
-                  msg.packageMeta.previewIconUrl
-                    ? `<img src="${msg.packageMeta.previewIconUrl}" alt="Icon" class="w-12 h-12 rounded-xl bg-[#191919] p-1 border border-[#3C3C37] pixelated shrink-0" />`
-                    : `<div class="w-12 h-12 rounded-xl bg-[#D97757]/15 border border-[#D97757]/40 flex items-center justify-center text-[#D97757] font-mono font-bold text-xs shrink-0">MC</div>`
-                }
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-md bg-[#D97757]/20 text-[#D97757] font-mono text-[10px] font-bold">MCADDON</span>
-                    <span class="text-[11px] text-[#9B9A94]">${msg.packageMeta.filesCount || 4} ملفات</span>
-                  </div>
-                  <h4 class="text-sm font-bold text-[#ECECEC] truncate mt-1" dir="ltr">${escapeHtml(msg.packageMeta.fileName)}</h4>
-                  <p class="text-xs text-[#9B9A94] truncate">${escapeHtml(msg.packageMeta.description)}</p>
-                </div>
-              </div>
-              <div class="w-full sm:w-auto flex items-center gap-2 shrink-0">
-                <button type="button" onclick="saveOrOpenMcaddon('${msg.packageMeta.pkgId}', 'save')" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-[#191919] hover:bg-[#31312E] border border-[#3B3B37] text-[#ECECEC] text-xs font-semibold cursor-pointer">حفظ</button>
-                <button type="button" onclick="saveOrOpenMcaddon('${msg.packageMeta.pkgId}', 'open')" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-[#D97757] hover:bg-[#C56444] text-white text-xs font-semibold cursor-pointer shadow">فتح في ماينكرافت</button>
-              </div>
-            </div>`
-          : '';
+        const temps = ['cold', 'warm', 'hot'];
+        const tempNames = { cold: 'بارد', warm: 'دافئ', hot: 'ساخن' };
 
-        return `<div class="max-w-3xl mx-auto flex items-start gap-3 msg-enter">
-          <div class="w-8 h-8 rounded-xl bg-[#D97757]/15 border border-[#D97757]/40 flex items-center justify-center text-[#D97757] font-bold text-xs shrink-0 mt-1">AI</div>
-          <div class="flex-1 min-w-0 text-sm text-[#ECECEC] leading-relaxed">
-            ${thinkingHtml}
-            <div class="break-words assistant-text-body">${formatMessageBodyHtml(msg.text)}</div>
-            ${continueBtnHtml}
-            ${pkgCardHtml}
-          </div>
-        </div>`;
-      });
+        let state = {
+            power: false,
+            running: false,
+            childLock: false,
+            progIdx: 4, // يبدأ على السريع 24 زي الصورة بالظبط!
+            tempIdx: 0,
+            waterLevel: 4,
+            soak: 0,
+            rinse: 2,
+            spin: 6,
+            delay: 0
+        };
 
-      if (showTyping) {
-        const recentText = AppState.recentWrittenFiles.slice(-3).join(' • ');
-        blocks.push(`<div class="max-w-3xl mx-auto flex items-start gap-3 msg-enter">
-          <div class="w-8 h-8 rounded-xl bg-[#D97757]/15 border border-[#D97757]/40 flex items-center justify-center text-[#D97757] font-bold text-xs shrink-0">AI</div>
-          <div class="flex-1 max-w-md rounded-2xl bg-[#20201E] border border-[#30302D] px-4 py-3 space-y-2 text-xs text-[#9B9A94]">
-            <div class="flex items-center justify-between gap-2">
-              <span id="agent-live-status" class="font-mono text-[#D97757] truncate">${escapeHtml(AppState.agentStatusText || 'بيفكر...')}</span>
-              <span class="inline-flex gap-1 shrink-0">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#D97757] dot-1"></span>
-                <span class="w-1.5 h-1.5 rounded-full bg-[#D97757] dot-2"></span>
-                <span class="w-1.5 h-1.5 rounded-full bg-[#D97757] dot-3"></span>
-              </span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-[#141413] overflow-hidden">
-              <div id="agent-live-progress-bar" class="h-full bg-[#D97757] transition-all duration-200" style="width: ${AppState.agentProgressPct || 10}%"></div>
-            </div>
-            <div id="agent-recent-files" class="text-[11px] font-mono text-[#B5B4AE] truncate">${escapeHtml(recentText)}</div>
-          </div>
-        </div>`);
-      }
+        let timerInterval = null;
 
-      container.innerHTML = blocks.join('');
-      container.scrollTop = container.scrollHeight;
-    }
+        function setMsg(text) {
+            document.getElementById('simMessage').innerHTML = `<i class="ph-fill ph-info text-base"></i><span>${text}</span>`;
+        }
 
-    function useQuickPrompt(promptText) {
-      const input = document.getElementById('chat-input');
-      if (!input) return;
-      input.value = promptText;
-      autoResizeTextarea(input);
-      input.focus();
-    }
+        function updateUI(customScreenText = null) {
+            const screen = document.getElementById('ledScreenText');
+            const badgeDot = document.getElementById('simStatusDot');
+            const badgeText = document.getElementById('simStatusText');
+            const lockIcon = document.getElementById('screenLockIcon');
 
-    function autoResizeTextarea(el) {
-      el.style.height = 'auto';
-      el.style.height = Math.min(el.scrollHeight, 160) + 'px';
-    }
+            // إطفاء كل اللمبات أولاً
+            document.querySelectorAll('.led-dot').forEach(el => {
+                el.classList.remove('active', 'active-red');
+            });
 
-    function handleInputKeydown(event) {
-      if (event.key === 'Enter' && !event.shiftKey) {
-        event.preventDefault();
-        handleSendMessage();
-      }
-    }
+            if (!state.power) {
+                screen.textContent = '--';
+                screen.classList.add('opacity-20');
+                lockIcon.classList.add('hidden');
+                badgeDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+                badgeText.textContent = 'الغسالة مطفأة';
+                return;
+            }
 
-    /* =====================================================================
-       11. بدء تشغيل التطبيق
-    ====================================================================== */
-    window.addEventListener('DOMContentLoaded', () => {
-      initAuthAndConfig();
-      loadChatsFromStorage();
-    });
-  </script>
+            screen.classList.remove('opacity-20');
+            lockIcon.classList.toggle('hidden', !state.childLock);
+
+            // إضاءة لمبة البرنامج الحالي
+            const prog = programsList[state.progIdx];
+            const progLed = document.getElementById('led-' + prog.id);
+            if (progLed) progLed.classList.add('active');
+
+            // إضاءة لمبة الحرارة
+            const tKey = temps[state.tempIdx];
+            const tLed = document.getElementById('led-temp-' + tKey);
+            if (tLed) tLed.classList.add(tKey === 'hot' ? 'active-red' : 'active');
+
+            // عرض الرقم أو النص على الشاشة
+            if (customScreenText !== null) {
+                screen.textContent = customScreenText;
+            } else if (state.delay > 0 && !state.running) {
+                screen.textContent = state.delay + 'H';
+            } else if (prog.id === 'air_dry') {
+                screen.textContent = 'AD';
+            } else {
+                screen.textContent = String(prog.time + (state.soak > 0 ? 10 : 0)).padStart(2, '0');
+            }
+
+            if (state.running) {
+                badgeDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+                badgeText.textContent = state.childLock ? 'قيد التشغيل (مقفلة للأطفال)' : 'قيد التشغيل الآن...';
+            } else {
+                badgeDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-500';
+                badgeText.textContent = state.childLock ? 'جاهزة (مقفلة للأطفال)' : 'جاهزة للاختيار';
+            }
+        }
+
+        function simPower() {
+            if (state.power && state.childLock) {
+                playBeep(300, 0.2);
+                setMsg('قفل الأطفال مفعل! ألغي القفل أولاً لإيقاف التشغيل.');
+                return;
+            }
+            state.power = !state.power;
+            state.running = false;
+            state.delay = 0;
+            clearInterval(timerInterval);
+            playBeep(state.power ? 950 : 450, 0.12);
+            if (state.power) {
+                setMsg(`تم التشغيل على برنامج "${programsList[state.progIdx].name}". اضغطي Start للبدء أو غيري البرنامج.`);
+            } else {
+                setMsg('تم إيقاف الغسالة.');
+            }
+            updateUI();
+        }
+
+        function simStartPause() {
+            if (!state.power) return;
+            if (state.childLock) {
+                playBeep(300, 0.2);
+                setMsg('قفل الأطفال مفعل! لا يمكن الإيقاف أو التشغيل.');
+                return;
+            }
+            state.running = !state.running;
+            playBeep(state.running ? 1100 : 600, 0.1);
+            if (state.running) {
+                setMsg(`بدأت الدورة: ${programsList[state.progIdx].name} — الشاشة تعرض الوقت المتبقي.`);
+            } else {
+                setMsg('تم الإيقاف المؤقت (Pause). اضغطي مرة أخرى للاستئناف.');
+            }
+            updateUI();
+        }
+
+        function simPrograms() {
+            if (!state.power || state.running || state.childLock) return;
+            state.progIdx = (state.progIdx + 1) % programsList.length;
+            state.delay = 0;
+            playBeep(800, 0.06);
+            setMsg(`تم اختيار برنامج: ${programsList[state.progIdx].name} — الوقت المتوقع: ${programsList[state.progIdx].time} دقيقة.`);
+            updateUI();
+        }
+
+        function simTemp() {
+            if (!state.power || state.childLock) return;
+            state.tempIdx = (state.tempIdx + 1) % temps.length;
+            playBeep(850, 0.06);
+            setMsg(`درجة حرارة المياه: ${tempNames[temps[state.tempIdx]]}.`);
+            updateUI();
+        }
+
+        function simWaterLevel() {
+            if (!state.power || state.childLock) return;
+            state.waterLevel = (state.waterLevel % 8) + 1;
+            playBeep(750, 0.06);
+            setMsg(`تم ضبط مستوى المياه على الدرجة: L${state.waterLevel}`);
+            updateUI('L' + state.waterLevel);
+            setTimeout(() => updateUI(), 1200);
+        }
+
+        function simSoak() {
+            if (!state.power || state.childLock) return;
+            state.soak = state.soak >= 40 ? 0 : state.soak + 10;
+            playBeep(780, 0.06);
+            setMsg(state.soak === 0 ? 'تم إلغاء النقع.' : `تم إضافة وقت نقع: ${state.soak} دقيقة.`);
+            updateUI(state.soak === 0 ? '00' : String(state.soak));
+            setTimeout(() => updateUI(), 1200);
+        }
+
+        function simRinse() {
+            if (!state.power || state.childLock) return;
+            state.rinse = (state.rinse % 4) + 1;
+            playBeep(820, 0.06);
+            setMsg(`تم ضبط عدد مرات الشطف: ${state.rinse} مرات.`);
+            updateUI('r' + state.rinse);
+            setTimeout(() => updateUI(), 1200);
+        }
+
+        function simSpin() {
+            if (!state.power || state.childLock) return;
+            state.spin = state.spin >= 9 ? 0 : state.spin + 1;
+            playBeep(860, 0.06);
+            setMsg(state.spin === 0 ? 'تم إلغاء العصر.' : `تم ضبط زمن العصر: ${state.spin} دقائق.`);
+            updateUI('0' + state.spin);
+            setTimeout(() => updateUI(), 1200);
+        }
+
+        function simAirDry() {
+            if (!state.power || state.childLock) return;
+            state.progIdx = programsList.findIndex(p => p.id === 'air_dry');
+            playBeep(1050, 0.15);
+            setMsg('تم تفعيل وضع التجفيف بالهواء (Air Dry) — يظهر رمز AD.');
+            updateUI('AD');
+        }
+
+        function simDelay() {
+            if (!state.power || state.running || state.childLock) return;
+            state.delay = state.delay >= 24 ? 0 : state.delay + 2;
+            playBeep(900, 0.1);
+            setMsg(state.delay === 0 ? 'تم إلغاء تأخير البدء.' : `تم تأجيل بدء الغسيل بعد ${state.delay} ساعة.`);
+            updateUI();
+        }
+
+        function simToggleChildLock() {
+            if (!state.power) {
+                setMsg('شغّلي الغسالة أولاً من زر Power لتجربة قفل الأطفال.');
+                return;
+            }
+            state.childLock = !state.childLock;
+            playBeep(state.childLock ? 1200 : 500, 0.18);
+            setMsg(state.childLock ? 'تم تفعيل قفل الأطفال 🔒 — جميع الأزرار مقفلة الآن!' : 'تم إلغاء قفل الأطفال 🔓 — يمكنكِ التحكم الآن.');
+            updateUI(state.childLock ? 'CL' : null);
+            if (state.childLock) setTimeout(() => updateUI(), 1000);
+        }
+    </script>
 </body>
 </html>
