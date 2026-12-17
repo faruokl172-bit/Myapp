@@ -1,1087 +1,139 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>كتالوج ومحاكي شاشة الغسالة</title>
-    <!-- تحميل مكتبة Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- تحميل خط Cairo للعربية وخط Orbitron للشاشة الرقمية -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
-    <!-- تحميل أيقونات Phosphor Icons -->
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <style>
-        body {
-            font-family: 'Cairo', sans-serif;
-            background-color: #f0f9ff;
-        }
-        /* تأثير حركي ناعم للبطاقات */
-        .card-hover {
-            transition: all 0.25s ease;
-        }
-        .card-hover:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 24px -8px rgba(2, 132, 199, 0.16);
-        }
-        /* لوحة التحكم الزجاجية السوداء */
-        .washer-panel {
-            background: linear-gradient(145deg, #1b1f27, #0c0e13);
-            box-shadow: 0 22px 50px -12px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.14);
-            border: 2px solid #2d333e;
-        }
-        /* شاشة الـ LED المضيئة */
-        .led-display {
-            font-family: 'Orbitron', monospace;
-            background-color: #050608;
-            box-shadow: inset 0 0 18px rgba(0,0,0,0.95), 0 0 1px rgba(255,255,255,0.2);
-            color: #f8fafc;
-            text-shadow: 0 0 10px rgba(255, 255, 255, 0.85), 0 0 22px rgba(56, 189, 248, 0.65);
-        }
-        .led-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: #252932;
-            transition: all 0.2s ease;
-            box-shadow: inset 0 1px 2px rgba(0,0,0,0.85);
-        }
-        .led-dot.active {
-            background-color: #ffffff;
-            box-shadow: 0 0 6px #fff, 0 0 12px #38bdf8, 0 0 18px #38bdf8;
-        }
-        .led-dot.active-red {
-            background-color: #ff4d4d;
-            box-shadow: 0 0 6px #ff4d4d, 0 0 14px #ef4444;
-        }
-        .panel-btn {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.15s ease;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .panel-btn:hover:not(:disabled) {
-            background: rgba(255, 255, 255, 0.11);
-            border-color: rgba(255, 255, 255, 0.45);
-        }
-        .panel-btn:active:not(:disabled) {
-            transform: scale(0.95);
-            background: rgba(56, 189, 248, 0.22);
-        }
-        .panel-btn-start {
-            background: linear-gradient(145deg, #f8fafc, #cbd5e1);
-            color: #0284c7;
-            border: 2px solid #94a3b8;
-        }
-        .panel-btn-start:hover {
-            background: linear-gradient(145deg, #ffffff, #e2e8f0);
-        }
-        /* وضع ملء الشاشة التفاعلي */
-        #washerPanelContainer.is-fullscreen {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            border-radius: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            padding: 1.5rem;
-            background: radial-gradient(circle at center, #1e293b 0%, #07090d 100%);
-            overflow: auto;
-        }
-        #washerPanelContainer.is-fullscreen > .panel-inner {
-            width: 100%;
-            max-width: 1120px;
-            margin: auto;
-        }
-        @media (min-width: 1024px) {
-            #washerPanelContainer.is-fullscreen > .panel-inner {
-                transform: scale(1.08);
-            }
-        }
-        @media print {
-            .no-print { display: none !important; }
-        }
-    </style>
-</head>
-<body class="text-slate-800 antialiased pb-16">
-
-    <!-- الهيدر العلوي -->
-    <header class="bg-gradient-to-l from-sky-700 to-cyan-600 text-white shadow-lg rounded-b-3xl mb-8">
-        <div class="max-w-6xl mx-auto px-6 py-8 text-center">
-            <div class="inline-flex items-center justify-center w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl mb-3 shadow-inner">
-                <i class="ph-duotone ph-washing-machine text-4xl text-white"></i>
-            </div>
-            <h1 class="text-2xl md:text-4xl font-extrabold mb-2 tracking-tight">كتالوج ومحاكي شاشة غسالة فريش 14 كجم</h1>
-            <p class="text-sky-100 text-sm md:text-base max-w-2xl mx-auto">
-                دليلكِ الشامل لتشغيل غسالة <strong>FRESH 14Kg</strong> مع محاكي واقعي للشاشة ومساعد ذكي لحل المشاكل والأعطال اليومية.
-            </p>
-            
-            <!-- أزرار تنقل سريعة -->
-            <div class="flex flex-wrap justify-center gap-2.5 mt-5 no-print">
-                <a href="#simulator" class="bg-slate-900 text-white hover:bg-slate-800 font-bold py-2 px-5 rounded-full shadow-md transition flex items-center gap-2 text-sm">
-                    <i class="ph-bold ph-hand-tap"></i> الشاشة التفاعلية
-                </a>
-                <a href="#ai-assistant" class="bg-amber-400 text-slate-950 hover:bg-amber-300 font-bold py-2 px-5 rounded-full shadow-md transition flex items-center gap-2 text-sm">
-                    <i class="ph-bold ph-sparkle"></i> مساعد الذكاء الاصطناعي
-                </a>
-                <a href="#steps" class="bg-white text-sky-700 hover:bg-sky-50 font-bold py-2 px-5 rounded-full shadow-md transition flex items-center gap-2 text-sm">
-                    <i class="ph-bold ph-list-numbers"></i> طريقة التشغيل
-                </a>
-                <a href="#controls" class="bg-sky-800/40 hover:bg-sky-800/60 text-white border border-white/30 font-bold py-2 px-5 rounded-full transition flex items-center gap-2 text-sm">
-                    <i class="ph-bold ph-sliders"></i> شرح الأزرار
-                </a>
-                <a href="#programs" class="bg-sky-800/40 hover:bg-sky-800/60 text-white border border-white/30 font-bold py-2 px-5 rounded-full transition flex items-center gap-2 text-sm">
-                    <i class="ph-bold ph-list-checks"></i> البرامج
-                </a>
-            </div>
-        </div>
-    </header>
-
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 space-y-12">
-
-        <!-- =========================================
-             1. الشاشة التفاعلية القابلة للتكبير
-             ========================================= -->
-        <section id="simulator" class="no-print">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-slate-800 text-cyan-400 flex items-center justify-center">
-                        <i class="ph-duotone ph-monitor-play text-2xl"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-xl md:text-2xl font-extrabold text-slate-800">شاشة الغسالة التفاعلية</h2>
-                        <p class="text-xs md:text-sm text-slate-500">اضغطي <strong>Power / كهرباء</strong> لتشغيل اللوحة أو <strong>تكبير الشاشة</strong> لعرضها كاملة</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 self-start sm:self-auto">
-                    <button onclick="togglePanelFullscreen()" class="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white px-4 py-2 rounded-full text-xs font-bold shadow-md transition cursor-pointer">
-                        <i class="ph-bold ph-arrows-out text-sm"></i>
-                        <span>تكبير لملء الشاشة</span>
-                    </button>
-                    <div class="inline-flex items-center gap-2 bg-slate-200 text-slate-700 px-3 py-2 rounded-full text-xs font-bold">
-                        <span class="w-2.5 h-2.5 rounded-full bg-slate-400" id="simStatusDot"></span>
-                        <span id="simStatusText">مطفأة</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- جسم لوحة التحكم -->
-            <div id="washerPanelContainer" class="washer-panel rounded-3xl p-4 sm:p-6 text-white overflow-x-auto relative transition-all duration-300" dir="ltr">
-                <!-- زر إغلاق وضع ملء الشاشة -->
-                <button id="exitFullscreenBtn" onclick="togglePanelFullscreen()" class="hidden fixed top-4 left-4 z-[10000] bg-rose-600 hover:bg-rose-700 text-white font-bold px-4 py-2 rounded-full shadow-lg items-center gap-2 text-sm cursor-pointer transition" dir="rtl">
-                    <i class="ph-bold ph-arrows-in"></i>
-                    <span>إغلاق ملء الشاشة</span>
-                </button>
-
-                <div class="panel-inner min-w-[680px]">
-                    <!-- الصف العلوي: البرامج + الشاشة الرقمية -->
-                    <div class="grid grid-cols-12 gap-3 items-center mb-6">
-                        <!-- البرامج اليسرى -->
-                        <div class="col-span-5 grid grid-cols-3 gap-x-2 gap-y-4">
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Normal</span>
-                                <span class="text-[10px] text-slate-400 mb-1">عادي</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-normal"></div>
-                                    <div class="w-8 h-8 rounded bg-rose-900/60 border border-rose-500/40 flex items-center justify-center text-rose-300">
-                                        <i class="ph-duotone ph-t-shirt text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Deep Wash</span>
-                                <span class="text-[10px] text-slate-400 mb-1">غسيل عميق</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-deep"></div>
-                                    <div class="w-8 h-8 rounded bg-blue-900/60 border border-blue-500/40 flex items-center justify-center text-blue-300">
-                                        <i class="ph-duotone ph-sparkle text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Wool Wash</span>
-                                <span class="text-[10px] text-slate-400 mb-1">غسيل صوف</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-wool"></div>
-                                    <div class="w-8 h-8 rounded bg-amber-900/60 border border-amber-500/40 flex items-center justify-center text-amber-300">
-                                        <i class="ph-duotone ph-yarn text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Standard</span>
-                                <span class="text-[10px] text-slate-400 mb-1">معياري</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-standard"></div>
-                                    <div class="w-8 h-8 rounded bg-emerald-900/60 border border-emerald-500/40 flex items-center justify-center text-emerald-300">
-                                        <i class="ph-duotone ph-check-square-offset text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Quick</span>
-                                <span class="text-[10px] text-slate-400 mb-1">سريع</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-quick"></div>
-                                    <div class="w-8 h-8 rounded bg-cyan-900/60 border border-cyan-500/40 flex items-center justify-center text-cyan-300">
-                                        <i class="ph-duotone ph-lightning text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Delicate</span>
-                                <span class="text-[10px] text-slate-400 mb-1">ناعم</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-delicate"></div>
-                                    <div class="w-8 h-8 rounded bg-pink-900/60 border border-pink-500/40 flex items-center justify-center text-pink-300">
-                                        <i class="ph-duotone ph-feather text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- الشاشة الرقمية الوسطى -->
-                        <div class="col-span-2 flex flex-col items-center justify-center">
-                            <div class="led-display w-full h-20 rounded-xl border border-slate-700/80 flex items-center justify-center relative">
-                                <span id="ledScreenText" class="text-4xl tracking-widest opacity-20">--</span>
-                                <i id="screenLockIcon" class="ph-fill ph-lock-key text-amber-400 text-sm absolute top-2 right-2 hidden"></i>
-                            </div>
-                            <div class="flex items-center justify-between w-full px-1 mt-2 text-[9px] text-slate-400">
-                                <div class="flex flex-col items-center gap-1">
-                                    <div class="led-dot" id="led-temp-cold"></div>
-                                    <span>Cold بارد</span>
-                                </div>
-                                <div class="flex flex-col items-center gap-1">
-                                    <div class="led-dot" id="led-temp-warm"></div>
-                                    <span>Warm دافئ</span>
-                                </div>
-                                <div class="flex flex-col items-center gap-1">
-                                    <div class="led-dot" id="led-temp-hot"></div>
-                                    <span>Hot ساخن</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- البرامج اليمنى -->
-                        <div class="col-span-5 grid grid-cols-3 gap-x-2 gap-y-4">
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Blanket</span>
-                                <span class="text-[10px] text-slate-400 mb-1">بطانية</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-blanket"></div>
-                                    <div class="w-8 h-8 rounded bg-indigo-900/60 border border-indigo-500/40 flex items-center justify-center text-indigo-300">
-                                        <i class="ph-duotone ph-bed text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Rinse + Spin</span>
-                                <span class="text-[10px] text-slate-400 mb-1">شطف + عصر</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-rinse_spin"></div>
-                                    <div class="w-8 h-8 rounded bg-sky-900/60 border border-sky-500/40 flex items-center justify-center text-sky-300">
-                                        <i class="ph-duotone ph-arrows-clockwise text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Tub Clean</span>
-                                <span class="text-[10px] text-slate-400 mb-1">تنظيف الحلة</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-tub_clean"></div>
-                                    <div class="w-8 h-8 rounded bg-teal-900/60 border border-teal-500/40 flex items-center justify-center text-teal-300">
-                                        <i class="ph-duotone ph-shield-check text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Jeans</span>
-                                <span class="text-[10px] text-slate-400 mb-1">جينز</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-jeans"></div>
-                                    <div class="w-8 h-8 rounded bg-slate-700/80 border border-slate-400/40 flex items-center justify-center text-slate-200">
-                                        <i class="ph-duotone ph-pants text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Spin</span>
-                                <span class="text-[10px] text-slate-400 mb-1">عصر</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-spin"></div>
-                                    <div class="w-8 h-8 rounded bg-purple-900/60 border border-purple-500/40 flex items-center justify-center text-purple-300">
-                                        <i class="ph-duotone ph-fan text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-center">
-                                <span class="text-[10px] text-slate-300 font-semibold leading-tight">Air Dry</span>
-                                <span class="text-[10px] text-slate-400 mb-1">تجفيف بالهواء</span>
-                                <div class="flex items-center gap-1.5">
-                                    <div class="led-dot" id="led-air_dry"></div>
-                                    <div class="w-8 h-8 rounded bg-cyan-900/60 border border-cyan-400/40 flex items-center justify-center text-cyan-200">
-                                        <i class="ph-duotone ph-wind text-lg"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- الصف السفلي: الـ 8 أزرار الرئيسية -->
-                    <div class="grid grid-cols-8 gap-2.5 pt-4 border-t border-slate-800 relative">
-                        <div class="flex flex-col items-center">
-                            <button onclick="simPower()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-rose-500 shadow-md cursor-pointer" title="كهرباء">
-                                <i class="ph-bold ph-power text-2xl"></i>
-                            </button>
-                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Power</span>
-                            <span class="text-[10px] text-slate-400">كهرباء</span>
-                        </div>
-                        <div class="flex flex-col items-center">
-                            <button onclick="simStartPause()" class="panel-btn-start w-full h-14 rounded-lg flex items-center justify-center shadow-md transition active:scale-95 cursor-pointer" title="تشغيل / إيقاف مؤقت">
-                                <i class="ph-fill ph-play-pause text-2xl"></i>
-                            </button>
-                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Start/Pause</span>
-                            <span class="text-[10px] text-slate-400">تشغيل / إيقاف</span>
-                        </div>
-                        <div class="flex flex-col items-center">
-                            <button onclick="simTemp()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200 cursor-pointer" title="درجة الحرارة">
-                                <i class="ph-duotone ph-thermometer text-2xl"></i>
-                            </button>
-                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Temp</span>
-                            <span class="text-[10px] text-slate-400">درجة الحرارة</span>
-                        </div>
-                        <div class="flex flex-col items-center">
-                            <button onclick="simWaterLevel()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200 cursor-pointer" title="مستوى المياه">
-                                <i class="ph-duotone ph-waves text-2xl"></i>
-                            </button>
-                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Water Level</span>
-                            <span class="text-[10px] text-slate-400">مستوى المياه</span>
-                        </div>
-                        <div class="flex flex-col items-center">
-                            <button onclick="simSoak()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200 cursor-pointer" title="نقع">
-                                <i class="ph-duotone ph-drop text-2xl"></i>
-                            </button>
-                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Soak</span>
-                            <span class="text-[10px] text-slate-400">نقع</span>
-                        </div>
-                        <div class="flex flex-col items-center relative">
-                            <button onclick="simRinse()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200 cursor-pointer" title="شطف">
-                                <i class="ph-duotone ph-shower text-2xl"></i>
-                            </button>
-                            <button onclick="simToggleChildLock()" title="قفل الأطفال (شطف + عصر معاً)" class="absolute -right-[14px] top-4 z-10 w-5 h-5 rounded-full bg-slate-800 border border-amber-400/60 text-amber-400 flex items-center justify-center hover:bg-amber-400 hover:text-slate-900 transition cursor-pointer">
-                                <i class="ph-bold ph-lock-key text-[10px]"></i>
-                            </button>
-                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Rinse</span>
-                            <span class="text-[10px] text-slate-400">شطف</span>
-                        </div>
-                        <div class="flex flex-col items-center">
-                            <button onclick="simSpin()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200 cursor-pointer" title="عصر / تجفيف بالهواء">
-                                <i class="ph-duotone ph-wind text-2xl"></i>
-                            </button>
-                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Spin/Air dry</span>
-                            <span class="text-[10px] text-slate-400">عصر / تجفيف</span>
-                        </div>
-                        <div class="flex flex-col items-center">
-                            <button onclick="simPrograms()" class="panel-btn w-full h-14 rounded-lg flex items-center justify-center text-slate-200 cursor-pointer" title="برامج">
-                                <i class="ph-duotone ph-squares-four text-2xl"></i>
-                            </button>
-                            <span class="text-[11px] font-bold mt-1.5 text-slate-200">Programs</span>
-                            <span class="text-[10px] text-slate-400">برامج</span>
-                        </div>
-                    </div>
-
-                    <!-- شريط المعلومات والتحكم السريع -->
-                    <div class="mt-5 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs" dir="rtl">
-                        <div id="simMessage" class="text-cyan-300 font-semibold flex items-center gap-2">
-                            <i class="ph-fill ph-info text-base"></i>
-                            <span>اضغطي على زر (Power / كهرباء) لتشغيل الغسالة وتجربة البرامج.</span>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            <button onclick="simAirDry()" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 px-2.5 py-1 rounded text-[11px] transition cursor-pointer">
-                                تجفيف بالهواء (ضغط مطول)
-                            </button>
-                            <button onclick="simDelay()" class="bg-slate-800 hover:bg-slate-700 text-orange-300 border border-orange-500/30 px-2.5 py-1 rounded text-[11px] transition cursor-pointer">
-                                تأخير البدء (ضغط مطول)
-                            </button>
-                            <button onclick="simToggleChildLock()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded text-[11px] transition cursor-pointer">
-                                قفل الأطفال
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- =========================================
-             1.5 مساعد الذكاء الاصطناعي التفاعلي
-             ========================================= -->
-        <section id="ai-assistant" class="no-print">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 flex items-center justify-center shadow">
-                    <i class="ph-duotone ph-robot text-2xl"></i>
-                </div>
-                <div>
-                    <h2 class="text-xl md:text-2xl font-extrabold text-slate-800">مساعد غسالة فريش 14 كجم الذكي (AI)</h2>
-                    <p class="text-xs md:text-sm text-slate-500">اسألي عن حل مشاكل الغسالة، أكواد الأعطال، البرامج، أو طريقة ضبط الأزرار</p>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-3xl shadow-md border border-sky-100 overflow-hidden">
-                <!-- اقتراحات سريعة للأسئلة وحل المشاكل -->
-                <div class="bg-sky-50/70 px-4 sm:px-6 py-3 border-b border-sky-100 flex flex-wrap gap-2">
-                    <button type="button" onclick="askPresetQuestion('الغسالة لا تصرف المياه أو تقف قبل العصر، ما الحل في غسالة فريش 14 كجم؟')" class="text-xs bg-white hover:bg-sky-100 text-sky-800 border border-sky-200 px-3 py-1.5 rounded-full font-semibold transition cursor-pointer">
-                        مشكلة عدم الصرف؟
-                    </button>
-                    <button type="button" onclick="askPresetQuestion('الغسالة تهتز بشدة أو تصدر صوتاً عالياً أثناء العصر، كيف أحل المشكلة؟')" class="text-xs bg-white hover:bg-sky-100 text-sky-800 border border-sky-200 px-3 py-1.5 rounded-full font-semibold transition cursor-pointer">
-                        اهتزاز أثناء العصر؟
-                    </button>
-                    <button type="button" onclick="askPresetQuestion('المياه لا تدخل أو ضعيفة جداً في غسالة فريش 14 كجم، ما السبب والحل؟')" class="text-xs bg-white hover:bg-sky-100 text-sky-800 border border-sky-200 px-3 py-1.5 rounded-full font-semibold transition cursor-pointer">
-                        ضعف أو عدم دخول المياه؟
-                    </button>
-                    <button type="button" onclick="askPresetQuestion('كيف أفعل وألغي قفل الأطفال في غسالة فريش 14 كجم؟')" class="text-xs bg-white hover:bg-sky-100 text-sky-800 border border-sky-200 px-3 py-1.5 rounded-full font-semibold transition cursor-pointer">
-                        قفل الأطفال؟
-                    </button>
-                    <button type="button" onclick="askPresetQuestion('ما هي أكواد الأعطال الشائعة في غسالة فريش 14 كجم وكيف أتعامل معها؟')" class="text-xs bg-white hover:bg-sky-100 text-sky-800 border border-sky-200 px-3 py-1.5 rounded-full font-semibold transition cursor-pointer">
-                        أكواد الأعطال؟
-                    </button>
-                </div>
-
-                <!-- منطقة المحادثة -->
-                <div id="aiChatMessages" class="p-4 sm:p-6 space-y-3 max-h-80 overflow-y-auto bg-slate-50/50">
-                    <div class="flex items-start gap-3">
-                        <div class="w-8 h-8 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 mt-0.5">
-                            <i class="ph-bold ph-robot text-base"></i>
-                        </div>
-                        <div class="bg-white border border-slate-200 rounded-2xl rounded-tr-none px-4 py-2.5 text-sm text-slate-700 leading-relaxed shadow-xs max-w-2xl">
-                            أهلاً بكِ! أنا مساعدكِ الذكي الخاص بغسالة <strong>فريش 14 كجم (FRESH 14Kg)</strong>. احكي لي أي مشكلة بتواجهكِ في الغسالة أو اسألي عن أي زر وبرنامج وسأساعدكِ فوراً.
-                        </div>
-                    </div>
-                </div>
-
-                <!-- مربع إدخال السؤال -->
-                <form id="aiChatForm" onsubmit="handleAiSubmit(event)" class="p-3 sm:p-4 bg-white border-t border-slate-100 flex items-center gap-2">
-                    <input
-                        id="aiChatInput"
-                        type="text"
-                        required
-                        placeholder="اكتبي سؤالك هنا... مثلاً: كيف أغسل ملابس الصوف أو الجينز؟"
-                        class="flex-1 bg-slate-100 focus:bg-white text-slate-800 placeholder-slate-400 text-sm rounded-xl px-4 py-3 border border-slate-200 focus:outline-none focus:border-sky-500 transition"
-                    />
-                    <button
-                        id="aiSendBtn"
-                        type="submit"
-                        class="bg-sky-600 hover:bg-sky-700 disabled:bg-slate-400 text-white font-bold px-5 py-3 rounded-xl shadow transition flex items-center gap-2 text-sm cursor-pointer shrink-0"
-                    >
-                        <span>إرسال</span>
-                        <i class="ph-bold ph-paper-plane-right"></i>
-                    </button>
-                </form>
-            </div>
-        </section>
-
-        <!-- =========================================
-             2. خطوات التشغيل الصحيحة
-             ========================================= -->
-        <section id="steps">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                    <i class="ph-duotone ph-list-numbers text-2xl"></i>
-                </div>
-                <h2 class="text-2xl font-extrabold text-slate-800">أولاً: طريقة التشغيل الصحيحة خطوة بخطوة</h2>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center card-hover">
-                    <div class="w-10 h-10 mx-auto rounded-full bg-sky-600 text-white font-extrabold flex items-center justify-center mb-3">1</div>
-                    <h3 class="font-bold text-slate-800 mb-1">تحضير الغسالة</h3>
-                    <p class="text-xs text-slate-600 leading-relaxed">افتحي صنبور المياه وتأكدي من الكهرباء وضعي الملابس والمنظف.</p>
-                </div>
-                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center card-hover">
-                    <div class="w-10 h-10 mx-auto rounded-full bg-sky-600 text-white font-extrabold flex items-center justify-center mb-3">2</div>
-                    <h3 class="font-bold text-slate-800 mb-1">تشغيل الطاقة</h3>
-                    <p class="text-xs text-slate-600 leading-relaxed">اضغطي على زر <strong>Power / كهرباء</strong> لتشغيل الشاشة الرقمية.</p>
-                </div>
-                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center card-hover">
-                    <div class="w-10 h-10 mx-auto rounded-full bg-sky-600 text-white font-extrabold flex items-center justify-center mb-3">3</div>
-                    <h3 class="font-bold text-slate-800 mb-1">اختيار البرنامج</h3>
-                    <p class="text-xs text-slate-600 leading-relaxed">اضغطي على زر <strong>Programs / برامج</strong> لاختيار الدورة المناسبة.</p>
-                </div>
-                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center card-hover">
-                    <div class="w-10 h-10 mx-auto rounded-full bg-sky-600 text-white font-extrabold flex items-center justify-center mb-3">4</div>
-                    <h3 class="font-bold text-slate-800 mb-1">تعديل الإعدادات</h3>
-                    <p class="text-xs text-slate-600 leading-relaxed">(اختياري) عدّلي مستوى المياه، الحرارة، النقع، الشطف أو العصر.</p>
-                </div>
-                <div class="bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm text-center card-hover bg-emerald-50/40">
-                    <div class="w-10 h-10 mx-auto rounded-full bg-emerald-600 text-white font-extrabold flex items-center justify-center mb-3">5</div>
-                    <h3 class="font-bold text-emerald-900 mb-1">بدء الغسيل</h3>
-                    <p class="text-xs text-emerald-800 leading-relaxed">اضغطي <strong>Start / تشغيل</strong> وسيبدأ الغسيل مع عرض الوقت المتبقي.</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- =========================================
-             3. شرح الأزرار
-             ========================================= -->
-        <section id="controls">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
-                    <i class="ph-duotone ph-faders text-2xl"></i>
-                </div>
-                <h2 class="text-2xl font-extrabold text-slate-800">ثانياً: الشرح التفصيلي لجميع أزرار لوحة التحكم</h2>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
-                    <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
-                        <i class="ph-duotone ph-power text-3xl"></i>
-                    </div>
-                    <h3 class="font-bold text-lg text-slate-800 mb-1">1. كهرباء (Power)</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">لتشغيل الغسالة أو إيقافها. في حال تفعيل قفل الأطفال يجب إلغاؤه أولاً.</p>
-                </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
-                    <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
-                        <i class="ph-duotone ph-play-pause text-3xl"></i>
-                    </div>
-                    <h3 class="font-bold text-lg text-slate-800 mb-1">2. تشغيل / إيقاف مؤقت</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">لبدء البرنامج المختار أو إيقافه مؤقتاً أثناء الغسيل.</p>
-                </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
-                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
-                        <i class="ph-duotone ph-thermometer text-3xl"></i>
-                    </div>
-                    <h3 class="font-bold text-lg text-slate-800 mb-1">3. الحرارة / قفل الأطفال</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">تختار (بارد - دافئ - ساخن) أو قفل الأطفال بالضغط المطول في موديلات المدخل الواحد.</p>
-                </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
-                    <div class="w-12 h-12 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center mb-4">
-                        <i class="ph-duotone ph-waves text-3xl"></i>
-                    </div>
-                    <h3 class="font-bold text-lg text-slate-800 mb-1">4. مستوى المياه</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">يحدد كمية الماء حسب كمية الملابس ودرجة اتساخها (يدعم Fuzzy Logic).</p>
-                </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
-                    <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-4">
-                        <i class="ph-duotone ph-drop text-3xl"></i>
-                    </div>
-                    <h3 class="font-bold text-lg text-slate-800 mb-1">5. نقع (Soak)</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">لإزالة البقع الصعبة. الوقت المتاح: (0 - 10 - 20 - 30 - 40 دقيقة).</p>
-                </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
-                    <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center mb-4">
-                        <i class="ph-duotone ph-shower text-3xl"></i>
-                    </div>
-                    <h3 class="font-bold text-lg text-slate-800 mb-1">6. شطف (Rinse)</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">يضبط عدد مرات الشطف من (1 إلى 4 مرات) ويعرض الوقت النهائي.</p>
-                </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
-                    <div class="w-12 h-12 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center mb-4">
-                        <i class="ph-duotone ph-wind text-3xl"></i>
-                    </div>
-                    <h3 class="font-bold text-lg text-slate-800 mb-1">7. عصر / تجفيف بالهواء</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">يضبط زمن العصر، وبالضغط المطول (3 ثوانٍ) يفعل التجفيف بالهواء (AD).</p>
-                </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 card-hover">
-                    <div class="w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center mb-4">
-                        <i class="ph-duotone ph-squares-four text-3xl"></i>
-                    </div>
-                    <h3 class="font-bold text-lg text-slate-800 mb-1">8. البرامج / تأخير البدء</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">للتنقل بين البرامج، وبالضغط المطول (3 ثوانٍ) لتأجيل بدء الغسيل (Delay).</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- =========================================
-             4. دليل برامج الغسيل
-             ========================================= -->
-        <section id="programs">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center">
-                        <i class="ph-duotone ph-t-shirt text-2xl"></i>
-                    </div>
-                    <h2 class="text-2xl font-extrabold text-slate-800">ثالثاً: دليل برامج الغسيل</h2>
-                </div>
-                <div class="flex bg-white p-1 rounded-xl shadow-sm border border-sky-100 self-start no-print">
-                    <button onclick="filterPrograms('all', this)" class="filter-btn bg-sky-600 text-white px-4 py-1.5 rounded-lg text-sm font-bold transition cursor-pointer">الكل</button>
-                    <button onclick="filterPrograms('basic', this)" class="filter-btn text-slate-600 hover:bg-sky-50 px-4 py-1.5 rounded-lg text-sm font-bold transition cursor-pointer">الأساسية</button>
-                    <button onclick="filterPrograms('touch', this)" class="filter-btn text-slate-600 hover:bg-sky-50 px-4 py-1.5 rounded-lg text-sm font-bold transition cursor-pointer">موديلات اللمس</button>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="ph-duotone ph-t-shirt text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">عادي <span class="text-xs font-normal text-slate-400">(Normal)</span></h3><p class="text-sm text-slate-600 mt-1">دورة غسيل قياسية مناسبة للغسيل اليومي والملابس العادية.</p></div>
-                </div>
-                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="ph-duotone ph-sparkle text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">غسيل عميق <span class="text-xs font-normal text-slate-400">(Deep Wash)</span></h3><p class="text-sm text-slate-600 mt-1">دورة غسيل قوية مخصصة للملابس شديدة الاتساخ والبقع الصعبة.</p></div>
-                </div>
-                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="ph-duotone ph-lightning text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">سريع <span class="text-xs font-normal text-slate-400">(Quick)</span></h3><p class="text-sm text-slate-600 mt-1">دورة غسيل قصيرة للملابس ذات الاتساخ الخفيف.</p></div>
-                </div>
-                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center"><i class="ph-duotone ph-feather text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">ناعم / رقيق <span class="text-xs font-normal text-slate-400">(Delicate)</span></h3><p class="text-sm text-slate-600 mt-1">دورة غسيل لطيفة مخصصة للملابس الحساسة.</p></div>
-                </div>
-                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="ph-duotone ph-bed text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">بطانية <span class="text-xs font-normal text-slate-400">(Blanket)</span></h3><p class="text-sm text-slate-600 mt-1">برنامج مخصص للمفروشات والأغراض الكبيرة مثل البطانيات.</p></div>
-                </div>
-                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center"><i class="ph-duotone ph-arrows-clockwise text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">شطف + عصر <span class="text-xs font-normal text-slate-400">(Rinse+Spin)</span></h3><p class="text-sm text-slate-600 mt-1">دورة تقوم بشطف الملابس ثم عصرها فقط.</p></div>
-                </div>
-                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center"><i class="ph-duotone ph-fan text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">عصر فقط <span class="text-xs font-normal text-slate-400">(Spin)</span></h3><p class="text-sm text-slate-600 mt-1">دورة لعصر الملابس للتخلص من الماء الزائد.</p></div>
-                </div>
-                <div class="program-card basic bg-white rounded-2xl p-5 shadow-sm border border-slate-100 card-hover flex gap-4">
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="ph-duotone ph-shield-check text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">تنظيف الحلة <span class="text-xs font-normal text-slate-400">(Tub Clean)</span></h3><p class="text-sm text-slate-600 mt-1">لإزالة الرواسب والبكتيريا والروائح من الحلة.</p></div>
-                </div>
-                <div class="program-card touch bg-white rounded-2xl p-5 shadow-sm border border-purple-100 card-hover flex gap-4 relative">
-                    <span class="absolute top-3 left-3 text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">لمس</span>
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center"><i class="ph-duotone ph-check-square-offset text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">معياري <span class="text-xs font-normal text-slate-400">(Standard)</span></h3><p class="text-sm text-slate-600 mt-1">دورة غسيل قياسية للملابس القطنية واليومية.</p></div>
-                </div>
-                <div class="program-card touch bg-white rounded-2xl p-5 shadow-sm border border-purple-100 card-hover flex gap-4 relative">
-                    <span class="absolute top-3 left-3 text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">لمس</span>
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-fuchsia-50 text-fuchsia-600 flex items-center justify-center"><i class="ph-duotone ph-yarn text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">غسيل صوف <span class="text-xs font-normal text-slate-400">(Wool)</span></h3><p class="text-sm text-slate-600 mt-1">دورة خفيفة لحماية الصوف والأقمشة الرقيقة.</p></div>
-                </div>
-                <div class="program-card touch bg-white rounded-2xl p-5 shadow-sm border border-purple-100 card-hover flex gap-4 relative">
-                    <span class="absolute top-3 left-3 text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">لمس</span>
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center"><i class="ph-duotone ph-pants text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">جينز <span class="text-xs font-normal text-slate-400">(Jeans)</span></h3><p class="text-sm text-slate-600 mt-1">دورة قوية لتنظيف الجينز والأقمشة الثقيلة.</p></div>
-                </div>
-                <div class="program-card touch bg-white rounded-2xl p-5 shadow-sm border border-purple-100 card-hover flex gap-4 relative">
-                    <span class="absolute top-3 left-3 text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">لمس</span>
-                    <div class="shrink-0 w-14 h-14 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center"><i class="ph-duotone ph-wind text-3xl"></i></div>
-                    <div><h3 class="font-bold text-slate-800 text-lg">تجفيف بالهواء <span class="text-xs font-normal text-slate-400">(Air Dry)</span></h3><p class="text-sm text-slate-600 mt-1">تيار هواء طبيعي لتقليل الرطوبة قبل النشر.</p></div>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <footer class="text-center text-slate-400 text-sm mt-12">
-        <p>كتالوج ومحاكي الغسالة التفاعلي — مصمم للاستخدام اليومي السهل ✨</p>
-    </footer>
-
-    <script>
-        // --- 1. تصفية بطاقات البرامج ---
-        function filterPrograms(type, btnElement) {
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                btn.classList.remove('bg-sky-600', 'text-white');
-                btn.classList.add('text-slate-600', 'hover:bg-sky-50');
-            });
-            btnElement.classList.add('bg-sky-600', 'text-white');
-            btnElement.classList.remove('text-slate-600', 'hover:bg-sky-50');
-
-            document.querySelectorAll('.program-card').forEach(card => {
-                card.style.display = (type === 'all' || card.classList.contains(type)) ? 'flex' : 'none';
-            });
-        }
-
-        // --- 2. منطق محاكي شاشة الغسالة ---
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        function playBeep(freq = 880, duration = 0.08) {
-            try {
-                if (audioCtx.state === 'suspended') audioCtx.resume();
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + duration);
-            } catch (e) {}
-        }
-
-        const programsList = [
-            { id: 'normal', name: 'عادي (Normal)', time: 45 },
-            { id: 'deep', name: 'غسيل عميق (Deep Wash)', time: 58 },
-            { id: 'wool', name: 'غسيل صوف (Wool Wash)', time: 35 },
-            { id: 'standard', name: 'معياري (Standard)', time: 48 },
-            { id: 'quick', name: 'سريع (Quick)', time: 24 },
-            { id: 'delicate', name: 'ناعم (Delicate)', time: 38 },
-            { id: 'blanket', name: 'بطانية (Blanket)', time: 65 },
-            { id: 'rinse_spin', name: 'شطف + عصر', time: 18 },
-            { id: 'tub_clean', name: 'تنظيف الحلة (Tub Clean)', time: 75 },
-            { id: 'jeans', name: 'جينز (Jeans)', time: 55 },
-            { id: 'spin', name: 'عصر فقط (Spin)', time: 8 },
-            { id: 'air_dry', name: 'تجفيف بالهواء (Air Dry)', time: 30 }
-        ];
-
-        const temps = ['cold', 'warm', 'hot'];
-        const tempNames = { cold: 'بارد', warm: 'دافئ', hot: 'ساخن' };
-
-        let state = {
-            power: false,
-            running: false,
-            childLock: false,
-            progIdx: 4,
-            tempIdx: 0,
-            waterLevel: 4,
-            soak: 0,
-            rinse: 2,
-            spin: 6,
-            delay: 0
-        };
-
-        function setMsg(text) {
-            document.getElementById('simMessage').innerHTML = `<i class="ph-fill ph-info text-base"></i><span>${text}</span>`;
-        }
-
-        function updateUI(customScreenText = null) {
-            const screen = document.getElementById('ledScreenText');
-            const badgeDot = document.getElementById('simStatusDot');
-            const badgeText = document.getElementById('simStatusText');
-            const lockIcon = document.getElementById('screenLockIcon');
-
-            document.querySelectorAll('.led-dot').forEach(el => {
-                el.classList.remove('active', 'active-red');
-            });
-
-            if (!state.power) {
-                screen.textContent = '--';
-                screen.classList.add('opacity-20');
-                lockIcon.classList.add('hidden');
-                badgeDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
-                badgeText.textContent = 'مطفأة';
-                return;
-            }
-
-            screen.classList.remove('opacity-20');
-            lockIcon.classList.toggle('hidden', !state.childLock);
-
-            const prog = programsList[state.progIdx];
-            const progLed = document.getElementById('led-' + prog.id);
-            if (progLed) progLed.classList.add('active');
-
-            const tKey = temps[state.tempIdx];
-            const tLed = document.getElementById('led-temp-' + tKey);
-            if (tLed) tLed.classList.add(tKey === 'hot' ? 'active-red' : 'active');
-
-            if (customScreenText !== null) {
-                screen.textContent = customScreenText;
-            } else if (state.delay > 0 && !state.running) {
-                screen.textContent = state.delay + 'H';
-            } else if (prog.id === 'air_dry') {
-                screen.textContent = 'AD';
-            } else {
-                screen.textContent = String(prog.time + (state.soak > 0 ? 10 : 0)).padStart(2, '0');
-            }
-
-            if (state.running) {
-                badgeDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
-                badgeText.textContent = state.childLock ? 'قيد التشغيل (مقفلة)' : 'قيد التشغيل';
-            } else {
-                badgeDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-500';
-                badgeText.textContent = state.childLock ? 'جاهزة (مقفلة)' : 'جاهزة';
-            }
-        }
-
-        function simPower() {
-            if (state.power && state.childLock) {
-                playBeep(300, 0.2);
-                setMsg('قفل الأطفال مفعل! ألغي القفل أولاً لإيقاف التشغيل.');
-                return;
-            }
-            state.power = !state.power;
-            state.running = false;
-            state.delay = 0;
-            playBeep(state.power ? 950 : 450, 0.12);
-            setMsg(state.power ? `تم التشغيل على برنامج "${programsList[state.progIdx].name}".` : 'تم إيقاف الغسالة.');
-            updateUI();
-        }
-
-        function simStartPause() {
-            if (!state.power) return;
-            if (state.childLock) {
-                playBeep(300, 0.2);
-                setMsg('قفل الأطفال مفعل! لا يمكن الإيقاف أو التشغيل.');
-                return;
-            }
-            state.running = !state.running;
-            playBeep(state.running ? 1100 : 600, 0.1);
-            setMsg(state.running ? `بدأت الدورة: ${programsList[state.progIdx].name}` : 'تم الإيقاف المؤقت (Pause).');
-            updateUI();
-        }
-
-        function simPrograms() {
-            if (!state.power || state.running || state.childLock) return;
-            state.progIdx = (state.progIdx + 1) % programsList.length;
-            state.delay = 0;
-            playBeep(800, 0.06);
-            setMsg(`تم اختيار برنامج: ${programsList[state.progIdx].name} — الوقت المتوقع: ${programsList[state.progIdx].time} دقيقة.`);
-            updateUI();
-        }
-
-        function simTemp() {
-            if (!state.power || state.childLock) return;
-            state.tempIdx = (state.tempIdx + 1) % temps.length;
-            playBeep(850, 0.06);
-            setMsg(`درجة حرارة المياه: ${tempNames[temps[state.tempIdx]]}.`);
-            updateUI();
-        }
-
-        function simWaterLevel() {
-            if (!state.power || state.childLock) return;
-            state.waterLevel = (state.waterLevel % 8) + 1;
-            playBeep(750, 0.06);
-            setMsg(`تم ضبط مستوى المياه على الدرجة: L${state.waterLevel}`);
-            updateUI('L' + state.waterLevel);
-            setTimeout(() => updateUI(), 1200);
-        }
-
-        function simSoak() {
-            if (!state.power || state.childLock) return;
-            state.soak = state.soak >= 40 ? 0 : state.soak + 10;
-            playBeep(780, 0.06);
-            setMsg(state.soak === 0 ? 'تم إلغاء النقع.' : `تم إضافة وقت نقع: ${state.soak} دقيقة.`);
-            updateUI(state.soak === 0 ? '00' : String(state.soak));
-            setTimeout(() => updateUI(), 1200);
-        }
-
-        function simRinse() {
-            if (!state.power || state.childLock) return;
-            state.rinse = (state.rinse % 4) + 1;
-            playBeep(820, 0.06);
-            setMsg(`تم ضبط عدد مرات الشطف: ${state.rinse} مرات.`);
-            updateUI('r' + state.rinse);
-            setTimeout(() => updateUI(), 1200);
-        }
-
-        function simSpin() {
-            if (!state.power || state.childLock) return;
-            state.spin = state.spin >= 9 ? 0 : state.spin + 1;
-            playBeep(860, 0.06);
-            setMsg(state.spin === 0 ? 'تم إلغاء العصر.' : `تم ضبط زمن العصر: ${state.spin} دقائق.`);
-            updateUI('0' + state.spin);
-            setTimeout(() => updateUI(), 1200);
-        }
-
-        function simAirDry() {
-            if (!state.power || state.childLock) return;
-            state.progIdx = programsList.findIndex(p => p.id === 'air_dry');
-            playBeep(1050, 0.15);
-            setMsg('تم تفعيل وضع التجفيف بالهواء (Air Dry) — يظهر رمز AD.');
-            updateUI('AD');
-        }
-
-        function simDelay() {
-            if (!state.power || state.running || state.childLock) return;
-            state.delay = state.delay >= 24 ? 0 : state.delay + 2;
-            playBeep(900, 0.1);
-            setMsg(state.delay === 0 ? 'تم إلغاء تأخير البدء.' : `تم تأجيل بدء الغسيل بعد ${state.delay} ساعة.`);
-            updateUI();
-        }
-
-        function simToggleChildLock() {
-            if (!state.power) {
-                setMsg('شغّلي الغسالة أولاً من زر Power لتجربة قفل الأطفال.');
-                return;
-            }
-            state.childLock = !state.childLock;
-            playBeep(state.childLock ? 1200 : 500, 0.18);
-            setMsg(state.childLock ? 'تم تفعيل قفل الأطفال 🔒 — جميع الأزرار مقفلة!' : 'تم إلغاء قفل الأطفال 🔓.');
-            updateUI(state.childLock ? 'CL' : null);
-            if (state.childLock) setTimeout(() => updateUI(), 1000);
-        }
-
-        // --- 3. تكبير وتصغير الشاشة التفاعلية (ملء الشاشة) ---
-        function togglePanelFullscreen() {
-            const container = document.getElementById('washerPanelContainer');
-            const exitBtn = document.getElementById('exitFullscreenBtn');
-            const isNowFullscreen = container.classList.toggle('is-fullscreen');
-
-            if (isNowFullscreen) {
-                exitBtn.classList.remove('hidden');
-                exitBtn.classList.add('flex');
-                document.body.style.overflow = 'hidden';
-            } else {
-                exitBtn.classList.add('hidden');
-                exitBtn.classList.remove('flex');
-                document.body.style.overflow = '';
-            }
-        }
-
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') {
-                const container = document.getElementById('washerPanelContainer');
-                if (container && container.classList.contains('is-fullscreen')) {
-                    togglePanelFullscreen();
-                }
-            }
-        });
-
-        // --- 4. مساعد الذكاء الاصطناعي (Gemini API مع fallback ذكي) ---
-        const aiSystemInstruction = `أنت مساعد ذكي ودود ومتخصص في تشغيل وصيانة وتشخيص مشاكل غسالة الملابس فريش 14 كجم (FRESH 14Kg) باللغة العربية.
-بيانات الغسالة ومميزاتها:
-- النوع والسعة: غسالة تحميل علوي فريش 14 كجم (FRESH 14Kg) بلوحة تحكم سوداء وشاشة رقمية.
-- الأزرار: Power (كهرباء)، Start/Pause (تشغيل/إيقاف مؤقت)، Temp (درجة الحرارة: بارد Cold، دافئ Warm، ساخن Hot، وفي موديلات المدخل الواحد تستخدم للضغط المطول لقفل الأطفال)، Water Level (مستوى المياه حتى L8 ويدعم Fuzzy Logic)، Soak (نقع: 0، 10، 20، 30، 40 دقيقة)، Rinse (شطف: 1 إلى 4 مرات)، Spin/Air Dry (عصر، وضغط مطول 3 ثوانٍ لتجفيف بالهواء AD)، Programs (برامج، وضغط مطول 3 ثوانٍ لتأخير البدء Delay).
-- قفل الأطفال (Child Lock): يمكن تفعيله/إلغاؤه بالضغط معاً على (شطف + عصر) أو حسب الموديل، ويجب إلغاؤه قبل استخدام Power أو Start/Pause.
-- البرامج: عادي Normal، غسيل عميق Deep Wash، غسيل صوف Wool Wash، معياري Standard، سريع Quick، ناعم Delicate، بطانية Blanket، شطف + عصر Rinse+Spin، تنظيف الحلة Tub Clean، جينز Jeans، عصر Spin، تجفيف بالهواء Air Dry.
-عند وجود مشكلة أو عطل: قدّمي خطوات فحص وحل عملية ومرتبة وسهلة للتنفيذ أولاً، ثم وضّحي متى يلزم التواصل مع فني صيانة متخصص. أجيبي بوضوح وأسلوب عملي باللغة العربية.`;
-
-        const aiChatHistory = [];
-
-        function appendChatBubble(sender, text, isLoading = false) {
-            const box = document.getElementById('aiChatMessages');
-            const id = 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-            const wrapper = document.createElement('div');
-            wrapper.id = id;
-            wrapper.className = sender === 'user' ? 'flex items-start justify-end gap-2.5' : 'flex items-start gap-2.5';
-
-            if (sender === 'user') {
-                wrapper.innerHTML = `
-                    <div class="bg-sky-600 text-white rounded-2xl rounded-tl-none px-4 py-2.5 text-sm leading-relaxed shadow-xs max-w-xl">
-                        ${escapeHtml(text)}
-                    </div>
-                `;
-            } else {
-                wrapper.innerHTML = `
-                    <div class="w-8 h-8 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 mt-0.5">
-                        <i class="ph-bold ph-robot text-base"></i>
-                    </div>
-                    <div class="bg-white border border-slate-200 rounded-2xl rounded-tr-none px-4 py-2.5 text-sm text-slate-700 leading-relaxed shadow-xs max-w-2xl whitespace-pre-line">
-                        ${isLoading ? '<span class="inline-flex items-center gap-1.5 text-slate-500"><i class="ph-bold ph-spinner animate-spin"></i> جاري التفكير والرد...</span>' : formatAiText(text)}
-                    </div>
-                `;
-            }
-
-            box.appendChild(wrapper);
-            box.scrollTop = box.scrollHeight;
-            return id;
-        }
-
-        function escapeHtml(str) {
-            return str
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        function formatAiText(str) {
-            return escapeHtml(str).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-        }
-
-        function getLocalFallbackReply(question) {
-            const q = question.toLowerCase();
-            if (q.includes('صرف') || q.includes('ميه') || q.includes('مياه') && q.includes('عصر')) {
-                return 'في حالة **عدم الصرف أو التوقف قبل العصر** في غسالة فريش 14 كجم:\n1. تأكدي أن خرطوم الصرف غير مثني أو مضغوط.\n2. نظفي فلتر الوبرة/الشوائب داخل الحلة.\n3. إذا كانت الملابس متكتلة في جهة واحدة، أعيدي توزيعها بالتساوي داخل الحلة.';
-            }
-            if (q.includes('اهتز') || q.includes('صوت') || q.includes('عصر')) {
-                return 'لحل **الاهتزاز أو الصوت العالي أثناء العصر**:\n1. وزّعي الملابس بالتساوي حول محور الحلة ولا تكدسيها في جانب واحد.\n2. تأكدي من أن الغسالة مستقرة وموزونة على الأرض (يمكن ضبط الأرجل الأمامية).\n3. تجنبي زيادة الحمولة عن سعة 14 كجم خاصة مع البطانيات أو الجينز.';
-            }
-            if (q.includes('دخول المياه') || q.includes('ضعيف') || q.includes('حنفية') || q.includes('صنبور')) {
-                return 'في حالة **ضعف أو عدم دخول المياه**:\n1. تأكدي من فتح محبس المياه بالكامل وأن ضغط المياه مناسب.\n2. افصلي خرطوم المياه ونظفي شبكة الفلتر الصغيرة عند مدخل الغسالة من الرواسب.\n3. راجعي مستوى المياه المختار (مثل L1 إلى L8).';
-            }
-            if (q.includes('كود') || q.includes('أكواد') || q.includes('عطل') || q.includes('خطأ')) {
-                return 'إذا ظهر **كود عطل أو توقفت الغسالة مع صفير** في فريش 14 كجم:\n1. افصلي الكهرباء (Power) وانتظري دقيقتين ثم أعيدي التشغيل.\n2. راجعي غلق الباب/الغطاء العلوي جيداً، وافحصي خرطوم الصرف ومحبس المياه.\n3. إذا استمر الكود أو الصوت، يُنصح بالاستعانة بفني صيانة فريش مع ذكر الكود الظاهر على الشاشة.';
-            }
-            if (q.includes('بطان') || q.includes('مفروش')) {
-                return 'للبطانيات والمفروشات الكبيرة استخدمي برنامج **بطانية (Blanket)** مع مستوى مياه مناسب وتأكدي من توزيعها جيداً داخل الحلة لتجنب الاهتزاز.';
-            }
-            if (q.includes('قفل') || q.includes('اطفال') || q.includes('أطفال')) {
-                return 'لتفعيل أو إلغاء **قفل الأطفال** في هذه اللوحة، اضغطي على **شطف + عصر** معاً. تذكري إلغاء القفل قبل الضغط على زر **Power** أو **Start/Pause**.';
-            }
-            if (q.includes('تنظيف الحلة') || q.includes('tub clean')) {
-                return 'شغّلي برنامج **تنظيف الحلة (Tub Clean)** والحلة فارغة تماماً مرة شهرياً لإزالة الرواسب والروائح والحفاظ على كفاءة الغسالة.';
-            }
-            if (q.includes('وقت') || q.includes('l8') || q.includes('نقع')) {
-                return 'عند ضبط مستوى المياه على **L8** مع **نقع 15 دقيقة** وشطف مرة واحدة وعصر/تجفيف 5 دقائق، يكون الوقت الإجمالي التقريبي حوالي **45 إلى 55 دقيقة** حسب سرعة ملء وتصريف المياه.';
-            }
-            return 'يمكنكِ اختيار البرنامج المناسب من زر **Programs**، وضبط **مستوى المياه** و**النقع** و**الشطف** و**العصر** قبل الضغط على **Start/Pause**. اكتبي لي المشكلة أو العرض الذي يظهر على شاشة غسالة فريش 14 كجم وسأساعدكِ في حلها خطوة بخطوة.';
-        }
-
-        async function fetchGeminiWithRetry(promptText) {
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-            aiChatHistory.push({
-                role: "user",
-                parts: [{ text: promptText }]
-            });
-
-            const payload = {
-                contents: aiChatHistory,
-                systemInstruction: {
-                    parts: [{ text: aiSystemInstruction }]
-                }
-            };
-
-            const delays = [1000, 2000, 4000];
-            for (let i = 0; i <= delays.length; i++) {
-                try {
-                    const response = await fetch(apiUrl, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify(payload)
-                    });
-                    if (!response.ok) {
-                        throw new Error("HTTP " + response.status);
-                    }
-                    const data = await response.json();
-                    const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    if (replyText) {
-                        aiChatHistory.push({
-                            role: "model",
-                            parts: [{ text: replyText }]
-                        });
-                        return replyText;
-                    }
-                    throw new Error("Empty response");
-                } catch (err) {
-                    if (i === delays.length) {
-                        aiChatHistory.pop();
-                        return getLocalFallbackReply(promptText);
-                    }
-                    await new Promise(resolve => setTimeout(resolve, delays[i]));
-                }
-            }
-        }
-
-        async function sendAiQuestion(question) {
-            const trimmed = question.trim();
-            if (!trimmed) return;
-
-            const input = document.getElementById('aiChatInput');
-            const sendBtn = document.getElementById('aiSendBtn');
-
-            appendChatBubble('user', trimmed);
-            input.value = '';
-            sendBtn.disabled = true;
-
-            const loadingId = appendChatBubble('ai', '', true);
-            const answer = await fetchGeminiWithRetry(trimmed);
-
-            const loadingEl = document.getElementById(loadingId);
-            if (loadingEl) {
-                loadingEl.remove();
-            }
-            appendChatBubble('ai', answer, false);
-            sendBtn.disabled = false;
-        }
-
-        function handleAiSubmit(event) {
-            event.preventDefault();
-            const input = document.getElementById('aiChatInput');
-            sendAiQuestion(input.value);
-        }
-
-        function askPresetQuestion(q) {
-            sendAiQuestion(q);
-        }
-    </script>
-</body>
-</html>
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>معماري إضافات ماين كرافت</title>
+<style>
+:root{--bg:#1a1a1a;--c:#252525;--b:#3a3a3a;--t:#eee;--m:#999;--a:#e07a5f}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--t);font:15px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--b)}
+header h1{flex:1;font-size:16px;margin:0}header small{display:block;color:var(--m);font:11px monospace}
+button{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--b);border-radius:12px;padding:8px 12px;cursor:pointer}
+button.p{background:var(--a);border-color:var(--a);color:#fff}
+#chat{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:92%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;word-break:break-word}
+.u{align-self:flex-start;background:var(--c);border:1px solid var(--b)}.a{align-self:flex-end}
+.s{color:var(--a);font:13px monospace;align-self:flex-end}
+details{align-self:flex-end;width:92%;border:1px solid var(--b);border-radius:12px;padding:6px 12px;color:var(--m);font:12px monospace}
+.dl{align-self:flex-end;border:1px solid var(--a);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center}
+.card{border:1px solid var(--b);border-radius:14px;padding:12px 14px;background:var(--c);margin:6px 0}
+form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--b)}
+textarea{flex:1;resize:none;max-height:120px;background:var(--c);color:var(--t);border:1px solid var(--b);border-radius:14px;padding:10px;font:inherit}
+dialog{background:var(--c);color:var(--t);border:1px solid var(--b);border-radius:16px;width:min(92vw,420px)}
+dialog::backdrop{background:#000a}input,select{width:100%;background:var(--bg);color:var(--t);border:1px solid var(--b);border-radius:10px;padding:9px;margin:6px 0 12px;font:inherit}
+</style></head><body>
+<header><div style="flex:1"><h1>معماري إضافات ماين كرافت</h1><small id="q"></small></div>
+<button id="nw">+ جديد</button><button id="st">🔑</button></header>
+<div id="chat"></div>
+<form id="f"><button type="button" id="at">+</button><textarea id="in" rows="1" placeholder="صف المود الذي تريد ابتكاره، أو ارفع ملف mcaddon."></textarea><button class="p" id="go">←</button></form>
+<input type="file" id="fl" accept=".mcaddon,.zip,.mcpack" hidden>
+<dialog id="dg"><h3 style="margin-top:0">الإعدادات</h3>
+<label>مفتاح Gemini API (بيتحفظ على جهازك بس)</label><input id="k" type="password" dir="ltr">
+<label>الموديل <button type="button" id="rf" style="padding:2px 8px">تحديث القائمة</button></label><select id="ms"></select>
+<div style="display:flex;gap:8px"><button class="p" id="sv" style="flex:1">حفظ</button><button id="cl">إغلاق</button></div></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),LS=localStorage,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const S={key:LS.k||'',models:JSON.parse(LS.ms||'[]'),model:LS.m||'',files:new Map(),hist:[],ui:[],busy:false,zip:null},MAXT=30;
+const day=()=>'q'+new Date().toISOString().slice(0,10),used=()=>+LS[day()]||0;
+const showQ=()=>$('#q').textContent='طلبات اليوم '+used()+'/20 • '+(S.model||'بدون موديل');
+const brief=t=>{try{const j=JSON.parse(t);return j.error?.message||t}catch(e){return String(t).slice(0,400)}};
+function add(role,text,keep=true){const d=document.createElement('div');d.className='m '+role;d.textContent=text;$('#chat').append(d);d.scrollIntoView();if(keep)S.ui.push([role,text]);return d}
+let stEl;function status(t){if(!stEl||!stEl.isConnected){stEl=document.createElement('div');stEl.className='s';$('#chat').append(stEl)}stEl.textContent=t;stEl.scrollIntoView()}
+let trEl;function trace(n,a){if(!trEl||!trEl.isConnected){trEl=document.createElement('details');trEl.innerHTML='<summary>سجل الوكيل</summary>';$('#chat').append(trEl)}
+const s=n==='write_files'?(a.files||[]).map(f=>f.path).join(', '):a.path||a.name||'';const l=document.createElement('div');l.textContent='• '+n+'('+s+')';trEl.append(l)}
+function persist(){try{const f={};S.files.forEach((v,k)=>{if(v.t!==undefined)f[k]=v.t});LS.st=JSON.stringify({ui:S.ui,hist:S.hist,f})}catch(e){}}
+function restore(){try{const s=JSON.parse(LS.st||'null');if(!s)return welcome();S.hist=s.hist||[];Object.entries(s.f||{}).forEach(([k,t])=>S.files.set(k,{t}));(s.ui||[]).forEach(([r,t])=>add(r,t))}catch(e){welcome()}if(!S.ui.length)welcome()}
+function welcome(){$('#chat').innerHTML='<div class="card"><b>🧱 ابتكر مود جديد</b><br>اكتب فكرة المود وهبنيه ويفحصه ويديك ملف mcaddon.</div><div class="card"><b>📦 عدّل مود موجود</b><br>اضغط + وارفع ملف mcaddon.</div>'}
+function reset(){S.hist=[];S.ui=[];S.files.clear();S.zip=null;LS.removeItem('st');welcome()}
+// ---------- Gemini ----------
+async function pick(){const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+S.key);if(!r.ok)throw new Error(brief(await r.text()));
+const {models}=await r.json();const n=models.filter(m=>m.supportedGenerationMethods?.includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>n.startsWith('gemini')&&!/embed|image|tts|live|vision|audio|robotics|computer/.test(n));
+S.models=n;LS.ms=JSON.stringify(n);if(!n.includes(S.model)){S.model=n.find(x=>/pro/.test(x))||n.find(x=>/flash(?!-lite)/.test(x))||n[0]||'';LS.m=S.model}return n}
+async function gem(body){const order=[S.model,...S.models.filter(m=>m!==S.model)].filter(Boolean);let last='';
+for(const m of order){for(let a=0;a<3;a++){let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+S.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){last='انقطع الاتصال';status('انقطع الاتصال، إعادة محاولة...');await sleep(2500);continue}
+if(r.ok){LS[day()]=used()+1;showQ();return r.json()}
+const t=await r.text();last=t;
+if(r.status==503||r.status==500){status('السيرفر مشغول ('+m+')... محاولة '+(a+1));await sleep(1500*(a+1));continue}
+if(r.status==429||r.status==404||/no longer available|not found/i.test(t)){status('الموديل '+m+' مش متاح، بجرب اللي بعده...');break}
+throw new Error(brief(t))}}
+throw new Error('كل الموديلات مشغولة أو خلصت حصتها. جرّب بعد شوية.\n'+brief(last))}
+// ---------- Tools ----------
+const O='OBJECT',STR={type:'STRING'};
+const TOOLS=[{name:'list_files',description:'قائمة ملفات المود الحالية مع الأحجام'},
+{name:'read_file',description:'اقرأ ملف نصي',parameters:{type:O,properties:{path:STR},required:['path']}},
+{name:'write_files',description:'اكتب أو استبدل عدة ملفات نصية في استدعاء واحد (كل المحتوى كامل)',parameters:{type:O,properties:{files:{type:'ARRAY',items:{type:O,properties:{path:STR,content:STR},required:['path','content']}}},required:['files']}},
+{name:'make_texture',description:'اصنع صورة PNG لتكستشر (مربع) واكتبها في المسار',parameters:{type:O,properties:{path:STR,color:{type:'STRING',description:'#rrggbb'},size:{type:'INTEGER'},noise:{type:'NUMBER',description:'0-40'}},required:['path','color']}},
+{name:'validate',description:'افحص JSON وJS والمانيفست والتكستشرات المذكورة'},
+{name:'package',description:'جمّع المود كملف mcaddon جاهز للتحميل',parameters:{type:O,properties:{name:STR},required:['name']}}];
+const norm=p=>String(p).replace(/^\/+/,'').replace(/\\/g,'/');
+let ACORN;const acorn=()=>ACORN??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/acorn/8.11.3/acorn.min.js';s.onload=()=>ok(window.acorn);s.onerror=()=>no(new Error('acorn'));document.head.append(s)});
+const FN={
+list_files:()=>[...S.files].map(([p,f])=>p+' ('+(f.t!==undefined?f.t.length+' chars':'binary '+f.b.length+' bytes')+')').join('\n')||'(فاضي)',
+read_file:({path})=>{const f=S.files.get(norm(path));if(!f)throw new Error('الملف مش موجود');return f.t??'[ملف ثنائي]'},
+write_files:({files})=>{files.forEach(f=>S.files.set(norm(f.path),{t:String(f.content)}));return 'اتكتب '+files.length+' ملف'},
+make_texture:({path,color,size=16,noise=14})=>{size=Math.max(8,Math.min(128,size|0||16));const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
+const rgb=[1,3,5].map(i=>parseInt((color||'#808080').slice(i,i+2),16)||0);const im=x.createImageData(size,size);
+for(let i=0;i<size*size;i++){const e=i%size,y=(i/size)|0,edge=e==0||y==0||e==size-1||y==size-1?.8:1,n=(Math.random()-.5)*noise;for(let k=0;k<3;k++)im.data[i*4+k]=Math.max(0,Math.min(255,(rgb[k]+n)*edge));im.data[i*4+3]=255}
+x.putImageData(im,0,0);const b=atob(c.toDataURL('image/png').split(',')[1]);S.files.set(norm(path),{b:Uint8Array.from(b,ch=>ch.charCodeAt(0))});return 'اتعملت '+path},
+validate:async()=>{const err=[],uu=new Set(),deps=[];
+for(const [p,f] of S.files){if(f.t===undefined)continue;
+if(p.endsWith('.json')){try{const j=JSON.parse(f.t);
+if(p.endsWith('manifest.json')){const h=j.header||{};const U=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+if(!U.test(h.uuid||''))err.push(p+': header.uuid غلط');else uu.add(h.uuid);
+if(!Array.isArray(h.version)||h.version.length!=3)err.push(p+': header.version لازم [x,y,z]');
+if(!j.format_version)err.push(p+': format_version ناقص');
+(j.modules||[]).forEach(m=>{if(!U.test(m.uuid||''))err.push(p+': module.uuid غلط');else if(uu.has(m.uuid))err.push(p+': uuid متكرر');else uu.add(m.uuid)});
+(j.dependencies||[]).forEach(d=>{if(d.uuid)deps.push([p,d.uuid])})}
+if(/terrain_texture|item_texture/.test(p)){for(const [k,v] of Object.entries(j.texture_data||{}))for(const t of [].concat(v.textures||[]))if(typeof t=='string'&&!S.files.has(t+'.png')&&!S.files.has(t+'.tga'))err.push(p+': تكستشر "'+k+'" مش موجود: '+t+'.png')}
+}catch(e){err.push(p+': '+e.message)}}
+else if(p.endsWith('.js')){try{(await acorn()).parse(f.t,{ecmaVersion:'latest',sourceType:'module'})}catch(e){err.push(p+': '+e.message)}}}
+deps.forEach(([p,u])=>{if(!uu.has(u))err.push(p+': dependency uuid مش بيشاور على باك موجود')});
+return err.length?{ok:false,errors:err}:{ok:true,files:S.files.size}},
+package:async({name})=>{if(!S.files.size)throw new Error('مفيش ملفات');const z=new JSZip();S.files.forEach((f,p)=>z.file(p,f.t??f.b));
+const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'});S.zip={blob,name:(norm(name||'addon').replace(/[^\w.\-]+/g,'_')||'addon')+'.mcaddon'};dlCard();return 'الملف جاهز: '+S.zip.name}};
+function dlCard(){const d=document.createElement('div');d.className='dl';d.innerHTML='<span>📦 '+S.zip.name+'</span>';const b=document.createElement('button');b.className='p';b.textContent='حفظ / فتح في ماينكرافت';b.onclick=save;d.append(b);$('#chat').append(d);d.scrollIntoView()}
+async function save(){const{blob,name}=S.zip,P=window.Capacitor?.Plugins;
+if(P?.Filesystem){try{const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
+const w=await P.Filesystem.writeFile({path:name,data,directory:'CACHE'});if(P.Share){await P.Share.share({title:name,url:w.uri,dialogTitle:'حفظ أو فتح المود'});return}}catch(e){}}
+const f=new File([blob],name,{type:'application/octet-stream'});
+if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){}}
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}
+// ---------- Agent ----------
+const SYS=['أنت مهندس إضافات Minecraft Bedrock (Add-ons). رد بالعربي باختصار. نفّذ بنفسك بالأدوات، متسألش أسئلة إلا لو مستحيل تفترض، واذكر افتراضاتك في آخر رد.',
+'خطوات ثابتة: (1) list_files. (2) اكتب كل ملفات المود في write_files واحد أو اتنين بالكتير (مش ملف ملف). (3) make_texture لكل تكستشر مذكور. (4) validate وصلّح كل خطأ. (5) package. متقولش خلصت قبل ما validate يرجّع ok.',
+'الهيكل: behavior_pack/ و resource_pack/. manifest: format_version 2، header{name,description,uuid,version:[1,0,0],min_engine_version:[1,21,0]}، modules{type,uuid,version} (data وscript في BP، resources في RP)، كل uuid v4 مختلف، وdependencies بين الباكين بالـuuid.',
+'السكربت: module type script, language javascript, entry scripts/main.js، وdependency {module_name:"@minecraft/server",version:"1.16.0"}. استعمل import {world,system} from "@minecraft/server" وworld.afterEvents/beforeEvents وsystem.runInterval. متستعملش API مش متأكد منه.',
+'البلوكات: blocks/x.json بـformat_version "1.21.60" و minecraft:block{description{identifier:"ns:name",menu_category},components{minecraft:material_instances{"*":{texture:"short_name",render_method:"opaque"}},minecraft:destructible_by_mining,minecraft:loot...}}. التكستشر في resource_pack/textures/blocks وبيتسجل في textures/terrain_texture.json{resource_pack_name,texture_name:"atlas.terrain",texture_data{short:{textures:"textures/blocks/x"}}}.',
+'العناصر: items/x.json بـformat_version "1.21.60" و minecraft:item{description{identifier,menu_category},components{minecraft:icon{textures:{default:"short"}},minecraft:max_stack_size,minecraft:display_name...}}. الأيقونة في RP textures/item_texture.json{resource_pack_name,texture_name:"atlas.items",texture_data}.',
+'الوصفات: recipes/x.json بـformat_version "1.20.10" و minecraft:recipe_shaped/recipe_shapeless (tags:["crafting_table"]) أو minecraft:recipe_furnace. الأسماء: texts/ar_SA.lang و en_US.lang (tile.ns:name.name=... و item.ns:name=...) مع texts/languages.json.',
+'لو المستخدم رفع مود، اقرأ الملفات المهمة الأول وعدّل بأقل تغيير.'].join('\n');
+async function run(text){S.hist.push({role:'user',parts:[{text}]});
+for(let t=1;t<=MAXT;t++){status('بيفكر... (دورة '+t+'/'+MAXT+')');
+const d=await gem({systemInstruction:{parts:[{text:SYS}]},contents:S.hist,tools:[{functionDeclarations:TOOLS}]});
+const c=d.candidates?.[0]?.content;if(!c?.parts){throw new Error('رد فارغ '+(d.promptFeedback?.blockReason||d.candidates?.[0]?.finishReason||''))}
+S.hist.push(c);const calls=c.parts.filter(p=>p.functionCall),tx=c.parts.filter(p=>p.text&&!p.thought).map(p=>p.text).join('');
+if(tx)add('a',tx);if(!calls.length)return;
+const out=[];for(const p of calls){const{name,args}=p.functionCall;trace(name,args||{});let r;try{r=await FN[name](args||{})}catch(e){r={error:String(e.message||e)}}out.push({functionResponse:{name,response:{result:r}}})}
+S.hist.push({role:'user',parts:out})}
+add('a','وصلت للحد الأقصى للدورات. اكتب "كمّل" عشان أكمل.')}
+$('#f').onsubmit=async e=>{e.preventDefault();const v=$('#in').value.trim();if(!v||S.busy)return;
+if(!S.key){$('#dg').showModal();return}
+if(!S.ui.length)$('#chat').innerHTML='';S.busy=true;$('#in').value='';add('u',v);trEl=null;
+try{await run(v)}catch(err){add('a','حدث خطأ: '+err.message)}
+stEl?.remove();S.busy=false;persist()};
+$('#nw').onclick=()=>{if(!S.busy)reset()};
+$('#at').onclick=()=>$('#fl').click();
+$('#fl').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const z=await JSZip.loadAsync(f);S.files.clear();
+for(const [p,o] of Object.entries(z.files)){if(o.dir)continue;if(/\.(json|js|lang|txt|mcfunction|md)$/i.test(p))S.files.set(p,{t:await o.async('string')});else S.files.set(p,{b:await o.async('uint8array')})}
+if(!S.ui.length)$('#chat').innerHTML='';add('a','اتحمّل '+S.files.size+' ملف من '+f.name+'. قولّي عايز تعدّل إيه.')}catch(err){add('a','تعذر فتح الملف: '+err.message)}e.target.value='';persist()};
+function fill(){$('#ms').innerHTML=S.models.map(m=>'<option'+(m===S.model?' selected':'')+'>'+m+'</option>').join('')||'<option value="">اضغط تحديث القائمة</option>'}
+$('#st').onclick=()=>{$('#k').value=S.key;fill();$('#dg').showModal()};
+$('#cl').onclick=()=>$('#dg').close();
+$('#rf').onclick=async()=>{S.key=$('#k').value.trim();if(!S.key)return alert('أدخل المفتاح الأول');try{await pick();fill()}catch(e){alert(e.message)}};
+$('#sv').onclick=async()=>{S.key=$('#k').value.trim();LS.k=S.key;
+if(S.key&&!S.models.length){try{await pick()}catch(e){alert('تعذر جلب الموديلات: '+e.message)}}
+if($('#ms').value){S.model=$('#ms').value;LS.m=S.model}showQ();$('#dg').close()};
+$('#in').oninput=e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'};
+showQ();restore();if(!S.key)setTimeout(()=>$('#st').click(),400);
+</script></body></html>
