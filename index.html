@@ -1,1420 +1,2041 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>مُصمِّم الألعاب الذكي | AI Game Studio</title>
-    <!-- خطوط عربية نظيفة وخط الكود -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Tajawal', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        chat: {
-                            bg: '#0b0e14',
-                            surface: '#131822',
-                            elevated: '#1b2230',
-                            border: '#283244',
-                            accent: '#6366f1',
-                            accentHover: '#4f46e5',
-                            text: '#e6edf3',
-                            muted: '#8b949e'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
-        html, body {
-            height: 100%;
-            margin: 0;
-            background-color: #0b0e14;
-            color: #e6edf3;
-            font-family: 'Tajawal', sans-serif;
-            overflow: hidden;
-        }
-        /* شريط تمرير ناعم وأنيق */
-        ::-webkit-scrollbar {
-            width: 5px;
-            height: 5px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #283244;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #3d4b66;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>معماري إضافات ماين كرافت بيدروك — Bedrock Add-on Architect</title>
 
-        /* تنسيق ملء الشاشة لبطاقة اللعبة */
-        .preview-card-fullscreen {
-            position: fixed !important;
-            inset: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
-            max-width: none !important;
-            margin: 0 !important;
-            border-radius: 0 !important;
-            z-index: 9990 !important;
-            display: flex !important;
-            flex-direction: column !important;
-            background: #07090d !important;
-        }
-        .preview-card-fullscreen .iframe-wrapper {
-            flex: 1 !important;
-            height: auto !important;
-            aspect-ratio: auto !important;
-        }
+  <!-- خطوط عربية وبرمجية احترافية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
-        /* تنسيق نصوص الذكاء الاصطناعي الغنية */
-        .ai-rich-text h3 {
-            font-size: 1.05rem;
-            font-weight: 800;
-            color: #ffffff;
-            margin-top: 0.75rem;
-            margin-bottom: 0.4rem;
-        }
-        .ai-rich-text h3:first-child {
-            margin-top: 0;
-        }
-        .ai-rich-text p {
-            margin-bottom: 0.6rem;
-            line-height: 1.85;
-        }
-        .ai-rich-text p:last-child {
-            margin-bottom: 0;
-        }
-        .ai-rich-text ul {
-            margin: 0.5rem 0 0.75rem 0;
-            padding-right: 1.25rem;
-            list-style-type: disc;
-        }
-        .ai-rich-text li {
-            margin-bottom: 0.35rem;
-            line-height: 1.75;
-            color: #d1d9e4;
-        }
-        .ai-rich-text li::marker {
-            color: #818cf8;
-        }
-    </style>
+  <!-- مكتبة Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- مكتبة JSZip لفك وضغط حزم .mcaddon / .mcpack / .zip محلياً -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            claudeBg: '#191919',
+            claudeSidebar: '#141413',
+            claudeCard: '#262624',
+            claudeCardAlt: '#20201E',
+            claudeBorder: '#353531',
+            claudeText: '#ECECEC',
+            claudeMuted: '#9B9A94',
+            claudeCoral: '#D97757',
+            claudeCoralHover: '#C56444',
+          },
+          fontFamily: {
+            sans: ['"IBM Plex Sans Arabic"', '"Cairo"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      background-color: #191919;
+      color: #ECECEC;
+      font-family: "IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+      overflow-x: hidden;
+    }
+
+    #app-shell, #app-shell * {
+      max-width: 100%;
+      min-width: 0;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    pre, code {
+      max-width: 100%;
+      word-break: normal;
+      overflow-wrap: normal;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #363632;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4E4E48;
+    }
+
+    .pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    @keyframes pulseDot {
+      0%, 80%, 100% { transform: scale(0.75); opacity: 0.45; }
+      40% { transform: scale(1.1); opacity: 1; }
+    }
+    .dot-1 { animation: pulseDot 1.3s infinite ease-in-out 0s; }
+    .dot-2 { animation: pulseDot 1.3s infinite ease-in-out 0.18s; }
+    .dot-3 { animation: pulseDot 1.3s infinite ease-in-out 0.36s; }
+
+    @keyframes slideFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-enter {
+      animation: slideFadeIn 0.2s ease-out forwards;
+    }
+  </style>
 </head>
-<body class="flex h-screen bg-chat-bg text-chat-text selection:bg-indigo-500/30">
+<body class="bg-[#191919] text-[#ECECEC] antialiased selection:bg-[#D97757]/30 selection:text-white">
 
-    <!-- إشعارات عائمة خفيفة (بديل alert) -->
-    <div id="toastArea" class="fixed top-14 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
+  <!-- =====================================================================
+       1. شاشة الدخول والإعدادات لمرة واحدة (Safe Storage Login Modal)
+  ====================================================================== -->
+  <div id="setup-modal" class="fixed inset-0 z-50 bg-[#191919]/95 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto hidden">
+    <div class="w-full max-w-md rounded-3xl bg-[#262624] border border-[#383834] p-6 sm:p-7 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-[#D97757]/15 border border-[#D97757]/40 flex items-center justify-center text-[#D97757] shrink-0">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
+              <path d="M12 22V12" />
+              <path d="M12 12L3 7" />
+              <path d="M12 12l9-5" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-[#ECECEC]">معماري إضافات ماين كرافت بيدروك</h1>
+            <p class="text-xs text-[#9B9A94]">Bedrock Add-on Architect • Capacitor Filesystem</p>
+          </div>
+        </div>
+        <button id="close-setup-btn" type="button" onclick="closeSetupModal()" class="hidden p-2 rounded-xl bg-[#191919] hover:bg-[#31312E] text-[#9B9A94] hover:text-[#ECECEC] cursor-pointer" title="إغلاق">
+          ✕
+        </button>
+      </div>
 
-    <!-- خلفية معتمة للقائمة الجانبية على الهواتف -->
-    <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/65 backdrop-blur-xs z-40 hidden transition-opacity"></div>
+      <p class="text-xs sm:text-sm text-[#ECECEC]/90 leading-relaxed">
+        أدخل مفتاح <span class="text-[#D97757] font-semibold">Gemini API Key</span> واسم النموذج لمرة واحدة فقط. يتم حفظهما محلياً في ذاكرة التطبيق الآمنة للبدء الفوري في ابتكار وتعديل حزم <code class="font-mono text-xs bg-[#191919] px-1.5 py-0.5 rounded text-[#D97757]">.mcaddon</code>.
+      </p>
 
-    <!-- القائمة الجانبية لسجل المشاريع والمحادثات (Chat History Sidebar) -->
-    <aside id="historySidebar" class="fixed md:static inset-y-0 right-0 z-50 w-72 bg-chat-surface border-l border-chat-border flex flex-col transform translate-x-full md:translate-x-0 md:hidden transition-transform duration-300 ease-out shadow-2xl md:shadow-none">
-        <div class="p-4 border-b border-chat-border flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                </svg>
-                <span class="font-bold text-sm text-white">سجل المشاريع والألعاب</span>
-            </div>
-            <button onclick="toggleSidebar(false)" class="p-1.5 rounded-lg text-chat-muted hover:text-white hover:bg-chat-elevated cursor-pointer" title="إغلاق القائمة">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
+      <form id="setup-form" onsubmit="handleSaveSetup(event)" class="space-y-4">
+        <div>
+          <label for="setup-api-key" class="block text-xs font-medium text-[#ECECEC] mb-1.5">مفتاح Gemini API Key</label>
+          <input id="setup-api-key" type="password" required autocomplete="off" dir="ltr"
+                 placeholder="AIzaSy..."
+                 class="w-full px-3.5 py-3 rounded-2xl bg-[#191919] border border-[#3A3A36] focus:border-[#D97757] text-sm font-mono text-[#ECECEC] placeholder-[#6E6D68] focus:outline-none" />
         </div>
 
-        <div class="p-3">
-            <button onclick="createNewSession()" class="w-full py-2.5 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md shadow-indigo-950/40 transition cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                <span>مشروع لعبة جديد</span>
-            </button>
+        <div>
+          <label for="setup-model-name" class="block text-xs font-medium text-[#ECECEC] mb-1.5">اسم نموذج Gemini</label>
+          <input id="setup-model-name" type="text" required value="gemini-3.5-flash-lite" dir="ltr"
+                 class="w-full px-3.5 py-3 rounded-2xl bg-[#191919] border border-[#3A3A36] focus:border-[#D97757] text-sm font-mono text-[#ECECEC] focus:outline-none" />
+          <p class="text-[11px] text-[#9B9A94] mt-1">الافتراضي: <span class="font-mono text-[#D97757]">gemini-3.5-flash-lite</span> (يمكنك تغييره لأي نموذج متاح مثل gemini-2.5-flash).</p>
         </div>
 
-        <div id="sessionsList" class="flex-1 overflow-y-auto px-3 pb-4 space-y-1.5">
-            <!-- تُملأ تلقائياً من LocalStorage -->
-        </div>
+        <button type="submit"
+                class="w-full py-3 rounded-2xl bg-[#D97757] hover:bg-[#C56444] active:scale-[0.99] text-white font-semibold text-sm transition cursor-pointer shadow-lg">
+          حفظ الإعدادات والدخول
+        </button>
+      </form>
+    </div>
+  </div>
 
-        <div class="p-3 border-t border-chat-border text-[11px] text-chat-muted text-center">
-            يتم حفظ جميع مشاريعك تلقائياً في متصفحك
+  <!-- =====================================================================
+       2. الهيكل الرئيسي للتطبيق (Sidebar + Chat Area)
+  ====================================================================== -->
+  <div id="app-shell" class="h-dvh w-full flex overflow-hidden relative">
+
+    <!-- خلفية معتمة للقائمة الجانبية على الشاشات الصغيرة -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)"
+         class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden backdrop-blur-[1px]"></div>
+
+    <!-- القائمة الجانبية لحفظ المحادثات (Chat History Sidebar) -->
+    <aside id="history-sidebar"
+           class="fixed lg:static inset-y-0 right-0 z-40 w-72 max-w-[84vw] bg-[#141413] border-l border-[#2B2B28] flex flex-col transition-transform duration-200 ease-out translate-x-full lg:translate-x-0 shrink-0">
+
+      <!-- رأس القائمة الجانبية -->
+      <div class="p-3.5 border-b border-[#262623] flex items-center justify-between gap-2">
+        <button type="button" onclick="createNewChat()"
+                class="flex-1 py-2.5 px-3.5 rounded-2xl bg-[#262624] hover:bg-[#30302D] border border-[#383834] text-xs sm:text-sm font-semibold text-[#ECECEC] flex items-center justify-center gap-2 transition cursor-pointer">
+          <span class="text-[#D97757] text-base leading-none">+</span>
+          <span>محادثة جديدة</span>
+        </button>
+
+        <button type="button" onclick="toggleSidebar(false)" aria-label="إغلاق القائمة"
+                class="lg:hidden p-2.5 rounded-xl bg-[#20201E] hover:bg-[#2C2C29] text-[#9B9A94] hover:text-[#ECECEC] cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- عنوان القائمة -->
+      <div class="px-3.5 pt-3 pb-1 text-[11px] font-medium text-[#9B9A94] flex items-center justify-between">
+        <span>المحادثات والمودات المحفوظة</span>
+        <span id="chats-count-badge" class="font-mono text-[10px] text-[#7D7C77]">0</span>
+      </div>
+
+      <!-- قائمة المحادثات -->
+      <div id="chat-history-list" class="flex-1 overflow-y-auto px-2.5 py-1.5 space-y-1"></div>
+
+      <!-- تذييل القائمة الجانبية -->
+      <div class="p-3 border-t border-[#262623]">
+        <div class="px-3 py-2 rounded-2xl bg-[#1E1E1C] border border-[#2D2D2A] flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10px] text-[#9B9A94]">النموذج النشط</div>
+            <div id="sidebar-model-label" class="text-xs font-mono text-[#D97757] truncate" dir="ltr">gemini-3.5-flash-lite</div>
+          </div>
+          <button type="button" onclick="openSetupModal(true)"
+                  class="px-2.5 py-1.5 rounded-xl bg-[#262624] hover:bg-[#32322F] text-[11px] text-[#ECECEC] border border-[#383834] transition cursor-pointer shrink-0">
+            الإعدادات
+          </button>
         </div>
+      </div>
     </aside>
 
-    <!-- الحاوية الرئيسية للتطبيق -->
-    <div class="flex-1 flex flex-col min-w-0 h-full relative">
+    <!-- منطقة المحادثة الرئيسية -->
+    <div class="flex-1 flex flex-col min-w-0 h-dvh bg-[#191919]">
 
-        <!-- 1. الشريط العلوي النحيف (Ultra-Clean Top Bar) -->
-        <header class="h-14 shrink-0 border-b border-chat-border/80 bg-chat-bg/90 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between z-30">
-            <div class="flex items-center gap-2.5">
-                <!-- زر القائمة الجانبية لسجل المشاريع -->
-                <button id="sidebarToggleBtn" onclick="toggleSidebar()" title="سجل المشاريع والمحادثات" class="p-2 rounded-xl text-chat-muted hover:text-white hover:bg-chat-surface border border-transparent hover:border-chat-border transition cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
-                    </svg>
-                </button>
+      <!-- الشريط العلوي -->
+      <header class="h-14 shrink-0 px-3 sm:px-5 border-b border-[#282825] bg-[#191919]/95 backdrop-blur flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- زر القائمة الجانبية ☰ -->
+          <button type="button" onclick="toggleSidebar()" aria-label="القائمة الجانبية"
+                  class="w-9 h-9 rounded-xl bg-[#262624] hover:bg-[#30302D] border border-[#353531] text-[#ECECEC] flex items-center justify-center text-base transition cursor-pointer shrink-0">
+            ☰
+          </button>
 
-                <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center shadow-sm">
-                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                </div>
-                <div class="flex flex-col">
-                    <span id="headerProjectTitle" class="font-bold text-sm sm:text-base tracking-tight text-white truncate max-w-[160px] sm:max-w-xs">مُصمِّم الألعاب الذكي</span>
-                </div>
-                <span id="activeModelPill" class="hidden md:inline-block text-[11px] font-mono text-chat-muted bg-chat-surface border border-chat-border px-2.5 py-0.5 rounded-full">
-                    gemini-2.5-flash
-                </span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h2 id="active-chat-title" class="text-sm sm:text-base font-bold text-[#ECECEC] truncate">
+                معماري إضافات ماين كرافت بيدروك
+              </h2>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#D97757]/15 text-[#D97757] border border-[#D97757]/30">
+                Bedrock 1.21+
+              </span>
             </div>
-
-            <div class="flex items-center gap-1.5">
-                <button onclick="createNewSession()" title="مشروع جديد" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-chat-surface hover:bg-chat-elevated border border-chat-border text-xs font-bold text-chat-text transition cursor-pointer">
-                    <span>+ مشروع جديد</span>
-                </button>
-
-                <!-- أيقونة الإعدادات -->
-                <button id="settingsBtn" onclick="openSettings()" title="إعدادات API والنموذج" class="relative p-2 rounded-xl text-chat-muted hover:text-white hover:bg-chat-surface transition cursor-pointer">
-                    <span id="keyStatusIndicator" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                </button>
-            </div>
-        </header>
-
-        <!-- 2. مساحة المحادثة الذكية في الوسط -->
-        <main id="chatScrollArea" class="flex-1 overflow-y-auto px-3 sm:px-6 pt-5 pb-36 scroll-smooth">
-            <div id="chatContainer" class="max-w-4xl mx-auto flex flex-col gap-6">
-                <!-- يتم عرض شاشة البداية أو سجل رسائل الجلسة هنا -->
-            </div>
-        </main>
-
-        <!-- 3. مربع الإدخال العائم في الأسفل (ChatGPT-Style Floating Composer) -->
-        <div class="fixed bottom-0 inset-x-0 bg-gradient-to-t from-chat-bg via-chat-bg/95 to-transparent pt-6 pb-3 sm:pb-5 px-3 sm:px-6 z-20 pointer-events-none">
-            <div class="max-w-4xl mx-auto pointer-events-auto">
-                <div class="bg-chat-surface border border-chat-border focus-within:border-indigo-500/80 rounded-2xl shadow-2xl shadow-black/60 p-2 flex items-end gap-2 transition">
-                    <textarea id="promptInput" rows="1" placeholder="اكتب فكرة لعبتك هنا، أو اطلب تعديلاً على اللعبة الحالية..." class="flex-1 bg-transparent text-sm text-chat-text placeholder-chat-muted px-3 py-2.5 max-h-36 resize-none focus:outline-none leading-relaxed"></textarea>
-
-                    <button id="sendBtn" onclick="sendMessage()" title="إرسال" class="w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-chat-elevated disabled:text-chat-muted text-white flex items-center justify-center shrink-0 transition cursor-pointer">
-                        <svg class="w-5 h-5 rotate-180" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="flex items-center justify-between px-2 mt-1.5 text-[11px] text-chat-muted">
-                    <span>رسائلك تظهر في اليسار وردود الذكاء الاصطناعي في اليمين • حفظ تلقائي</span>
-                    <span id="savingStatusText" class="text-emerald-400/80 hidden">تم الحفظ ✓</span>
-                </div>
-            </div>
+          </div>
         </div>
-    </div>
 
-    <!-- نافذة الإعدادات البسيطة (API Key & Model) -->
-    <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm items-center justify-center p-4">
-        <div class="bg-chat-surface border border-chat-border rounded-2xl max-w-md w-full p-5 shadow-2xl">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-base font-bold text-white">إعدادات الذكاء الاصطناعي</h2>
-                <button onclick="closeSettings()" class="text-chat-muted hover:text-white p-1 rounded-lg cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <div class="space-y-4">
-                <div>
-                    <label for="apiKeyField" class="block text-xs font-medium text-chat-muted mb-1.5">مفتاح Gemini API</label>
-                    <input id="apiKeyField" type="password" placeholder="AIzaSy..." class="w-full bg-chat-bg border border-chat-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-indigo-500">
-                    <p class="text-[11px] text-chat-muted mt-1.5">يُحفظ المفتاح محلياً في جهازك (LocalStorage) بأمان ولا يُرسل لأي طرف ثالث.</p>
-                </div>
-
-                <div>
-                    <label for="modelField" class="block text-xs font-medium text-chat-muted mb-1.5">الموديل الذكي</label>
-                    <select id="modelField" class="w-full bg-chat-bg border border-chat-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
-                        <option value="gemini-2.5-flash">gemini-2.5-flash (سريع وذكي)</option>
-                        <option value="gemini-2.5-pro">gemini-2.5-pro (تحليل عميق وألعاب معقدة)</option>
-                        <option value="gemini-3-flash-preview">gemini-3-flash-preview (الجيل الثالث السريع)</option>
-                    </select>
-                </div>
-
-                <div class="flex items-center justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeSettings()" class="px-4 py-2 rounded-xl text-xs font-bold text-chat-muted hover:text-white cursor-pointer">
-                        إلغاء
-                    </button>
-                    <button type="button" onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer">
-                        حفظ
-                    </button>
-                </div>
-            </div>
+        <!-- أزرار التحكم العلوية -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openSetupModal(true)" title="تغيير مفتاح API أو النموذج"
+                  class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#262624] hover:bg-[#30302D] border border-[#353531] text-xs text-[#ECECEC] flex items-center gap-1.5 transition cursor-pointer">
+            <span class="text-[#D97757]">🔑</span>
+            <span class="hidden sm:inline">المفتاح / النموذج</span>
+          </button>
+          <button type="button" onclick="createNewChat()"
+                  class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#262624] hover:bg-[#30302D] border border-[#353531] text-xs text-[#ECECEC] transition cursor-pointer">
+            + جديد
+          </button>
         </div>
+      </header>
+
+      <!-- منطقة عرض الرسائل -->
+      <main id="messages-container" class="flex-1 overflow-y-auto px-3 sm:px-6 py-5 space-y-5">
+        <!-- يتم بناؤها برمجياً -->
+      </main>
+
+      <!-- شريط الإدخال السفلي العائم (#262624) -->
+      <footer class="shrink-0 px-3 sm:px-6 pb-3 sm:pb-5 pt-2 bg-gradient-to-t from-[#191919] via-[#191919] to-transparent">
+        <div class="max-w-3xl mx-auto">
+
+          <!-- شريط معاينة المرفقات المحمّلة -->
+          <div id="attachments-preview-bar" class="hidden flex-wrap items-center gap-2 mb-2.5 px-1"></div>
+
+          <!-- صندوق الإدخال العائم -->
+          <div class="rounded-3xl bg-[#262624] border border-[#383834] focus-within:border-[#D97757]/75 shadow-2xl p-2 sm:p-2.5 transition">
+            <div class="flex items-end gap-2">
+              <!-- زر '+' الشامل لرفع الصور وحزم .mcaddon / .mcpack / .zip -->
+              <button type="button" onclick="triggerAttachmentPicker()" title="إرفاق صورة أو ملف مود (.mcaddon, .mcpack, .zip)"
+                      class="w-10 h-10 rounded-2xl bg-[#1A1A18] hover:bg-[#31312E] border border-[#383834] text-[#ECECEC] hover:text-[#D97757] flex items-center justify-center text-xl font-medium transition cursor-pointer shrink-0">
+                +
+              </button>
+              <input id="universal-file-input" type="file" multiple
+                     accept="image/*,.mcaddon,.mcpack,.zip,application/zip,application/octet-stream"
+                     onchange="handleAttachmentsSelected(event)" class="hidden" />
+
+              <!-- حقل إدخال النص -->
+              <textarea id="chat-input" rows="1"
+                        oninput="autoResizeTextarea(this)"
+                        onkeydown="handleInputKeydown(event)"
+                        placeholder="صف فكرة المود، أو اضغط + لرفع صور أو ملف .mcaddon من ZArchiver..."
+                        class="flex-1 bg-transparent text-sm sm:text-[15px] text-[#ECECEC] placeholder-[#8E8D87] resize-none max-h-40 py-2 px-1.5 focus:outline-none leading-relaxed"></textarea>
+
+              <!-- زر الإرسال -->
+              <button type="button" id="send-btn" onclick="handleSendMessage()" title="إرسال"
+                      class="w-10 h-10 rounded-2xl bg-[#D97757] hover:bg-[#C56444] disabled:opacity-45 disabled:pointer-events-none text-white flex items-center justify-center transition cursor-pointer shrink-0 shadow">
+                <svg class="w-4 h-4 rotate-180" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="text-center text-[11px] text-[#8E8D87] mt-2">
+            مجهّز لبيئة <span class="text-[#D97757] font-medium">@capacitor/filesystem</span> • حفظ مباشر في مجلد <span class="font-mono text-[#ECECEC]">Download</span> لفتحه عبر ZArchiver
+          </div>
+        </div>
+      </footer>
     </div>
+  </div>
 
-    <script>
-        /* =========================================================================
-           1. الحالة العامة وإدارة المشاريع في LocalStorage (State & Sessions)
-           ========================================================================= */
-        const KEYS = {
-            API_KEY: 'ai_game_studio_key_v3',
-            MODEL: 'ai_game_studio_model_v3',
-            SESSIONS: 'ai_game_studio_sessions_v3',
-            ACTIVE_SESSION: 'ai_game_studio_active_id_v3',
-            PENDING_JOB: 'ai_game_studio_pending_job_v3'
-        };
+  <!-- إشعار عائم في أعلى الشاشة للتنبيهات ولشريط تقدم ضغط الملف من 0% إلى 100% -->
+  <div id="toast-banner"
+       class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden flex-col w-[92vw] max-w-md px-4 py-3 rounded-2xl bg-[#262624] border border-[#D97757]/70 text-xs sm:text-sm text-[#ECECEC] shadow-2xl transition-all duration-150">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-[#D97757] shrink-0"></span>
+        <span id="toast-text" class="font-medium truncate"></span>
+      </div>
+      <span id="toast-percent" class="hidden font-mono text-xs font-bold text-[#D97757] shrink-0" dir="ltr">0%</span>
+    </div>
+    <div id="toast-progress-wrap" class="hidden w-full h-2 rounded-full bg-[#191919] border border-[#383834] overflow-hidden mt-2">
+      <div id="toast-progress-bar" class="h-full w-0 bg-[#D97757] transition-all duration-100 rounded-full"></div>
+    </div>
+  </div>
 
-        const state = {
-            sessions: [],          // [{ id, title, updatedAt, messages: [] }]
-            activeSessionId: null,
-            isBusy: false,
-            cardErrors: {},        // { [cardId]: [{ message, line }] }
-            progressTimer: null,
-            wakeLock: null
-        };
+  <script>
+    /* =====================================================================
+       0. حارس الواجهة العام (Global Error Guard) ومنع التجمد
+    ====================================================================== */
+    let lastErrorGuardToastAt = 0;
+    function triggerGlobalErrorGuard(errLike) {
+      const now = Date.now();
+      if (now - lastErrorGuardToastAt > 2500) {
+        lastErrorGuardToastAt = now;
+        showToast('تم احتواء خطأ بسيط واستعادة الجلسة');
+      }
+      if (AppState && AppState.isGenerating) {
+        AppState.isGenerating = false;
+        const sendBtn = document.getElementById('send-btn');
+        if (sendBtn) sendBtn.disabled = false;
+      }
+      void errLike;
+    }
 
-        const promptInput = document.getElementById('promptInput');
-        const chatContainer = document.getElementById('chatContainer');
-        const chatScrollArea = document.getElementById('chatScrollArea');
+    window.addEventListener('error', (event) => {
+      triggerGlobalErrorGuard(event?.error || event?.message);
+    });
 
-        document.addEventListener('DOMContentLoaded', () => {
-            syncSettingsUI();
-            setupAutoResizeTextarea();
-            setupSilentErrorListener();
-            loadSessionsFromStorage();
-            setupVisibilityAndRecovery();
+    window.addEventListener('unhandledrejection', (event) => {
+      event.preventDefault();
+      triggerGlobalErrorGuard(event?.reason);
+    });
+
+    /* =====================================================================
+       1. طبقة الحفظ الآمن في المتصفح و WebView (Safe Storage Layer)
+    ====================================================================== */
+    const inMemoryStorage = {};
+
+    function safeStorageGet(key, fallback = null) {
+      try {
+        const val = window.localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch (_err) {
+        return Object.prototype.hasOwnProperty.call(inMemoryStorage, key)
+          ? inMemoryStorage[key]
+          : fallback;
+      }
+    }
+
+    function safeStorageSet(key, value) {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch (_err) {
+        inMemoryStorage[key] = value;
+      }
+    }
+
+    function safeStorageGetJSON(key, fallback) {
+      const raw = safeStorageGet(key, null);
+      if (!raw) return fallback;
+      try {
+        return JSON.parse(raw);
+      } catch (_err) {
+        return fallback;
+      }
+    }
+
+    function safeStorageSetJSON(key, value) {
+      try {
+        safeStorageSet(key, JSON.stringify(value));
+      } catch (_err) {
+        // منع أي توقف في حال امتلاء سعة التخزين
+      }
+    }
+
+    const STORAGE_KEYS = {
+      API_KEY: 'bedrock_architect_api_key_v2',
+      MODEL_NAME: 'bedrock_architect_model_v2',
+      CHATS: 'bedrock_architect_chats_v2',
+      ACTIVE_CHAT_ID: 'bedrock_architect_active_chat_v2',
+    };
+
+    /* =====================================================================
+       2. حالة التطبيق ومخزن الأصول الثنائية (window.loadedArchiveAssets)
+    ====================================================================== */
+    window.loadedArchiveAssets = {};
+
+    const AppState = {
+      apiKey: '',
+      modelName: 'gemini-3.5-flash-lite',
+      chats: [],
+      activeChatId: null,
+      isGenerating: false,
+      editingMessageIndex: null,
+      pendingAttachments: [],
+      generatedPackages: {}, // { [pkgId]: { pkgId, fileName, addonName, modId, description, filesCount, zip, base64Data, dataUrl, previewIconUrl } }
+    };
+
+    /* =====================================================================
+       3. أدوات مساعدة عامة والإشعار العائم في أعلى الشاشة
+    ====================================================================== */
+    function generateUUID() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+      });
+    }
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatArabicDate(ts) {
+      try {
+        const d = new Date(ts || Date.now());
+        return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      } catch (_err) {
+        return '';
+      }
+    }
+
+    function resetToastTheme() {
+      const banner = document.getElementById('toast-banner');
+      const dot = document.getElementById('toast-dot');
+      if (!banner) return;
+      banner.classList.remove('border-emerald-500/80', 'bg-[#17261E]');
+      banner.classList.add('border-[#D97757]/70', 'bg-[#262624]');
+      if (dot) {
+        dot.classList.remove('bg-emerald-400');
+        dot.classList.add('bg-[#D97757]');
+      }
+    }
+
+    function showTopProgressToast(message, percent = 0) {
+      clearTimeout(window.__toastTimer);
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      const pctEl = document.getElementById('toast-percent');
+      const barWrap = document.getElementById('toast-progress-wrap');
+      const barEl = document.getElementById('toast-progress-bar');
+      if (!banner || !textEl) return;
+
+      resetToastTheme();
+      const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+      textEl.textContent = message;
+      if (pctEl) {
+        pctEl.textContent = `${clamped}%`;
+        pctEl.classList.remove('hidden');
+      }
+      if (barWrap) barWrap.classList.remove('hidden');
+      if (barEl) barEl.style.width = `${clamped}%`;
+
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+    }
+
+    function showToast(message, duration = 3500) {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      const pctEl = document.getElementById('toast-percent');
+      const barWrap = document.getElementById('toast-progress-wrap');
+      if (!banner || !textEl) return;
+
+      resetToastTheme();
+      if (pctEl) pctEl.classList.add('hidden');
+      if (barWrap) barWrap.classList.add('hidden');
+
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, duration);
+    }
+
+    function showSuccessToast(message, duration = 4500) {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      const dot = document.getElementById('toast-dot');
+      const pctEl = document.getElementById('toast-percent');
+      const barWrap = document.getElementById('toast-progress-wrap');
+      if (!banner || !textEl) return;
+
+      if (pctEl) pctEl.classList.add('hidden');
+      if (barWrap) barWrap.classList.add('hidden');
+
+      banner.classList.remove('border-[#D97757]/70', 'bg-[#262624]');
+      banner.classList.add('border-emerald-500/80', 'bg-[#17261E]');
+      if (dot) {
+        dot.classList.remove('bg-[#D97757]');
+        dot.classList.add('bg-emerald-400');
+      }
+
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+        resetToastTheme();
+      }, duration);
+    }
+
+    /* =====================================================================
+       4. محرك الإصلاح الذاتي لملفات JSON و UUIDs وتجميع الحزمة عبر JSZip
+    ====================================================================== */
+    const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    function isValidUuidV4(val) {
+      return typeof val === 'string' && UUID_V4_REGEX.test(val.trim());
+    }
+
+    function autoRepairJsonString(rawInput) {
+      let cleaned = typeof rawInput === 'string' ? rawInput : JSON.stringify(rawInput, null, 2);
+
+      cleaned = cleaned
+        .replace(/```json\s*/gi, '')
+        .replace(/```\s*/g, '')
+        .replace(/^\s*\/\/.*$/gm, '')
+        .trim();
+
+      const firstBrace = cleaned.indexOf('{');
+      const firstBracket = cleaned.indexOf('[');
+      let startIdx = -1;
+      if (firstBrace !== -1 && firstBracket !== -1) {
+        startIdx = Math.min(firstBrace, firstBracket);
+      } else {
+        startIdx = Math.max(firstBrace, firstBracket);
+      }
+
+      if (startIdx > 0) {
+        cleaned = cleaned.slice(startIdx);
+      }
+
+      const lastBrace = cleaned.lastIndexOf('}');
+      const lastBracket = cleaned.lastIndexOf(']');
+      const endIdx = Math.max(lastBrace, lastBracket);
+      if (endIdx !== -1 && endIdx < cleaned.length - 1) {
+        cleaned = cleaned.slice(0, endIdx + 1);
+      }
+
+      cleaned = cleaned
+        .replace(/,\s*([}\]])/g, '$1')
+        .replace(/([}\]"])\s*\n\s*(["{\[])/g, '$1,\n$2');
+
+      try {
+        const parsed = JSON.parse(cleaned);
+        return { valid: true, formatted: JSON.stringify(parsed, null, 2), parsed };
+      } catch (_err) {
+        let balanced = cleaned;
+        const openBraces = (balanced.match(/\{/g) || []).length;
+        const closeBraces = (balanced.match(/\}/g) || []).length;
+        const openBrackets = (balanced.match(/\[/g) || []).length;
+        const closeBrackets = (balanced.match(/\]/g) || []).length;
+
+        if (openBrackets > closeBrackets) {
+          balanced += ']'.repeat(openBrackets - closeBrackets);
+        }
+        if (openBraces > closeBraces) {
+          balanced += '}'.repeat(openBraces - closeBraces);
+        }
+        balanced = balanced.replace(/,\s*([}\]])/g, '$1');
+
+        try {
+          const parsed2 = JSON.parse(balanced);
+          return { valid: true, formatted: JSON.stringify(parsed2, null, 2), parsed: parsed2 };
+        } catch (_err2) {
+          return { valid: false, formatted: balanced, parsed: null };
+        }
+      }
+    }
+
+    function autoRepairManifestUuids(parsedJson, uuidMap) {
+      if (!parsedJson || typeof parsedJson !== 'object') return parsedJson;
+
+      const remapUuid = (currentVal) => {
+        if (isValidUuidV4(currentVal)) return currentVal.trim();
+        const key = String(currentVal || generateUUID());
+        if (!uuidMap.has(key)) {
+          uuidMap.set(key, generateUUID());
+        }
+        return uuidMap.get(key);
+      };
+
+      if (parsedJson.header && typeof parsedJson.header === 'object') {
+        parsedJson.header.uuid = remapUuid(parsedJson.header.uuid);
+        if (!Array.isArray(parsedJson.header.version) || parsedJson.header.version.length !== 3) {
+          parsedJson.header.version = [1, 0, 0];
+        }
+      }
+
+      if (Array.isArray(parsedJson.modules)) {
+        parsedJson.modules = parsedJson.modules.map((mod) => {
+          if (!mod || typeof mod !== 'object') return mod;
+          return {
+            ...mod,
+            uuid: remapUuid(mod.uuid),
+            version: Array.isArray(mod.version) && mod.version.length === 3 ? mod.version : [1, 0, 0],
+          };
         });
+      }
 
-        /* =========================================================================
-           1.5 العمل في الخلفية وحماية الاتصال (Wake Lock, Recovery & Notifications)
-           ========================================================================= */
-        async function acquireWakeLock() {
-            try {
-                if ('wakeLock' in navigator && !state.wakeLock) {
-                    state.wakeLock = await navigator.wakeLock.request('screen');
-                    state.wakeLock.addEventListener('release', () => {
-                        state.wakeLock = null;
-                    });
-                }
-            } catch (e) {
-                // تجاهل بصمت إذا لم يدعم الجهاز أو المتصفح قفل الشاشة
+      if (Array.isArray(parsedJson.dependencies)) {
+        parsedJson.dependencies = parsedJson.dependencies.map((dep) => {
+          if (!dep || typeof dep !== 'object') return dep;
+          if (dep.module_name) {
+            return dep;
+          }
+          return {
+            ...dep,
+            uuid: remapUuid(dep.uuid),
+            version: Array.isArray(dep.version) && dep.version.length === 3 ? dep.version : [1, 0, 0],
+          };
+        });
+      }
+
+      return parsedJson;
+    }
+
+    function renderPixelArtTextureToPng(textureSpec = {}) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 16;
+      canvas.height = 16;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 16, 16);
+
+      if (Array.isArray(textureSpec.pixels) && textureSpec.pixels.length === 16) {
+        for (let y = 0; y < 16; y++) {
+          const row = textureSpec.pixels[y];
+          if (!Array.isArray(row)) continue;
+          for (let x = 0; x < Math.min(16, row.length); x++) {
+            const color = row[x];
+            if (color && color !== 'transparent' && color !== '.' && color !== '0') {
+              ctx.fillStyle = color;
+              ctx.fillRect(x, y, 1, 1);
             }
+          }
         }
+        const dataUrl = canvas.toDataURL('image/png');
+        return { dataUrl, base64: dataUrl.split(',')[1] };
+      }
 
-        async function releaseWakeLock() {
-            try {
-                if (state.wakeLock) {
-                    await state.wakeLock.release();
-                    state.wakeLock = null;
-                }
-            } catch (e) {}
+      if (Array.isArray(textureSpec.instructions) && textureSpec.instructions.length > 0) {
+        for (const cmd of textureSpec.instructions) {
+          if (!cmd || !cmd.color) continue;
+          ctx.fillStyle = cmd.color;
+          ctx.fillRect(
+            Number(cmd.x) || 0,
+            Number(cmd.y) || 0,
+            Number(cmd.w) || 1,
+            Number(cmd.h) || 1
+          );
         }
+        const dataUrl = canvas.toDataURL('image/png');
+        return { dataUrl, base64: dataUrl.split(',')[1] };
+      }
 
-        function requestNotificationPermissionQuietly() {
-            try {
-                if ('Notification' in window && Notification.permission === 'default') {
-                    Notification.requestPermission().catch(() => {});
-                }
-            } catch (e) {}
-        }
+      const seedText = String(textureSpec.seed || textureSpec.path || 'bedrock_item');
+      let hash = 2166136261;
+      for (let i = 0; i < seedText.length; i++) {
+        hash ^= seedText.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const nextRand = () => {
+        hash ^= hash << 13;
+        hash ^= hash >>> 17;
+        hash ^= hash << 5;
+        return ((hash >>> 0) % 1000) / 1000;
+      };
 
-        function notifyCompletionWhenAway(gameTitle, hasGame) {
-            // صوت تنبيه لطيف عبر Web Audio API عند اكتمال التوليد
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (AudioCtx) {
-                    const ctx = new AudioCtx();
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
-                    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.16); // A5
-                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start();
-                    osc.stop(ctx.currentTime + 0.36);
-                }
-            } catch (e) {}
+      const palettes = [
+        ['#1E1B18', '#D97757', '#F4A261', '#FFE8D6'],
+        ['#14213D', '#00B4D8', '#90E0EF', '#CAF0F8'],
+        ['#1B4332', '#2D6A4F', '#52B788', '#B7E4C7'],
+        ['#2B193D', '#7B2CBF', '#C77DFF', '#E0AAFF'],
+        ['#3D2B1F', '#B08968', '#DDB892', '#EDE0D4'],
+      ];
 
-            // إشعار متصفح إذا كان المستخدم خارج التطبيق أو التبويب مخفياً
-            try {
-                if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-                    const title = hasGame ? `اكتمل بناء اللعبة: ${gameTitle}` : 'اكتمل رد مُصمِّم الألعاب الذكي';
-                    const body = hasGame
-                        ? 'لعبتك جاهزة الآن للتجربة والتحميل داخل المنصة.'
-                        : 'عد إلى التطبيق لمراجعة التحليل والتوجيهات.';
-                    const notif = new Notification(title, { body });
-                    notif.onclick = () => {
-                        window.focus();
-                        notif.close();
-                    };
-                }
-            } catch (e) {}
-        }
+      const pal =
+        Array.isArray(textureSpec.palette) && textureSpec.palette.length >= 3
+          ? textureSpec.palette
+          : palettes[Math.abs(hash) % palettes.length];
 
-        function savePendingJob(jobData) {
-            try {
-                localStorage.setItem(KEYS.PENDING_JOB, JSON.stringify({
-                    ...jobData,
-                    timestamp: Date.now()
-                }));
-            } catch (e) {}
-        }
+      const outline = pal[0] || '#181816';
+      const primary = pal[1] || '#D97757';
+      const highlight = pal[2] || '#F4A261';
+      const accent = pal[3] || '#FFFFFF';
 
-        function clearPendingJob() {
-            try {
-                localStorage.removeItem(KEYS.PENDING_JOB);
-            } catch (e) {}
-        }
+      const isBlock = /block|ore|brick|stone|wood|plank|log|machine|furnace|table|terrain/i.test(seedText);
 
-        function getPendingJob() {
-            try {
-                const raw = localStorage.getItem(KEYS.PENDING_JOB);
-                if (!raw) return null;
-                const job = JSON.parse(raw);
-                // تجاهل الطلبات القديمة جداً (أكثر من 10 دقائق)
-                if (!job || (Date.now() - (job.timestamp || 0)) > 10 * 60 * 1000) {
-                    clearPendingJob();
-                    return null;
-                }
-                return job;
-            } catch (e) {
-                return null;
-            }
-        }
-
-        function setupVisibilityAndRecovery() {
-            // عند العودة للتطبيق: أعد تفعيل WakeLock إذا كان قيد العمل، أو استأنف أي طلب انقطع بسبب إغلاق الخلفية
-            document.addEventListener('visibilitychange', () => {
-                if (!document.hidden) {
-                    if (state.isBusy) {
-                        acquireWakeLock();
-                    } else {
-                        resumeInterruptedJobIfNeeded();
-                    }
-                }
-            });
-
-            // فحص فوري عند فتح الصفحة لوجود طلب معلّق لم يكتمل
-            resumeInterruptedJobIfNeeded();
-        }
-
-        async function resumeInterruptedJobIfNeeded() {
-            if (state.isBusy) return;
-            const pending = getPendingJob();
-            if (!pending) return;
-
-            const session = state.sessions.find(s => s.id === pending.sessionId);
-            if (!session) {
-                clearPendingJob();
-                return;
-            }
-
-            // التحقق مما إذا كان الرد قد حُفظ بالفعل قبل الخروج
-            const lastMsg = session.messages[session.messages.length - 1];
-            if (lastMsg && lastMsg.role === 'assistant') {
-                clearPendingJob();
-                renderActiveSession();
-                return;
-            }
-
-            const apiKey = (localStorage.getItem(KEYS.API_KEY) || '').trim();
-            if (!apiKey || !navigator.onLine) return;
-
-            state.activeSessionId = session.id;
-            renderSidebarList();
-            renderActiveSession();
-            showToast('تم استئناف بناء اللعبة من حيث توقف تلقائياً...', 'info');
-
-            await executeGenerationPipeline(session, apiKey, pending.model || localStorage.getItem(KEYS.MODEL) || 'gemini-2.5-flash');
-        }
-
-        function loadSessionsFromStorage() {
-            try {
-                const raw = localStorage.getItem(KEYS.SESSIONS);
-                state.sessions = raw ? JSON.parse(raw) : [];
-                if (!Array.isArray(state.sessions)) state.sessions = [];
-            } catch (e) {
-                state.sessions = [];
-            }
-
-            const savedActiveId = localStorage.getItem(KEYS.ACTIVE_SESSION);
-            if (state.sessions.length > 0) {
-                const exists = state.sessions.find(s => s.id === savedActiveId);
-                state.activeSessionId = exists ? exists.id : state.sessions[0].id;
+      if (isBlock) {
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            const isBorder = x === 0 || y === 0 || x === 15 || y === 15;
+            if (isBorder) {
+              ctx.fillStyle = outline;
             } else {
-                createNewSession(true);
-                return;
+              const r = nextRand();
+              if (r < 0.16) ctx.fillStyle = accent;
+              else if (r < 0.46) ctx.fillStyle = highlight;
+              else ctx.fillStyle = primary;
             }
-
-            renderSidebarList();
-            renderActiveSession();
+            ctx.fillRect(x, y, 1, 1);
+          }
         }
-
-        function saveSessionsToStorage() {
-            try {
-                localStorage.setItem(KEYS.SESSIONS, JSON.stringify(state.sessions));
-                localStorage.setItem(KEYS.ACTIVE_SESSION, state.activeSessionId || '');
-                const statusEl = document.getElementById('savingStatusText');
-                if (statusEl) {
-                    statusEl.classList.remove('hidden');
-                    clearTimeout(statusEl._t);
-                    statusEl._t = setTimeout(() => statusEl.classList.add('hidden'), 1800);
-                }
-            } catch (e) {
-                showToast('مساحة التخزين المحلية ممتلئة؛ احذف بعض المشاريع القديمة.', 'warn');
+      } else {
+        const grid = Array.from({ length: 16 }, () => Array(16).fill(null));
+        for (let y = 2; y <= 13; y++) {
+          for (let x = 2; x <= 7; x++) {
+            const dist = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+            const r = nextRand();
+            if (dist < 4.5 || (dist < 6.5 && r > 0.36)) {
+              const col = r > 0.78 ? accent : r > 0.42 ? highlight : primary;
+              grid[y][x] = col;
+              grid[y][15 - x] = col;
             }
+          }
         }
 
-        function getActiveSession() {
-            return state.sessions.find(s => s.id === state.activeSessionId) || null;
-        }
-
-        function createNewSession(skipToast = false) {
-            if (state.isBusy) return;
-            const newSession = {
-                id: 'proj_' + Date.now(),
-                title: 'مشروع لعبة جديد',
-                updatedAt: Date.now(),
-                messages: []
-            };
-            state.sessions.unshift(newSession);
-            state.activeSessionId = newSession.id;
-            saveSessionsToStorage();
-            renderSidebarList();
-            renderActiveSession();
-            toggleSidebar(false);
-            if (!skipToast) showToast('تم إنشاء مشروع لعبة جديد', 'info');
-        }
-
-        function switchSession(sessionId) {
-            if (state.isBusy || sessionId === state.activeSessionId) {
-                toggleSidebar(false);
-                return;
+        const dirs = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ];
+        for (let y = 1; y < 15; y++) {
+          for (let x = 1; x < 15; x++) {
+            if (!grid[y][x]) continue;
+            for (const [dx, dy] of dirs) {
+              if (!grid[y + dy][x + dx]) {
+                grid[y + dy][x + dx] = outline;
+              }
             }
-            state.activeSessionId = sessionId;
-            saveSessionsToStorage();
-            renderSidebarList();
-            renderActiveSession();
-            toggleSidebar(false);
+          }
         }
 
-        function deleteSession(event, sessionId) {
-            event.stopPropagation();
-            if (state.isBusy) return;
-
-            state.sessions = state.sessions.filter(s => s.id !== sessionId);
-            if (state.sessions.length === 0) {
-                createNewSession(true);
-                showToast('تم حذف المشروع وفتح مساحة جديدة', 'info');
-                return;
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            if (grid[y][x]) {
+              ctx.fillStyle = grid[y][x];
+              ctx.fillRect(x, y, 1, 1);
             }
-            if (state.activeSessionId === sessionId) {
-                state.activeSessionId = state.sessions[0].id;
-            }
-            saveSessionsToStorage();
-            renderSidebarList();
-            renderActiveSession();
-            showToast('تم حذف المشروع من السجل', 'info');
+          }
+        }
+      }
+
+      const dataUrl = canvas.toDataURL('image/png');
+      return {
+        dataUrl,
+        base64: dataUrl.split(',')[1],
+      };
+    }
+
+    function base64ToUint8Array(base64) {
+      const bin = atob(base64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    async function assembleMcaddonPackage(spec) {
+      if (typeof JSZip === 'undefined') {
+        throw new Error('مكتبة JSZip غير محمّلة.');
+      }
+
+      const zip = new JSZip();
+      const addonName = (spec.addonName || 'BedrockCustomAddon').trim();
+      const modId = (spec.modId || addonName.toLowerCase().replace(/[^a-z0-9_]/g, '_')).trim() || 'custom_addon';
+      const safeFileNameBase = addonName.replace(/[^a-zA-Z0-9_\-\u0600-\u06FF]/g, '_') || 'bedrock_addon';
+      const fileName = `${safeFileNameBase}.mcaddon`;
+
+      const bpFolder = 'behavior_pack';
+      const rpFolder = 'resource_pack';
+
+      const bpHeaderUuid = generateUUID();
+      const bpModuleUuid = generateUUID();
+      const bpScriptUuid = generateUUID();
+      const rpHeaderUuid = generateUUID();
+      const rpModuleUuid = generateUUID();
+      const uuidMap = new Map();
+
+      const files = Array.isArray(spec.files) ? spec.files : [];
+      const textures = Array.isArray(spec.textures) ? spec.textures : [];
+
+      let hasBpManifest = false;
+      let hasRpManifest = false;
+      let hasScriptEntry = false;
+      let scriptEntryPath = 'scripts/main.js';
+      let previewIconUrl = '';
+
+      if (spec.preserveUploadedAssets && Object.keys(window.loadedArchiveAssets).length > 0) {
+        const deletedSet = new Set(Array.isArray(spec.deletedPaths) ? spec.deletedPaths : []);
+        for (const [assetPath, bytes] of Object.entries(window.loadedArchiveAssets)) {
+          if (!deletedSet.has(assetPath)) {
+            zip.file(assetPath, bytes);
+          }
+        }
+      }
+
+      for (const f of files) {
+        if (!f || !f.path) continue;
+        const cleanPath = f.path.replace(/^\/+/, '');
+        const isJsonFile = cleanPath.toLowerCase().endsWith('.json');
+
+        if (cleanPath.endsWith('behavior_pack/manifest.json')) hasBpManifest = true;
+        if (cleanPath.endsWith('resource_pack/manifest.json')) hasRpManifest = true;
+        if (cleanPath.startsWith('behavior_pack/scripts/') && cleanPath.endsWith('.js')) {
+          hasScriptEntry = true;
+          scriptEntryPath = cleanPath.replace(/^behavior_pack\//, '');
         }
 
-        function toggleSidebar(forceState) {
-            const sidebar = document.getElementById('historySidebar');
-            const backdrop = document.getElementById('sidebarBackdrop');
-            const isCurrentlyOpen = !sidebar.classList.contains('translate-x-full') && !sidebar.classList.contains('md:hidden');
-            const shouldOpen = typeof forceState === 'boolean' ? forceState : !isCurrentlyOpen;
-
-            if (shouldOpen) {
-                sidebar.classList.remove('translate-x-full', 'md:hidden');
-                backdrop.classList.remove('hidden');
-            } else {
-                sidebar.classList.add('translate-x-full', 'md:hidden');
-                backdrop.classList.add('hidden');
-            }
+        if (isJsonFile) {
+          const repaired = autoRepairJsonString(f.content);
+          let finalJsonStr = repaired.formatted;
+          if (repaired.parsed && cleanPath.toLowerCase().endsWith('manifest.json')) {
+            const fixedManifest = autoRepairManifestUuids(repaired.parsed, uuidMap);
+            finalJsonStr = JSON.stringify(fixedManifest, null, 2);
+          }
+          zip.file(cleanPath, finalJsonStr);
+        } else {
+          const contentStr = typeof f.content === 'string' ? f.content : JSON.stringify(f.content, null, 2);
+          zip.file(cleanPath, contentStr);
         }
+      }
 
-        function renderSidebarList() {
-            const listEl = document.getElementById('sessionsList');
-            if (!listEl) return;
-
-            listEl.innerHTML = state.sessions.map(session => {
-                const isActive = session.id === state.activeSessionId;
-                const dateStr = new Date(session.updatedAt).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' });
-                const msgCount = session.messages.length;
-
-                return `
-                    <div onclick="switchSession('${session.id}')" class="group flex items-center justify-between gap-2 p-2.5 rounded-xl border transition cursor-pointer ${
-                        isActive
-                            ? 'bg-indigo-600/15 border-indigo-500/40 text-white'
-                            : 'bg-chat-bg/60 hover:bg-chat-elevated border-transparent text-chat-muted hover:text-white'
-                    }">
-                        <div class="min-w-0 flex-1">
-                            <div class="text-xs font-bold truncate">${escapeHtml(session.title)}</div>
-                            <div class="text-[10px] opacity-70 mt-0.5">${dateStr} • ${msgCount} رسالة</div>
-                        </div>
-                        <button onclick="deleteSession(event, '${session.id}')" title="حذف المشروع" class="opacity-60 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-rose-500/20 hover:text-rose-300 transition cursor-pointer">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                        </button>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function renderActiveSession() {
-            const session = getActiveSession();
-            chatContainer.innerHTML = '';
-
-            if (!session) return;
-            document.getElementById('headerProjectTitle').textContent = session.title || 'مُصمِّم الألعاب الذكي';
-
-            if (session.messages.length === 0) {
-                renderWelcomeHero();
-                return;
-            }
-
-            session.messages.forEach((msg, index) => {
-                if (msg.role === 'user') {
-                    appendUserBubble(msg.displayText || msg.text, index);
-                } else {
-                    appendAssistantBubble({
-                        text: msg.text,
-                        hasGame: Boolean(msg.gameHtml),
-                        gameHtml: msg.gameHtml,
-                        gameTitle: msg.gameTitle || 'ai_game',
-                        cardId: msg.cardId || ('card_restored_' + index)
-                    });
-                }
-            });
-
-            scrollToBottom();
-        }
-
-        function renderWelcomeHero() {
-            chatContainer.innerHTML = `
-                <div id="welcomeHero" class="py-10 sm:py-16 text-center flex flex-col items-center">
-                    <div class="w-14 h-14 rounded-2xl bg-chat-surface border border-chat-border flex items-center justify-center mb-5 shadow-lg">
-                        <svg class="w-7 h-7 text-indigo-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z" />
-                        </svg>
-                    </div>
-                    <h1 class="text-xl sm:text-2xl font-extrabold text-white mb-2">ماذا سنصمم اليوم؟</h1>
-                    <p class="text-xs sm:text-sm text-chat-muted max-w-md leading-relaxed mb-7">
-                        اكتب فكرتك في الأسفل؛ ستظهر رسائلك في <strong class="text-indigo-300">اليسار</strong>، ويرد عليك المهندس الذكي في <strong class="text-cyan-300">اليمين</strong> مع لعبة تفاعلية جاهزة للتجربة والتحميل.
-                    </p>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full max-w-2xl text-right">
-                        <button type="button" onclick="useSuggestion('اصنع لعبة معركة فضاء نيون سريعة، مع مركبة تتحرك باللمس وتطلق الليزر، وأعداء ومؤثرات صوتية مدمجة.')" class="p-3.5 rounded-2xl bg-chat-surface hover:bg-chat-elevated border border-chat-border/80 transition text-xs leading-relaxed cursor-pointer">
-                            <div class="font-bold text-indigo-300 mb-1">🚀 معركة فضاء نيون</div>
-                            <div class="text-chat-muted">أكشن سريع، إطلاق ليزر، وأصوات مدمجة</div>
-                        </button>
-                        <button type="button" onclick="useSuggestion('اصنع لعبة منصات وقفز (Platformer) ممتعة ببطل يجمع العملات ويتفادى الفخاخ مع قفز مزدوج وأزرار لمس واضحة.')" class="p-3.5 rounded-2xl bg-chat-surface hover:bg-chat-elevated border border-chat-border/80 transition text-xs leading-relaxed cursor-pointer">
-                            <div class="font-bold text-cyan-300 mb-1">🏃 مغامرة ومنصات</div>
-                            <div class="text-chat-muted">قفز مزدوج، عملات، ومراحل متدرجة</div>
-                        </button>
-                        <button type="button" onclick="useSuggestion('اصنع لعبة سباق سيارات تفادي العقبات من الأعلى مع زيادة السرعة تدريجياً وعداد نقاط وأزرار يمين ويسار.')" class="p-3.5 rounded-2xl bg-chat-surface hover:bg-chat-elevated border border-chat-border/80 transition text-xs leading-relaxed cursor-pointer">
-                            <div class="font-bold text-emerald-300 mb-1">🏎️ سباق وتفادي العقبات</div>
-                            <div class="text-chat-muted">تحكم سلس للهاتف وتحدي سرعة</div>
-                        </button>
-                    </div>
-                </div>
-            `;
-        }
-
-        /* =========================================================================
-           3. الإعدادات والتوجيه النظامي (Settings & System Instruction)
-           ========================================================================= */
-        function syncSettingsUI() {
-            const key = (localStorage.getItem(KEYS.API_KEY) || '').trim();
-            const model = localStorage.getItem(KEYS.MODEL) || 'gemini-2.5-flash';
-            document.getElementById('apiKeyField').value = key;
-            document.getElementById('modelField').value = model;
-            document.getElementById('activeModelPill').textContent = model;
-
-            const dot = document.getElementById('keyStatusIndicator');
-            dot.className = key.length > 10
-                ? 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400'
-                : 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400';
-        }
-
-        function openSettings() {
-            syncSettingsUI();
-            const modal = document.getElementById('settingsModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeSettings() {
-            const modal = document.getElementById('settingsModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function saveSettings() {
-            const key = document.getElementById('apiKeyField').value.trim();
-            const model = document.getElementById('modelField').value;
-            localStorage.setItem(KEYS.API_KEY, key);
-            localStorage.setItem(KEYS.MODEL, model);
-            syncSettingsUI();
-            closeSettings();
-            showToast('تم حفظ الإعدادات بنجاح', 'success');
-        }
-
-        function setupAutoResizeTextarea() {
-            promptInput.addEventListener('input', () => {
-                promptInput.style.height = 'auto';
-                promptInput.style.height = Math.min(promptInput.scrollHeight, 144) + 'px';
-            });
-            promptInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    sendMessage();
-                }
-            });
-        }
-
-        function useSuggestion(text) {
-            promptInput.value = text;
-            promptInput.dispatchEvent(new Event('input'));
-            promptInput.focus();
-        }
-
-        const SYSTEM_INSTRUCTION = `أنت كبير مهندسي واجهات الذكاء الاصطناعي ومعماري محركات الألعاب (Principal AI UX Engineer & Game Architect).
-أنت تعمل كشريك تصميم ذكي، هادئ، ودقيق لمساعدة المستخدم في بناء ألعاب ويب وهواتف ذكية قابلة للعب فوراً في ملف HTML واحد مستقل.
-
-قواعد السلوك والتنسيق:
-1. تحليل الطلب والتوجيه الذكي:
-   - قبل توليد أي كود، حلل طلب المستخدم بعناية.
-   - إذا كان الطلب غامضاً جداً (مثلاً: "اصنع لعبة" فقط) أو مستحيلاً تقنياً في المتصفح (مثلاً: "لعبة 100 جيجابايت دفعة واحدة"):
-     * اضبط "hasGame": false و "gameHtml": "".
-     * رد بأسلوب مهذب ومنظم يوضح المشكلة ويقترح خطة بناء على مراحل (MVP) قابلة للتنفيذ فوراً.
-2. تنسيق النصوص في "assistantMessage":
-   - اكتب الرد باللغة العربية بأسلوب منظم ومريح جداً للقراءة، مستخدماً عناوين فرعية تبدأ بـ "### " وقوائم نقطية تبدأ بـ "- " وعبارات بارزة بـ "**نص**".
-   - قسّم ردك إلى فقرات واضحة مثل: (### نظرة عامة على التصميم، ### المميزات المضافة، ### طريقة التحكم واللعب).
-3. بناء الألعاب والتعديل التراكمي:
-   - عند توليد أو تعديل لعبة، اضبط "hasGame": true.
-   - ولّد في "gameHtml" ملف HTML5 كامل ومستقل تماماً (100% Self-Contained & Offline Ready) يتضمن:
-     * تصميم متجاوب (Responsive) يملأ الشاشة بسلاسة بدون تمرير (overflow: hidden).
-     * أزرار تحكم باللمس تلقائية وواضحة أسفل الشاشة (مثل الأسهم أو عصا تحكم + زر قفز/إطلاق) لتعمل بسلاسة على الهواتف الذكية والكمبيوتر معاً.
-     * مؤثرات صوتية برمجية باستخدام Web Audio API فقط (يُمنع منعاً باتاً استخدام روابط خارجية).
-     * عداد نقاط، شاشة بداية/إعادة تشغيل (Restart) عند الخسارة أو الفوز.
-     * إذا كان هناك كود لعبة حالي مرفق في السياق، حافظ على جميع ميزاتها السابقة وأضف التعديلات الجديدة بدقة.
-4. أجب دائماً بصيغة JSON مطابقة للمخطط المحدد فقط.`;
-
-        const RESPONSE_SCHEMA = {
-            type: 'OBJECT',
-            properties: {
-                assistantMessage: { type: 'STRING' },
-                hasGame: { type: 'BOOLEAN' },
-                gameTitle: { type: 'STRING' },
-                gameHtml: { type: 'STRING' }
-            },
-            required: ['assistantMessage', 'hasGame', 'gameTitle', 'gameHtml']
-        };
-
-        /* =========================================================================
-           4. إرسال الرسائل + مؤشر التقدم المباشر (Live Progress Indicator)
-           ========================================================================= */
-        async function sendMessage(overrideText = null, isAutoFix = false, truncateFromIndex = null) {
-            if (state.isBusy) return;
-
-            const rawText = overrideText !== null ? overrideText : promptInput.value.trim();
-            if (!rawText) {
-                showToast('اكتب فكرة لعبتك أو طلبك أولاً', 'warn');
-                return;
-            }
-
-            if (!navigator.onLine) {
-                showToast('لا يوجد اتصال بالإنترنت حالياً. تحقق من الشبكة وحاول مجدداً.', 'error');
-                return;
-            }
-
-            const apiKey = (localStorage.getItem(KEYS.API_KEY) || '').trim();
-            if (!apiKey) {
-                showToast('يرجى إدخال مفتاح Gemini API من أيقونة الإعدادات أولاً', 'warn');
-                openSettings();
-                return;
-            }
-
-            const session = getActiveSession();
-            if (!session) return;
-
-            requestNotificationPermissionQuietly();
-
-            // إذا كان هناك تعديل على رسالة سابقة، نحذف كل ما يليها من رسائل
-            if (typeof truncateFromIndex === 'number' && truncateFromIndex >= 0) {
-                session.messages = session.messages.slice(0, truncateFromIndex);
-                renderActiveSession();
-            }
-
-            // إزالة شاشة الترحيب إن وجدت
-            const hero = document.getElementById('welcomeHero');
-            if (hero) hero.remove();
-
-            if (overrideText === null) {
-                promptInput.value = '';
-                promptInput.style.height = 'auto';
-            }
-
-            // تحديث عنوان المشروع تلقائياً من أول رسالة مستخدم
-            if (session.messages.length === 0) {
-                session.title = rawText.length > 34 ? rawText.slice(0, 34) + '...' : rawText;
-                document.getElementById('headerProjectTitle').textContent = session.title;
-            }
-
-            const displayUserMsg = isAutoFix ? '🛠️ إصلاح الخطأ البرمجي المرصود تلقائياً' : rawText;
-            const newUserIndex = session.messages.length;
-
-            session.messages.push({
-                role: 'user',
-                text: rawText,
-                displayText: displayUserMsg
-            });
-            session.updatedAt = Date.now();
-            saveSessionsToStorage();
-            renderSidebarList();
-
-            appendUserBubble(displayUserMsg, newUserIndex);
-
-            const model = localStorage.getItem(KEYS.MODEL) || 'gemini-2.5-flash';
-            savePendingJob({
-                sessionId: session.id,
-                model
-            });
-
-            await executeGenerationPipeline(session, apiKey, model);
-        }
-
-        async function executeGenerationPipeline(session, apiKey, model) {
-            const progressCard = appendProgressIndicator();
-            setBusyState(true);
-            await acquireWakeLock();
-
-            try {
-                const contentsPayload = buildConversationContents(session);
-                const result = await fetchGeminiWithResilience(apiKey, model, contentsPayload);
-
-                // إكمال المؤشر إلى 100% بسلاسة قبل إظهار النتيجة
-                await finishProgressIndicator(progressCard);
-                progressCard.remove();
-
-                let gameHtml = '';
-                let cardId = null;
-                const cleanTitle = sanitizeFilename(result.gameTitle || 'ai_game');
-
-                if (result.hasGame && result.gameHtml && result.gameHtml.trim().length > 50) {
-                    cardId = 'game_card_' + Date.now();
-                    gameHtml = injectSilentErrorCatcher(result.gameHtml, cardId);
-                    if (result.gameTitle) {
-                        session.title = result.gameTitle;
-                        if (state.activeSessionId === session.id) {
-                            document.getElementById('headerProjectTitle').textContent = session.title;
-                        }
-                    }
-                }
-
-                session.messages.push({
-                    role: 'assistant',
-                    text: result.assistantMessage || 'تم تنفيذ طلبك بنجاح.',
-                    gameHtml,
-                    gameTitle: cleanTitle,
-                    cardId
-                });
-                session.updatedAt = Date.now();
-                saveSessionsToStorage();
-                clearPendingJob();
-                renderSidebarList();
-
-                if (state.activeSessionId === session.id) {
-                    appendAssistantBubble({
-                        text: result.assistantMessage || 'تم تنفيذ طلبك بنجاح.',
-                        hasGame: Boolean(gameHtml),
-                        gameHtml,
-                        gameTitle: cleanTitle,
-                        cardId
-                    });
-                }
-
-                notifyCompletionWhenAway(result.gameTitle || cleanTitle, Boolean(gameHtml));
-
-            } catch (err) {
-                stopProgressTimer();
-                progressCard.remove();
-                clearPendingJob();
-                const friendlyMsg = translateApiError(err.message);
-                const errText = `### تعذر إتمام الطلب\n- ${friendlyMsg}`;
-
-                session.messages.push({
-                    role: 'assistant',
-                    text: errText,
-                    gameHtml: ''
-                });
-                saveSessionsToStorage();
-
-                if (state.activeSessionId === session.id) {
-                    appendAssistantBubble({
-                        text: errText,
-                        hasGame: false
-                    });
-                }
-            } finally {
-                await releaseWakeLock();
-                setBusyState(false);
-                scrollToBottom();
-            }
-        }
-
-        function buildConversationContents(session) {
-            // العثور على أحدث نسخة لعبة صالحة في الرسائل السابقة للبناء التراكمي
-            let latestGameHtml = '';
-            for (let i = session.messages.length - 1; i >= 0; i--) {
-                if (session.messages[i].gameHtml) {
-                    latestGameHtml = session.messages[i].gameHtml;
-                    break;
-                }
-            }
-
-            const recent = session.messages.slice(-6);
-            return recent.map((m, idx) => {
-                let text = m.text;
-                const isLastUserMsg = idx === recent.length - 1 && m.role === 'user';
-                if (isLastUserMsg && latestGameHtml) {
-                    text += `\n\n[السياق البرمجي الحالي للعبة - حافظ على الميزات السابقة وطبّق التعديل المطلوب بدقة]:\n${latestGameHtml}`;
-                }
-                return {
-                    role: m.role === 'user' ? 'user' : 'model',
-                    parts: [{ text }]
-                };
-            });
-        }
-
-        /* =========================================================================
-           5. مؤشر التقدم المباشر خطوة بخطوة (Live Progress Indicator)
-           ========================================================================= */
-        function appendProgressIndicator() {
-            const stages = [
-                { pct: 25, label: '25% تحليل الفكرة وهيكلة القواعد...' },
-                { pct: 50, label: '50% بناء البيئة والفيزياء والحركة...' },
-                { pct: 80, label: '80% إضافة التحكم باللمس والمؤثرات الصوتية...' },
-                { pct: 95, label: '95% المراجعة النهائية وتجهيز شاشة التشغيل...' }
+      const textureEntries =
+        textures.length > 0
+          ? textures
+          : [
+              {
+                path: `${rpFolder}/textures/items/${modId}_icon.png`,
+                seed: addonName,
+                palette: ['#1E1B18', '#D97757', '#F4A261', '#FFE8D6'],
+              },
             ];
 
-            const el = document.createElement('div');
-            el.className = 'flex justify-start w-full';
-            el.innerHTML = `
-                <div class="w-full max-w-xl bg-chat-surface border border-indigo-500/35 rounded-2xl p-4 shadow-xl">
-                    <div class="flex items-center justify-between mb-2">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 animate-ping"></span>
-                            <span id="progStageText" class="text-xs font-bold text-white">${stages[0].label}</span>
-                        </div>
-                        <span id="progPctText" class="text-xs font-mono font-bold text-indigo-300">25%</span>
-                    </div>
-                    <div class="w-full h-2 bg-chat-bg rounded-full overflow-hidden border border-chat-border/70">
-                        <div id="progBarFill" class="h-full bg-gradient-to-l from-cyan-400 to-indigo-500 rounded-full transition-all duration-700 ease-out" style="width: 25%"></div>
-                    </div>
-                    <div class="flex items-center justify-between mt-2 text-[10px] text-chat-muted">
-                        <span>25% تحليل</span>
-                        <span>50% فيزياء</span>
-                        <span>80% لمس وصوت</span>
-                        <span>100% جاهز</span>
-                    </div>
-                </div>
-            `;
-            chatContainer.appendChild(el);
-            scrollToBottom();
+      for (const tex of textureEntries) {
+        if (!tex || !tex.path) continue;
+        const cleanTexPath = tex.path.replace(/^\/+/, '');
+        const rendered = renderPixelArtTextureToPng(tex);
+        if (!previewIconUrl) previewIconUrl = rendered.dataUrl;
+        zip.file(cleanTexPath, base64ToUint8Array(rendered.base64));
+      }
 
-            let step = 0;
-            stopProgressTimer();
-            state.progressTimer = setInterval(() => {
-                step++;
-                if (step < stages.length) {
-                    const st = stages[step];
-                    const txt = el.querySelector('#progStageText');
-                    const pct = el.querySelector('#progPctText');
-                    const bar = el.querySelector('#progBarFill');
-                    if (txt) txt.textContent = st.label;
-                    if (pct) pct.textContent = st.pct + '%';
-                    if (bar) bar.style.width = st.pct + '%';
-                }
-            }, 2200);
+      const packIcon = renderPixelArtTextureToPng({
+        seed: addonName + '_pack',
+        palette: ['#191919', '#D97757', '#F2A65A', '#ECECEC'],
+      });
+      if (!previewIconUrl) previewIconUrl = packIcon.dataUrl;
+      zip.file(`${bpFolder}/pack_icon.png`, base64ToUint8Array(packIcon.base64));
+      zip.file(`${rpFolder}/pack_icon.png`, base64ToUint8Array(packIcon.base64));
 
-            return el;
+      if (!hasBpManifest) {
+        const bpModules = [
+          {
+            type: 'data',
+            uuid: bpModuleUuid,
+            version: [1, 0, 0],
+          },
+        ];
+        if (hasScriptEntry) {
+          bpModules.push({
+            type: 'script',
+            language: 'javascript',
+            uuid: bpScriptUuid,
+            version: [1, 0, 0],
+            entry: scriptEntryPath,
+          });
         }
 
-        function stopProgressTimer() {
-            if (state.progressTimer) {
-                clearInterval(state.progressTimer);
-                state.progressTimer = null;
-            }
-        }
+        const bpManifest = autoRepairManifestUuids(
+          {
+            format_version: 2,
+            header: {
+              name: `${addonName} (BP)`,
+              description: spec.description || 'Generated by Bedrock Add-on Architect',
+              uuid: bpHeaderUuid,
+              version: [1, 0, 0],
+              min_engine_version: [1, 21, 0],
+            },
+            modules: bpModules,
+            dependencies: [
+              {
+                uuid: rpHeaderUuid,
+                version: [1, 0, 0],
+              },
+              ...(hasScriptEntry
+                ? [
+                    {
+                      module_name: '@minecraft/server',
+                      version: '1.14.0',
+                    },
+                  ]
+                : []),
+            ],
+          },
+          uuidMap
+        );
+        zip.file(`${bpFolder}/manifest.json`, JSON.stringify(bpManifest, null, 2));
+      }
 
-        async function finishProgressIndicator(el) {
-            stopProgressTimer();
-            const txt = el.querySelector('#progStageText');
-            const pct = el.querySelector('#progPctText');
-            const bar = el.querySelector('#progBarFill');
-            if (txt) txt.textContent = '100% جاهز للتجربة واللعب!';
-            if (pct) pct.textContent = '100%';
-            if (bar) bar.style.width = '100%';
-            await new Promise(r => setTimeout(r, 320));
-        }
+      if (!hasRpManifest) {
+        const rpManifest = autoRepairManifestUuids(
+          {
+            format_version: 2,
+            header: {
+              name: `${addonName} (RP)`,
+              description: spec.description || 'Generated by Bedrock Add-on Architect',
+              uuid: rpHeaderUuid,
+              version: [1, 0, 0],
+              min_engine_version: [1, 21, 0],
+            },
+            modules: [
+              {
+                type: 'resources',
+                uuid: rpModuleUuid,
+                version: [1, 0, 0],
+              },
+            ],
+          },
+          uuidMap
+        );
+        zip.file(`${rpFolder}/manifest.json`, JSON.stringify(rpManifest, null, 2));
+      }
 
-        /* =========================================================================
-           6. عرض الفقاعات (المستخدم في اليسار / الذكاء الاصطناعي في اليمين) + التعديل
-           ========================================================================= */
-        function appendUserBubble(text, msgIndex) {
-            // في RTL: justify-end يدفع العنصر إلى أقصى اليسار (الشمال)
-            const row = document.createElement('div');
-            row.className = 'flex justify-end w-full group';
-            row.id = `user_msg_row_${msgIndex}`;
+      const pkgId = generateUUID();
+      const filesCount = Object.keys(zip.files).filter((k) => !zip.files[k].dir).length;
 
-            row.innerHTML = `
-                <div class="max-w-[85%] sm:max-w-[75%] flex flex-col items-end gap-1.5">
-                    <div class="flex items-start gap-2">
-                        <!-- زر تعديل الرسالة -->
-                        <button onclick="openInlineMessageEditor(${msgIndex})" title="تعديل الرسالة وإعادة التوليد" class="opacity-70 sm:opacity-0 group-hover:opacity-100 mt-1.5 p-1.5 rounded-lg bg-chat-surface hover:bg-chat-elevated border border-chat-border text-chat-muted hover:text-indigo-300 transition cursor-pointer shrink-0">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                            </svg>
-                        </button>
+      const record = {
+        pkgId,
+        fileName,
+        addonName,
+        modId,
+        description: spec.description || 'حزمة إضافات ماين كرافت بيدروك جاهزة للتثبيت',
+        filesCount,
+        zip,
+        base64Data: null,
+        dataUrl: null,
+        previewIconUrl,
+      };
 
-                        <!-- فقاعة المستخدم بلون مميز وأنيق -->
-                        <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed shadow-lg shadow-indigo-950/30 whitespace-pre-wrap">${escapeHtml(text)}</div>
-                    </div>
-                </div>
-            `;
-            chatContainer.appendChild(row);
-            scrollToBottom();
-        }
-
-        function openInlineMessageEditor(msgIndex) {
-            if (state.isBusy) return;
-            const session = getActiveSession();
-            if (!session || !session.messages[msgIndex]) return;
-
-            const originalText = session.messages[msgIndex].text;
-            const row = document.getElementById(`user_msg_row_${msgIndex}`);
-            if (!row) return;
-
-            row.innerHTML = `
-                <div class="w-full max-w-xl bg-chat-surface border border-indigo-500/60 rounded-2xl p-3.5 shadow-xl">
-                    <div class="text-[11px] font-bold text-indigo-300 mb-2">تعديل الرسالة (سيتم إعادة بناء الرد واللعبة بناءً على تعديلك):</div>
-                    <textarea id="edit_textarea_${msgIndex}" rows="3" class="w-full bg-chat-bg border border-chat-border rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 resize-y leading-relaxed">${escapeHtml(originalText)}</textarea>
-                    <div class="flex items-center justify-end gap-2 mt-2.5">
-                        <button onclick="renderActiveSession()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-chat-muted hover:text-white cursor-pointer">
-                            إلغاء
-                        </button>
-                        <button onclick="submitEditedMessage(${msgIndex})" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer">
-                            حفظ وإعادة التوليد
-                        </button>
-                    </div>
-                </div>
-            `;
-            const ta = document.getElementById(`edit_textarea_${msgIndex}`);
-            if (ta) {
-                ta.focus();
-                ta.setSelectionRange(ta.value.length, ta.value.length);
-            }
-        }
-
-        function submitEditedMessage(msgIndex) {
-            const ta = document.getElementById(`edit_textarea_${msgIndex}`);
-            if (!ta) return;
-            const updatedText = ta.value.trim();
-            if (!updatedText) {
-                showToast('لا يمكن إرسال رسالة فارغة', 'warn');
-                return;
-            }
-            sendMessage(updatedText, false, msgIndex);
-        }
-
-        function appendAssistantBubble({ text, hasGame, gameHtml, gameTitle, cardId }) {
-            // في RTL: justify-start يضع العنصر في أقصى اليمين
-            const wrapper = document.createElement('div');
-            wrapper.className = 'flex flex-col items-start gap-3.5 w-full';
-
-            const textRow = document.createElement('div');
-            textRow.className = 'flex items-start gap-3 w-full max-w-3xl';
-            textRow.innerHTML = `
-                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center shrink-0 mt-0.5 shadow-md">
-                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                </div>
-                <div class="flex-1 bg-chat-surface/85 border border-chat-border/90 rounded-2xl rounded-tr-sm px-4 sm:px-5 py-3.5 text-sm text-chat-text ai-rich-text shadow-sm">${formatStructuredMarkdown(text)}</div>
-            `;
-            wrapper.appendChild(textRow);
-
-            // بطاقة العرض التجريبية المطورة أسفل الرد (في اليمين)
-            if (hasGame && gameHtml && cardId) {
-                const card = document.createElement('div');
-                card.id = cardId;
-                card.className = 'w-full max-w-3xl mr-0 sm:mr-11 bg-chat-surface border border-chat-border rounded-2xl overflow-hidden shadow-2xl transition-all';
-
-                card.innerHTML = `
-                    <!-- شريط علوي مصغر وأنيق لبطاقة اللعبة -->
-                    <div class="px-3.5 py-2.5 bg-chat-elevated border-b border-chat-border flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-xs shadow-emerald-400"></span>
-                            <span class="text-xs font-bold text-white">${escapeHtml(gameTitle)}.html</span>
-                            <span class="text-[10px] text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded-full hidden sm:inline">جاهزة للعب أوفلاين</span>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <!-- زر إصلاح الأخطاء تلقائياً (يظهر عند رصد أي خطأ داخل اللعبة) -->
-                            <button id="fix_btn_${cardId}" onclick="triggerAutoFix('${cardId}')" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/45 text-rose-200 text-[11px] font-bold transition cursor-pointer">
-                                <span>⚠️ إصلاح الأخطاء تلقائياً</span>
-                            </button>
-
-                            <!-- زر تشغيل / إعادة تشغيل -->
-                            <button onclick="reloadCardGame('${cardId}')" class="px-2.5 py-1.5 rounded-lg bg-chat-bg hover:bg-chat-border/70 text-chat-text border border-chat-border text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
-                                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                </svg>
-                                <span>تشغيل / إعادة</span>
-                            </button>
-
-                            <!-- زر ملء الشاشة -->
-                            <button onclick="toggleCardFullscreen('${cardId}')" class="px-2.5 py-1.5 rounded-lg bg-chat-bg hover:bg-chat-border/70 text-chat-text border border-chat-border text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
-                                <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                                </svg>
-                                <span>ملء الشاشة</span>
-                            </button>
-
-                            <!-- زر تحميل اللعبة (HTML) -->
-                            <button onclick="downloadGameHtml('${cardId}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                </svg>
-                                <span>تحميل اللعبة (HTML)</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- شاشة العرض التجريبية الحية بأبعاد متجاوبة للهاتف والكمبيوتر -->
-                    <div class="iframe-wrapper relative w-full h-[390px] sm:h-[470px] bg-[#06080c]">
-                        <iframe id="frame_${cardId}" sandbox="allow-scripts" class="w-full h-full border-0 block"></iframe>
-                    </div>
-                `;
-
-                wrapper.appendChild(card);
-                chatContainer.appendChild(wrapper);
-
-                card.dataset.html = gameHtml;
-                card.dataset.title = gameTitle;
-                const iframe = document.getElementById(`frame_${cardId}`);
-                iframe.srcdoc = gameHtml;
-            } else {
-                chatContainer.appendChild(wrapper);
-            }
-
-            scrollToBottom();
-        }
-
-        /* =========================================================================
-           7. الاتصال بواجهة Gemini API ومعالجة الأخطاء (API & Silent Error Catcher)
-           ========================================================================= */
-        async function fetchGeminiWithResilience(apiKey, model, contents) {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-            const body = {
-                contents,
-                systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-                generationConfig: {
-                    responseMimeType: 'application/json',
-                    responseSchema: RESPONSE_SCHEMA,
-                    temperature: 0.5
-                }
-            };
-            const serializedBody = JSON.stringify(body);
-            // keepalive يدعم الحمولات حتى 64 كيلوبايت لضمان استمرار الطلب في الخلفية بأمان
-            const canUseKeepalive = serializedBody.length < 60000;
-
-            let delay = 1000;
-            for (let attempt = 0; attempt < 3; attempt++) {
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: serializedBody,
-                    keepalive: canUseKeepalive
-                });
-
-                const json = await response.json().catch(() => ({}));
-
-                if (!response.ok) {
-                    const msg = json?.error?.message || `HTTP_${response.status}`;
-                    if ((response.status === 429 || response.status >= 500) && attempt < 2) {
-                        await new Promise(r => setTimeout(r, delay));
-                        delay *= 2;
-                        continue;
-                    }
-                    throw new Error(msg);
-                }
-
-                const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawText) {
-                    throw new Error('EMPTY_RESPONSE');
-                }
-                return JSON.parse(rawText);
-            }
-        }
-
-        function translateApiError(rawMsg) {
-            const lower = (rawMsg || '').toLowerCase();
-            if (lower.includes('api_key_invalid') || lower.includes('api key not valid') || lower.includes('400')) {
-                return 'مفتاح Gemini API غير صالح أو منتهي الصلاحية. يرجى التحقق منه من أيقونة الإعدادات في الأعلى.';
-            }
-            if (lower.includes('429') || lower.includes('quota') || lower.includes('rate')) {
-                return 'تم تجاوز حد الطلبات المؤقت (Rate Limit). انتظر ثوانٍ قليلة ثم أعد المحاولة.';
-            }
-            if (lower.includes('failed to fetch') || lower.includes('network')) {
-                return 'تعذر الاتصال بخوادم الذكاء الاصطناعي. تأكد من اتصال الإنترنت.';
-            }
-            return rawMsg || 'حدث خطأ غير متوقع أثناء المعالجة.';
-        }
-
-        function injectSilentErrorCatcher(rawHtml, cardId) {
-            const catcherScript = `
-<script>
-(function() {
-    function notifyParent(errText, lineNo) {
-        try {
-            window.parent.postMessage({
-                type: 'SILENT_GAME_ERROR',
-                cardId: '${cardId}',
-                message: String(errText || 'Unknown Runtime Error'),
-                line: lineNo || 0
-            }, '*');
-        } catch (e) {}
+      AppState.generatedPackages[pkgId] = record;
+      return record;
     }
-    window.addEventListener('error', function(e) {
-        notifyParent(e.message, e.lineno);
+
+    /**
+     * دالة تحميل/حفظ المود المحدّثة وفق الخطوات المطلوبة:
+     * 1. إظهار شريط تقدم عائم (Progress Toast) في أعلى الشاشة يعرض نسبة ضغط الملف من 0% إلى 100% باستخدام onUpdate في JSZip.
+     * 2. توليد الملف بصيغة base64 عبر zip.generateAsync({ type: 'base64' }, (meta) => { ... }).
+     * 3. إذا كان يعمل داخل Capacitor (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem):
+     *    - طلب صلاحية التخزين عبر requestPermissions().
+     *    - كتابة الملف في مجلد Download على EXTERNAL_STORAGE عبر writeFile({ path: 'Download/' + fileName, data: base64Data, directory: 'EXTERNAL_STORAGE', recursive: true }).
+     *    - إظهار إشعار أخضر: "✅ تم حفظ المود بنجاح في مجلد Download! افتح ZArchiver لتجده."
+     * 4. إذا لم يكن متاحاً (متصفح عادي): التنزيل عبر رابط data:application/octet-stream;base64,...
+     */
+    async function downloadMcaddonForCapacitor(pkgId) {
+      const pkg = AppState.generatedPackages[pkgId];
+      if (!pkg || !pkg.zip) {
+        showToast('الملف غير موجود في الذاكرة الحالية. أعد توليد المود لتنزيله.');
+        return;
+      }
+
+      const fileName = pkg.fileName.endsWith('.mcaddon') ? pkg.fileName : `${pkg.fileName}.mcaddon`;
+
+      // 1 & 2) إظهار شريط التقدم العائم في أعلى الشاشة وتوليد الملف بصيغة base64 عبر JSZip onUpdate
+      showTopProgressToast(`جاري ضغط ${fileName}...`, 0);
+
+      let base64Data = pkg.base64Data;
+      if (!base64Data) {
+        base64Data = await pkg.zip.generateAsync(
+          {
+            type: 'base64',
+            compression: 'DEFLATE',
+            compressionOptions: { level: 6 },
+          },
+          (meta) => {
+            const pct = Math.max(0, Math.min(100, Math.round((meta && meta.percent) || 0)));
+            showTopProgressToast(`جاري ضغط ${fileName}...`, pct);
+          }
+        );
+        pkg.base64Data = base64Data;
+      } else {
+        showTopProgressToast(`جاري ضغط ${fileName}...`, 100);
+      }
+
+      const dataUrl = `data:application/octet-stream;base64,${base64Data}`;
+      pkg.dataUrl = dataUrl;
+
+      // 3) التحقق من بيئة Capacitor Filesystem
+      const filesystemPlugin =
+        typeof window !== 'undefined' &&
+        window.Capacitor &&
+        window.Capacitor.Plugins &&
+        window.Capacitor.Plugins.Filesystem
+          ? window.Capacitor.Plugins.Filesystem
+          : null;
+
+      if (filesystemPlugin) {
+        try {
+          if (typeof filesystemPlugin.requestPermissions === 'function') {
+            await filesystemPlugin.requestPermissions();
+          }
+
+          await filesystemPlugin.writeFile({
+            path: 'Download/' + fileName,
+            data: base64Data,
+            directory: 'EXTERNAL_STORAGE',
+            recursive: true,
+          });
+
+          showSuccessToast('✅ تم حفظ المود بنجاح في مجلد Download! افتح ZArchiver لتجده.');
+          return;
+        } catch (fsErr) {
+          showToast(`تعذر الحفظ المباشر عبر Filesystem (${fsErr?.message || 'خطأ'})، جاري التنزيل عبر المتصفح...`);
+        }
+      }
+
+      // 4) التنزيل عبر رابط data:application/octet-stream;base64,... عند الفتح من المتصفح أو كخطة بديلة
+      try {
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showSuccessToast(`✅ تم تجهيز وتنزيل ${fileName} بنجاح!`);
+      } catch (_dlErr) {
+        showToast('تعذر تنزيل الملف في هذا المتصفح.');
+      }
+    }
+
+    /* =====================================================================
+       5. إعدادات API و Gemini مع إعادة المحاولة التلقائية
+    ====================================================================== */
+    function initAuthAndConfig() {
+      AppState.apiKey = safeStorageGet(STORAGE_KEYS.API_KEY, '') || '';
+      AppState.modelName = safeStorageGet(STORAGE_KEYS.MODEL_NAME, 'gemini-3.5-flash-lite') || 'gemini-3.5-flash-lite';
+
+      const modelLabel = document.getElementById('sidebar-model-label');
+      if (modelLabel) modelLabel.textContent = AppState.modelName;
+
+      if (!AppState.apiKey.trim()) {
+        openSetupModal(false);
+      } else {
+        closeSetupModal();
+      }
+    }
+
+    function openSetupModal(allowClose = true) {
+      const modal = document.getElementById('setup-modal');
+      const closeBtn = document.getElementById('close-setup-btn');
+      const keyInput = document.getElementById('setup-api-key');
+      const modelInput = document.getElementById('setup-model-name');
+
+      if (keyInput) keyInput.value = AppState.apiKey;
+      if (modelInput) modelInput.value = AppState.modelName || 'gemini-3.5-flash-lite';
+
+      if (closeBtn) {
+        if (allowClose && AppState.apiKey.trim()) {
+          closeBtn.classList.remove('hidden');
+        } else {
+          closeBtn.classList.add('hidden');
+        }
+      }
+
+      modal?.classList.remove('hidden');
+      toggleSidebar(false);
+    }
+
+    function closeSetupModal() {
+      if (!AppState.apiKey.trim()) return;
+      document.getElementById('setup-modal')?.classList.add('hidden');
+    }
+
+    function handleSaveSetup(event) {
+      event.preventDefault();
+      const keyInput = document.getElementById('setup-api-key');
+      const modelInput = document.getElementById('setup-model-name');
+      const key = (keyInput?.value || '').trim();
+      const model = (modelInput?.value || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
+
+      if (!key) {
+        showToast('يرجى إدخال مفتاح Gemini API Key صالح.');
+        return;
+      }
+
+      AppState.apiKey = key;
+      AppState.modelName = model;
+      safeStorageSet(STORAGE_KEYS.API_KEY, key);
+      safeStorageSet(STORAGE_KEYS.MODEL_NAME, model);
+
+      const modelLabel = document.getElementById('sidebar-model-label');
+      if (modelLabel) modelLabel.textContent = model;
+
+      document.getElementById('setup-modal')?.classList.add('hidden');
+      showToast('تم حفظ مفتاح API واسم النموذج بنجاح!');
+    }
+
+    /* =====================================================================
+       6. إدارة القائمة الجانبية وحفظ المحادثات (Chat History Sidebar)
+    ====================================================================== */
+    function loadChatsFromStorage() {
+      const saved = safeStorageGetJSON(STORAGE_KEYS.CHATS, []);
+      AppState.chats = Array.isArray(saved) ? saved : [];
+      const savedActiveId = safeStorageGet(STORAGE_KEYS.ACTIVE_CHAT_ID, null);
+
+      if (AppState.chats.length === 0) {
+        createNewChat(false);
+      } else {
+        const found = AppState.chats.some((c) => c.id === savedActiveId);
+        AppState.activeChatId = found ? savedActiveId : AppState.chats[0].id;
+      }
+      renderSidebarHistory();
+      renderActiveChat();
+    }
+
+    function saveChatsToStorage() {
+      const serializable = AppState.chats.map((chat) => ({
+        id: chat.id,
+        title: chat.title,
+        filesCount: chat.filesCount || 0,
+        updatedAt: chat.updatedAt,
+        messages: chat.messages.map((m) => ({
+          id: m.id,
+          role: m.role,
+          text: m.text,
+          thinking: m.thinking || '',
+          attachmentsMeta: m.attachmentsMeta || [],
+          packageMeta: m.packageMeta || null,
+          timestamp: m.timestamp,
+        })),
+      }));
+      safeStorageSetJSON(STORAGE_KEYS.CHATS, serializable);
+      if (AppState.activeChatId) {
+        safeStorageSet(STORAGE_KEYS.ACTIVE_CHAT_ID, AppState.activeChatId);
+      }
+    }
+
+    function getActiveChat() {
+      return AppState.chats.find((c) => c.id === AppState.activeChatId) || null;
+    }
+
+    function createNewChat(shouldRender = true) {
+      const newChat = {
+        id: generateUUID(),
+        title: 'مود ماين كرافت جديد',
+        filesCount: 0,
+        updatedAt: Date.now(),
+        messages: [],
+      };
+      AppState.chats.unshift(newChat);
+      AppState.activeChatId = newChat.id;
+      AppState.editingMessageIndex = null;
+      AppState.pendingAttachments = [];
+      renderAttachmentsBar();
+      saveChatsToStorage();
+
+      if (shouldRender) {
+        renderSidebarHistory();
+        renderActiveChat();
+        toggleSidebar(false);
+      }
+    }
+
+    function switchChat(chatId) {
+      if (AppState.isGenerating) {
+        showToast('انتظر اكتمال توليد المود الحالي أولاً.');
+        return;
+      }
+      AppState.activeChatId = chatId;
+      AppState.editingMessageIndex = null;
+      AppState.pendingAttachments = [];
+      renderAttachmentsBar();
+      saveChatsToStorage();
+      renderSidebarHistory();
+      renderActiveChat();
+      toggleSidebar(false);
+    }
+
+    function deleteChat(event, chatId) {
+      event.stopPropagation();
+      AppState.chats = AppState.chats.filter((c) => c.id !== chatId);
+      if (AppState.chats.length === 0) {
+        createNewChat(true);
+        return;
+      }
+      if (AppState.activeChatId === chatId) {
+        AppState.activeChatId = AppState.chats[0].id;
+      }
+      saveChatsToStorage();
+      renderSidebarHistory();
+      renderActiveChat();
+      showToast('تم حذف المحادثة.');
+    }
+
+    function toggleSidebar(forceState) {
+      const sidebar = document.getElementById('history-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (!sidebar) return;
+
+      const isClosed = sidebar.classList.contains('translate-x-full');
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : isClosed;
+
+      if (shouldOpen) {
+        sidebar.classList.remove('translate-x-full');
+        backdrop?.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('translate-x-full');
+        backdrop?.classList.add('hidden');
+      }
+    }
+
+    function renderSidebarHistory() {
+      const list = document.getElementById('chat-history-list');
+      const countBadge = document.getElementById('chats-count-badge');
+      if (countBadge) countBadge.textContent = String(AppState.chats.length);
+      if (!list) return;
+
+      list.innerHTML = AppState.chats
+        .map((chat) => {
+          const isActive = chat.id === AppState.activeChatId;
+          const filesBadge = chat.filesCount
+            ? `<span class="px-1.5 py-0.5 rounded bg-[#D97757]/15 text-[#D97757] font-mono text-[10px]">${chat.filesCount} ملف</span>`
+            : '';
+          return `
+            <div onclick="switchChat('${chat.id}')"
+                 class="group flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl cursor-pointer transition ${
+                   isActive
+                     ? 'bg-[#262624] text-[#ECECEC] border border-[#3B3B37]'
+                     : 'text-[#B5B4AE] hover:bg-[#1E1E1C] hover:text-[#ECECEC]'
+                 }">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs sm:text-[13px] font-medium truncate">${escapeHtml(chat.title)}</div>
+                <div class="flex items-center gap-2 text-[10px] text-[#84837E] mt-1">
+                  <span>${formatArabicDate(chat.updatedAt)}</span>
+                  ${filesBadge}
+                </div>
+              </div>
+              <button type="button" onclick="deleteChat(event, '${chat.id}')" title="حذف المحادثة"
+                      class="opacity-75 sm:opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-[#343430] text-[#9B9A94] hover:text-[#D97757] transition cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /* =====================================================================
+       7. رفع وفك ضغط الملفات عبر JSZip (Images + .mcaddon / .mcpack / .zip)
+    ====================================================================== */
+    function triggerAttachmentPicker() {
+      const input = document.getElementById('universal-file-input');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    async function handleAttachmentsSelected(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      for (const file of files) {
+        const lower = file.name.toLowerCase();
+
+        if (file.type.startsWith('image/') || /\.(png|jpg|jpeg|webp)$/i.test(lower)) {
+          try {
+            const dataUrl = await readFileAsDataURL(file);
+            const base64Data = dataUrl.split(',')[1] || '';
+            AppState.pendingAttachments.push({
+              id: generateUUID(),
+              kind: 'image',
+              name: file.name,
+              mimeType: file.type || 'image/png',
+              dataUrl,
+              base64Data,
+            });
+          } catch (_err) {
+            showToast(`تعذر قراءة الصورة: ${file.name}`);
+          }
+          continue;
+        }
+
+        if (/\.(mcaddon|mcpack|zip)$/i.test(lower)) {
+          try {
+            showToast(`جاري فك ضغط وتحليل ${file.name}...`);
+            const extracted = await extractAddonArchiveSmart(file);
+            AppState.pendingAttachments.push({
+              id: generateUUID(),
+              kind: 'archive',
+              name: file.name,
+              fileCount: extracted.totalFiles,
+              treeIndex: extracted.treeIndex,
+              codeFiles: extracted.codeFiles,
+              binaryCount: extracted.binaryCount,
+            });
+            showToast(`تم فك ضغط ${file.name} (${extracted.totalFiles} ملف) بنجاح.`);
+          } catch (err) {
+            showToast(`فشل فك ضغط ${file.name}: ${err?.message || 'ملف غير صالح'}`);
+          }
+          continue;
+        }
+
+        showToast(`نوع ملف غير مدعوم: ${file.name}`);
+      }
+
+      renderAttachmentsBar();
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(reader.error || new Error('FileReader error'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function extractAddonArchiveSmart(file) {
+      if (typeof JSZip === 'undefined') {
+        throw new Error('مكتبة JSZip غير متوفرة.');
+      }
+
+      const buffer = await file.arrayBuffer();
+      const rootZip = await JSZip.loadAsync(buffer);
+
+      const treeIndex = [];
+      const codeFiles = [];
+      let binaryCount = 0;
+      let totalCodeChars = 0;
+      const MAX_CODE_CHARS = 45000;
+
+      async function walkZip(zipObj, prefix = '') {
+        const entries = Object.values(zipObj.files);
+        for (const entry of entries) {
+          if (entry.dir) continue;
+          const fullPath = prefix ? `${prefix}/${entry.name}` : entry.name;
+          const lowerPath = fullPath.toLowerCase();
+
+          if (lowerPath.endsWith('.mcpack') || lowerPath.endsWith('.zip')) {
+            try {
+              const nestedBytes = await entry.async('uint8array');
+              const nestedZip = await JSZip.loadAsync(nestedBytes);
+              const subFolder = fullPath.replace(/\.(mcpack|zip)$/i, '');
+              await walkZip(nestedZip, subFolder);
+              continue;
+            } catch (_nestedErr) {
+              // متابعة كملف عادي
+            }
+          }
+
+          treeIndex.push(fullPath);
+
+          const isBinaryOrHeavyAsset =
+            /\.(png|tga|jpg|jpeg|webp|ogg|wav|mp3|fsb|bin|dat)$/i.test(lowerPath) ||
+            lowerPath.endsWith('.geo.json');
+
+          const isTextOrCode =
+            /\.(json|js|ts|mcfunction|lang|txt)$/i.test(lowerPath) && !isBinaryOrHeavyAsset;
+
+          if (isBinaryOrHeavyAsset || !isTextOrCode) {
+            const bytes = await entry.async('uint8array');
+            window.loadedArchiveAssets[fullPath] = bytes;
+            binaryCount++;
+          } else {
+            const content = await entry.async('string');
+            if (totalCodeChars < MAX_CODE_CHARS) {
+              const maxPerFile = 9500;
+              const trimmed =
+                content.length > maxPerFile
+                  ? content.slice(0, maxPerFile) + '\n/* ... تم اختصار بقية الملف للحفاظ على الحصة ... */'
+                  : content;
+              codeFiles.push({ path: fullPath, content: trimmed });
+              totalCodeChars += trimmed.length;
+            }
+          }
+        }
+      }
+
+      await walkZip(rootZip);
+
+      return {
+        totalFiles: treeIndex.length,
+        treeIndex,
+        codeFiles,
+        binaryCount,
+      };
+    }
+
+    function removePendingAttachment(attId) {
+      AppState.pendingAttachments = AppState.pendingAttachments.filter((a) => a.id !== attId);
+      renderAttachmentsBar();
+    }
+
+    function renderAttachmentsBar() {
+      const bar = document.getElementById('attachments-preview-bar');
+      if (!bar) return;
+
+      if (AppState.pendingAttachments.length === 0) {
+        bar.innerHTML = '';
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+
+      bar.innerHTML = AppState.pendingAttachments
+        .map((att) => {
+          if (att.kind === 'image') {
+            return `
+              <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-2xl bg-[#262624] border border-[#3B3B37] text-xs">
+                <img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" class="w-7 h-7 rounded-lg object-cover border border-[#444]" />
+                <span class="max-w-[120px] truncate text-[#ECECEC]">${escapeHtml(att.name)}</span>
+                <button type="button" onclick="removePendingAttachment('${att.id}')" class="text-[#9B9A94] hover:text-[#D97757] px-1 cursor-pointer">✕</button>
+              </div>
+            `;
+          }
+          return `
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#262624] border border-[#D97757]/55 text-xs">
+              <span class="text-[#D97757] font-mono font-bold">ZIP</span>
+              <span class="max-w-[150px] truncate text-[#ECECEC] font-medium">${escapeHtml(att.name)}</span>
+              <span class="text-[10px] text-[#9B9A94]">(${att.fileCount} ملف)</span>
+              <button type="button" onclick="removePendingAttachment('${att.id}')" class="text-[#9B9A94] hover:text-[#D97757] px-1 cursor-pointer">✕</button>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /* =====================================================================
+       8. هندسة أوامر الذكاء الاصطناعي والاتصال بـ Gemini مع إعادة المحاولة التلقائية
+    ====================================================================== */
+    const ARCHITECT_SYSTEM_PROMPT = `أنت كبير مهندسي البرمجيات ومصمم تجارب المستخدمين، وخبير عالمي في تطوير وتعديل إضافات ماين كرافت بيدروك (Minecraft Bedrock Add-ons: Behavior Packs, Resource Packs, @minecraft/server Scripting API, JSON, .geo.json, & 16x16 Pixel Art).
+
+قواعد العمل الصارمة:
+1. اكتب ردك باللغة العربية الواضحة والاحترافية.
+2. ابدأ دائماً بخطة تفكير هندسية مفصلة داخل وسم <thinking>...</thinking> تشرح فيها بنية الإضافة، المعرفات، السكربتات، وتنسيق الأنسجة لتجنب المربعات البنفسجية والسوداء.
+3. بعد وسم التفكير، اكتب شرحاً عربياً موجزاً للمود وكيفية استخدامه داخل اللعبة.
+4. عندما يطلب المستخدم إنشاء مود جديد أو تعديل مود مرفوع، يجب أن تُضمّن في نهاية ردك كتلة JSON صالحة محاطة بوسم:
+<MCADDON_JSON>
+{
+  "addonName": "اسم المود بالانجليزية بدون مسافات",
+  "modId": "custom_mod_id",
+  "description": "وصف عربي موجز للمود",
+  "preserveUploadedAssets": true,
+  "deletedPaths": [],
+  "textures": [
+    {
+      "path": "resource_pack/textures/items/custom_sword.png",
+      "seed": "custom_sword",
+      "palette": ["#1E1B18", "#D97757", "#F4A261", "#FFE8D6"]
+    }
+  ],
+  "files": [
+    {
+      "path": "behavior_pack/scripts/main.js",
+      "content": "import { world } from '@minecraft/server';\nworld.afterEvents.worldLoad.subscribe(() => {});"
+    }
+  ]
+}
+</MCADDON_JSON>`;
+
+    async function callGeminiArchitectAPI(chatMessages, attempt = 0) {
+      const apiKey = AppState.apiKey.trim();
+      const model = AppState.modelName.trim() || 'gemini-3.5-flash-lite';
+
+      if (!apiKey) {
+        throw new Error('مفتاح Gemini API غير مضبوط. يرجى إدخاله من زر الإعدادات.');
+      }
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const messagesSlice = attempt > 0 ? chatMessages.slice(-4) : chatMessages;
+      const maxContextChars = attempt > 0 ? 6000 : 45000;
+
+      const contents = messagesSlice.map((msg) => {
+        const parts = [];
+        let fullText = msg.text || '';
+
+        if (msg.archivePromptContext) {
+          const trimmedArchive =
+            msg.archivePromptContext.length > maxContextChars
+              ? msg.archivePromptContext.slice(0, maxContextChars) + '\n[... تم ضغط السياق تلقائياً لإعادة المحاولة ...]'
+              : msg.archivePromptContext;
+          fullText += `\n\n${trimmedArchive}`;
+        }
+
+        if (fullText.trim()) {
+          parts.push({ text: fullText });
+        }
+
+        if (Array.isArray(msg.imagesForApi) && attempt === 0) {
+          for (const img of msg.imagesForApi) {
+            if (img.base64Data) {
+              parts.push({
+                inlineData: {
+                  mimeType: img.mimeType || 'image/png',
+                  data: img.base64Data,
+                },
+              });
+            }
+          }
+        }
+
+        return {
+          role: msg.role === 'user' ? 'user' : 'model',
+          parts: parts.length > 0 ? parts : [{ text: '...' }],
+        };
+      });
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: ARCHITECT_SYSTEM_PROMPT }],
+            },
+            contents,
+            generationConfig: {
+              temperature: 0.45,
+              maxOutputTokens: 8192,
+            },
+          }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          const errMsg = data?.error?.message || `خطأ من Gemini API (${response.status})`;
+          if (attempt === 0) {
+            return await callGeminiArchitectAPI(chatMessages, 1);
+          }
+          throw new Error(errMsg);
+        }
+
+        const candidate = data?.candidates?.[0];
+        const parts = candidate?.content?.parts || [];
+        const text = parts.map((p) => p.text || '').join('\n').trim();
+
+        if (!text) {
+          if (attempt === 0) {
+            return await callGeminiArchitectAPI(chatMessages, 1);
+          }
+          throw new Error('لم يُرجع النموذج أي محتوى نصي.');
+        }
+
+        return text;
+      } catch (netErr) {
+        if (attempt === 0) {
+          return await callGeminiArchitectAPI(chatMessages, 1);
+        }
+        throw netErr;
+      }
+    }
+
+    function parseArchitectResponse(rawText) {
+      let workingText = rawText;
+      let thinkingText = '';
+      let buildSpec = null;
+
+      const thinkingMatch = workingText.match(/<thinking>([\s\S]*?)<\/thinking>/i);
+      if (thinkingMatch) {
+        thinkingText = thinkingMatch[1].trim();
+        workingText = workingText.replace(thinkingMatch[0], '').trim();
+      }
+
+      const jsonMatch = workingText.match(/<MCADDON_JSON>([\s\S]*?)<\/MCADDON_JSON>/i);
+      if (jsonMatch) {
+        workingText = workingText.replace(jsonMatch[0], '').trim();
+        const cleanedJson = jsonMatch[1]
+          .trim()
+          .replace(/^```json\s*/i, '')
+          .replace(/^```\s*/i, '')
+          .replace(/```$/i, '')
+          .trim();
+
+        try {
+          buildSpec = JSON.parse(cleanedJson);
+        } catch (_err) {
+          const firstBrace = cleanedJson.indexOf('{');
+          const lastBrace = cleanedJson.lastIndexOf('}');
+          if (firstBrace !== -1 && lastBrace > firstBrace) {
+            try {
+              buildSpec = JSON.parse(cleanedJson.slice(firstBrace, lastBrace + 1));
+            } catch (_e2) {
+              buildSpec = null;
+            }
+          }
+        }
+      }
+
+      if (!thinkingText) {
+        thinkingText =
+          '• تحليل متطلبات الإضافة وبنية Behavior Pack و Resource Pack لإصدار Bedrock 1.21+\n' +
+          '• توليد معرفات UUIDs فريدة والتحقق من توافق JSON و @minecraft/server\n' +
+          '• رسم أيقونات البيكسل آرت 16×16 (PNG) وتجميع الحزمة للتصدير المباشر';
+      }
+
+      return {
+        displayText:
+          workingText ||
+          'تم تصميم وبناء حزمة المود بنجاح! اضغط على زر التحميل بالأسفل لحفظه في مجلد Download.',
+        thinking: thinkingText,
+        buildSpec,
+      };
+    }
+
+    /* =====================================================================
+       9. إرسال الرسائل وتعديلها وإعادة البناء (Edit Message & Branching)
+    ====================================================================== */
+    async function handleSendMessage() {
+      if (AppState.isGenerating) return;
+
+      const inputEl = document.getElementById('chat-input');
+      const userText = (inputEl?.value || '').trim();
+      const hasAttachments = AppState.pendingAttachments.length > 0;
+
+      if (!userText && !hasAttachments) return;
+
+      const chat = getActiveChat();
+      if (!chat) return;
+
+      const attachmentsMeta = [];
+      const imagesForApi = [];
+      let archivePromptContext = '';
+
+      for (const att of AppState.pendingAttachments) {
+        if (att.kind === 'image') {
+          attachmentsMeta.push({ kind: 'image', name: att.name, dataUrl: att.dataUrl });
+          imagesForApi.push({ mimeType: att.mimeType, base64Data: att.base64Data });
+        } else if (att.kind === 'archive') {
+          attachmentsMeta.push({ kind: 'archive', name: att.name, fileCount: att.fileCount });
+          const filesDump = att.codeFiles
+            .map((cf) => `--- FILE: ${cf.path} ---\n${cf.content}`)
+            .join('\n\n');
+          archivePromptContext += `[الأرشيف المرفق: ${att.name}]\nفهرس الملفات الكامل:\n${att.treeIndex.join('\n')}\n\nالأكواد والملفات النصية:\n${filesDump}\n`;
+        }
+      }
+
+      const finalUserText =
+        userText ||
+        (hasAttachments
+          ? 'افحص الملفات والمرفقات المرفوعة وأنشئ أو عدّل حزمة .mcaddon متكاملة بناءً عليها.'
+          : '');
+
+      if (chat.messages.length === 0) {
+        chat.title = finalUserText.slice(0, 36) + (finalUserText.length > 36 ? '...' : '');
+      }
+
+      chat.messages.push({
+        id: generateUUID(),
+        role: 'user',
+        text: finalUserText,
+        attachmentsMeta,
+        imagesForApi,
+        archivePromptContext,
+        timestamp: Date.now(),
+      });
+      chat.updatedAt = Date.now();
+
+      if (inputEl) {
+        inputEl.value = '';
+        inputEl.style.height = 'auto';
+      }
+      AppState.pendingAttachments = [];
+      renderAttachmentsBar();
+      saveChatsToStorage();
+      renderSidebarHistory();
+      renderActiveChat();
+
+      await runAssistantGeneration(chat);
+    }
+
+    function startEditUserMessage(msgIndex) {
+      if (AppState.isGenerating) {
+        showToast('انتظر اكتمال توليد الرد الحالي قبل التعديل.');
+        return;
+      }
+      AppState.editingMessageIndex = msgIndex;
+      renderActiveChat();
+      const textarea = document.getElementById(`edit-textarea-${msgIndex}`);
+      if (textarea) {
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+      }
+    }
+
+    function cancelEditUserMessage() {
+      AppState.editingMessageIndex = null;
+      renderActiveChat();
+    }
+
+    async function saveAndBranchUserMessage(msgIndex) {
+      const textarea = document.getElementById(`edit-textarea-${msgIndex}`);
+      const newText = (textarea?.value || '').trim();
+      if (!newText) {
+        showToast('لا يمكن حفظ رسالة فارغة.');
+        return;
+      }
+
+      const chat = getActiveChat();
+      if (!chat || !chat.messages[msgIndex]) return;
+
+      chat.messages[msgIndex].text = newText;
+      chat.messages[msgIndex].timestamp = Date.now();
+      chat.messages = chat.messages.slice(0, msgIndex + 1);
+      chat.updatedAt = Date.now();
+
+      AppState.editingMessageIndex = null;
+      saveChatsToStorage();
+      renderSidebarHistory();
+      renderActiveChat();
+
+      await runAssistantGeneration(chat);
+    }
+
+    async function runAssistantGeneration(chat) {
+      AppState.isGenerating = true;
+      const sendBtn = document.getElementById('send-btn');
+      if (sendBtn) sendBtn.disabled = true;
+
+      renderActiveChat(true);
+
+      try {
+        const rawResponse = await callGeminiArchitectAPI(chat.messages);
+        const parsed = parseArchitectResponse(rawResponse);
+
+        let packageMeta = null;
+        if (parsed.buildSpec) {
+          const pkgRecord = await assembleMcaddonPackage(parsed.buildSpec);
+          chat.filesCount = pkgRecord.filesCount;
+          packageMeta = {
+            pkgId: pkgRecord.pkgId,
+            fileName: pkgRecord.fileName,
+            addonName: pkgRecord.addonName,
+            modId: pkgRecord.modId,
+            description: pkgRecord.description,
+            filesCount: pkgRecord.filesCount,
+            previewIconUrl: pkgRecord.previewIconUrl,
+          };
+        }
+
+        chat.messages.push({
+          id: generateUUID(),
+          role: 'assistant',
+          text: parsed.displayText,
+          thinking: parsed.thinking,
+          packageMeta,
+          timestamp: Date.now(),
+        });
+        chat.updatedAt = Date.now();
+      } catch (err) {
+        chat.messages.push({
+          id: generateUUID(),
+          role: 'assistant',
+          text: `حدث خطأ أثناء الاتصال بنموذج Gemini:\n${err?.message || 'خطأ غير معروف'}`,
+          thinking: '• تعذر إكمال البناء — تحقق من مفتاح API أو اتصال الشبكة.',
+          timestamp: Date.now(),
+        });
+      } finally {
+        AppState.isGenerating = false;
+        if (sendBtn) sendBtn.disabled = false;
+        saveChatsToStorage();
+        renderSidebarHistory();
+        renderActiveChat(false);
+      }
+    }
+
+    /* =====================================================================
+       10. عرض الرسائل والبطاقات التفاعلية في الواجهة
+    ====================================================================== */
+    function formatMessageBodyHtml(text = '') {
+      const escaped = escapeHtml(text);
+      const withCodeBlocks = escaped.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_m, lang, code) => {
+        return `
+          <div class="my-3 rounded-2xl bg-[#141413] border border-[#32322F] overflow-hidden" dir="ltr">
+            <div class="px-3.5 py-1.5 bg-[#1F1F1D] border-b border-[#2D2D2A] flex items-center justify-between text-[11px] font-mono text-[#9B9A94]">
+              <span>${lang || 'code'}</span>
+              <span>Bedrock Add-on</span>
+            </div>
+            <pre class="p-3.5 text-xs font-mono text-[#ECECEC] overflow-x-auto leading-relaxed"><code>${code}</code></pre>
+          </div>
+        `;
+      });
+
+      return withCodeBlocks
+        .replace(/`([^`\n]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-[#141413] text-[#F29C7E] font-mono text-xs">$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-white">$1</strong>')
+        .replace(/\n/g, '<br />');
+    }
+
+    function renderActiveChat(showTyping = false) {
+      const container = document.getElementById('messages-container');
+      const titleEl = document.getElementById('active-chat-title');
+      const chat = getActiveChat();
+      if (!container || !chat) return;
+
+      if (titleEl) {
+        titleEl.textContent = chat.title || 'معماري إضافات ماين كرافت بيدروك';
+      }
+
+      if (chat.messages.length === 0 && !showTyping) {
+        container.innerHTML = `
+          <div class="max-w-2xl mx-auto pt-8 sm:pt-14 text-center space-y-5 msg-enter">
+            <div class="w-14 h-14 mx-auto rounded-3xl bg-[#262624] border border-[#D97757]/45 flex items-center justify-center text-[#D97757] shadow-lg">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
+                <path d="M12 22V12" />
+                <path d="M12 12L3 7" />
+                <path d="M12 12l9-5" />
+              </svg>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-xl sm:text-2xl font-bold text-[#ECECEC]">معماري إضافات ماين كرافت بيدروك</h3>
+              <p class="text-xs sm:text-sm text-[#9B9A94] max-w-lg mx-auto leading-relaxed">
+                ابتكر مودات كاملة بأيقونات بيكسل آرت <span class="font-mono text-[#ECECEC]">16×16</span> وسكربتات <span class="font-mono text-[#D97757]">@minecraft/server</span>، أو ارفع حزمة <span class="font-mono text-[#ECECEC]">.mcaddon</span> من ZArchiver لتعديلها وحفظها في <span class="font-mono text-[#ECECEC]">Download</span> مباشرة.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-right pt-2">
+              <button type="button" onclick="useQuickPrompt('ابتكر مود أسلحة عناصرية (سيف البرق وعصا النار) مع قدرات خاصة عبر @minecraft/server وأيقونات بيكسل آرت 16x16')"
+                      class="p-3.5 rounded-2xl bg-[#262624] hover:bg-[#2F2F2C] border border-[#363632] text-xs text-[#ECECEC] leading-relaxed transition cursor-pointer text-right">
+                <span class="text-[#D97757] font-semibold block mb-1">⚔️ مود أسلحة عناصرية</span>
+                سيف البرق وعصا النار بقدرات برمجية وأيقونات 16×16
+              </button>
+
+              <button type="button" onclick="useQuickPrompt('أنشئ مود بلوكات تقنية متطورة: فرن صهر فائق السرعة ومولد طاقة مع وصفات تصنيع ونسيج بيكسل آرت 16x16')"
+                      class="p-3.5 rounded-2xl bg-[#262624] hover:bg-[#2F2F2C] border border-[#363632] text-xs text-[#ECECEC] leading-relaxed transition cursor-pointer text-right">
+                <span class="text-[#D97757] font-semibold block mb-1">⚙️ بلوكات وآلات تقنية</span>
+                فرن صهر فائق ومولد طاقة مع وصفات Crafting ونسيج مخصص
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const blocks = chat.messages.map((msg, idx) => {
+        if (msg.role === 'user') {
+          const isEditing = AppState.editingMessageIndex === idx;
+          const attachmentsHtml = (msg.attachmentsMeta || [])
+            .map((att) => {
+              if (att.kind === 'image' && att.dataUrl) {
+                return `<img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" class="w-16 h-16 rounded-xl object-cover border border-[#3D3D38]" />`;
+              }
+              return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#191919] border border-[#383834] text-[11px] font-mono text-[#D97757]">📦 ${escapeHtml(att.name)}</span>`;
+            })
+            .join('');
+
+          if (isEditing) {
+            return `
+              <div class="max-w-3xl mx-auto flex justify-start msg-enter">
+                <div class="w-full rounded-3xl bg-[#262624] border border-[#D97757] p-3.5 space-y-2.5">
+                  <div class="text-xs font-semibold text-[#D97757]">تعديل الرسالة وإعادة بناء المود من هذه النقطة:</div>
+                  <textarea id="edit-textarea-${idx}" rows="3"
+                            class="w-full rounded-2xl bg-[#191919] border border-[#383834] p-3 text-sm text-[#ECECEC] focus:outline-none focus:border-[#D97757]">${escapeHtml(msg.text)}</textarea>
+                  <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="cancelEditUserMessage()"
+                            class="px-3.5 py-1.5 rounded-xl bg-[#191919] hover:bg-[#222220] text-xs text-[#9B9A94] border border-[#353531] cursor-pointer">
+                      إلغاء
+                    </button>
+                    <button type="button" onclick="saveAndBranchUserMessage(${idx})"
+                            class="px-4 py-1.5 rounded-xl bg-[#D97757] hover:bg-[#C56444] text-xs font-semibold text-white cursor-pointer">
+                      حفظ وإعادة البناء
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="max-w-3xl mx-auto flex justify-start msg-enter">
+              <div class="group relative max-w-[92%] sm:max-w-[82%] rounded-3xl bg-[#262624] border border-[#353531] px-4 py-3 text-sm text-[#ECECEC] leading-relaxed shadow">
+                ${attachmentsHtml ? `<div class="flex flex-wrap gap-2 mb-2">${attachmentsHtml}</div>` : ''}
+                <div class="whitespace-pre-wrap break-words">${escapeHtml(msg.text)}</div>
+                <div class="mt-2 pt-1.5 border-t border-[#32322E] flex items-center justify-between gap-3 text-[10px] text-[#8E8D87]">
+                  <span>${formatArabicDate(msg.timestamp)}</span>
+                  <button type="button" onclick="startEditUserMessage(${idx})" title="تعديل الرسالة وإعادة التوليد"
+                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#1A1A18] hover:bg-[#33332F] text-[#B5B4AE] hover:text-[#D97757] transition cursor-pointer">
+                    <span>✎</span>
+                    <span>تعديل</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        const thinkingHtml = msg.thinking
+          ? `
+            <details class="mb-3 rounded-2xl bg-[#20201E] border border-[#30302D] overflow-hidden">
+              <summary class="px-3.5 py-2 text-xs font-mono text-[#9B9A94] hover:text-[#ECECEC] cursor-pointer select-none flex items-center justify-between">
+                <span>&lt; Thinking &amp; designing...</span>
+                <span class="text-[10px] text-[#D97757]">تفاصيل الهندسة</span>
+              </summary>
+              <div class="px-3.5 py-2.5 border-t border-[#2C2C29] text-xs text-[#B5B4AE] leading-relaxed whitespace-pre-line">
+                ${escapeHtml(msg.thinking)}
+              </div>
+            </details>
+          `
+          : '';
+
+        const pkgCardHtml = msg.packageMeta
+          ? `
+            <div class="mt-4 rounded-2xl bg-[#262624] border border-[#D97757]/60 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 shadow-lg">
+              <div class="flex items-center gap-3 min-w-0">
+                ${
+                  msg.packageMeta.previewIconUrl
+                    ? `<img src="${msg.packageMeta.previewIconUrl}" alt="Icon" class="w-12 h-12 rounded-xl bg-[#191919] p-1 border border-[#3C3C37] pixelated shrink-0" />`
+                    : `<div class="w-12 h-12 rounded-xl bg-[#D97757]/15 border border-[#D97757]/40 flex items-center justify-center text-[#D97757] font-mono font-bold text-xs shrink-0">MC</div>`
+                }
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md bg-[#D97757]/20 text-[#D97757] font-mono text-[10px] font-bold">MCADDON</span>
+                    <span class="text-[11px] text-[#9B9A94]">${msg.packageMeta.filesCount || 4} ملفات</span>
+                    <span class="text-[10px] font-mono text-[#7D7C77]">${escapeHtml(msg.packageMeta.modId || '')}</span>
+                  </div>
+                  <h4 class="text-sm font-bold text-[#ECECEC] truncate mt-1" dir="ltr">${escapeHtml(msg.packageMeta.fileName)}</h4>
+                  <p class="text-xs text-[#9B9A94] truncate">${escapeHtml(msg.packageMeta.description)}</p>
+                </div>
+              </div>
+
+              <button type="button" onclick="downloadMcaddonForCapacitor('${msg.packageMeta.pkgId}')"
+                      class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#D97757] hover:bg-[#C56444] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer shrink-0 shadow">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>تحميل المود</span>
+              </button>
+            </div>
+          `
+          : '';
+
+        return `
+          <div class="max-w-3xl mx-auto flex items-start gap-3 msg-enter">
+            <div class="w-8 h-8 rounded-xl bg-[#D97757]/15 border border-[#D97757]/40 flex items-center justify-center text-[#D97757] font-bold text-xs shrink-0 mt-1">
+              AI
+            </div>
+            <div class="flex-1 min-w-0 text-sm text-[#ECECEC] leading-relaxed">
+              ${thinkingHtml}
+              <div class="break-words">${formatMessageBodyHtml(msg.text)}</div>
+              ${pkgCardHtml}
+            </div>
+          </div>
+        `;
+      });
+
+      if (showTyping) {
+        blocks.push(`
+          <div class="max-w-3xl mx-auto flex items-start gap-3 msg-enter">
+            <div class="w-8 h-8 rounded-xl bg-[#D97757]/15 border border-[#D97757]/40 flex items-center justify-center text-[#D97757] font-bold text-xs shrink-0">
+              AI
+            </div>
+            <div class="rounded-2xl bg-[#20201E] border border-[#30302D] px-4 py-3 flex items-center gap-2.5 text-xs text-[#9B9A94]">
+              <span class="font-mono text-[#D97757]">&lt; Thinking &amp; designing...</span>
+              <span class="inline-flex gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#D97757] dot-1"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-[#D97757] dot-2"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-[#D97757] dot-3"></span>
+              </span>
+            </div>
+          </div>
+        `);
+      }
+
+      container.innerHTML = blocks.join('');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function useQuickPrompt(promptText) {
+      const input = document.getElementById('chat-input');
+      if (!input) return;
+      input.value = promptText;
+      autoResizeTextarea(input);
+      input.focus();
+    }
+
+    function autoResizeTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+    }
+
+    function handleInputKeydown(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        handleSendMessage();
+      }
+    }
+
+    /* =====================================================================
+       11. بدء تشغيل التطبيق بأمان عند اكتمال تحميل DOM
+    ====================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      initAuthAndConfig();
+      loadChatsFromStorage();
     });
-    window.addEventListener('unhandledrejection', function(e) {
-        const reason = e.reason && e.reason.message ? e.reason.message : e.reason;
-        notifyParent('Promise Rejection: ' + reason, 0);
-    });
-})();
-<\/script>`;
-
-            if (/<head>/i.test(rawHtml)) {
-                return rawHtml.replace(/<head>/i, '<head>\n' + catcherScript);
-            }
-            return catcherScript + '\n' + rawHtml;
-        }
-
-        function setupSilentErrorListener() {
-            window.addEventListener('message', (event) => {
-                const data = event.data;
-                if (!data || data.type !== 'SILENT_GAME_ERROR' || !data.cardId) return;
-
-                if (!state.cardErrors[data.cardId]) {
-                    state.cardErrors[data.cardId] = [];
-                }
-                state.cardErrors[data.cardId].push({
-                    message: data.message,
-                    line: data.line
-                });
-
-                const fixBtn = document.getElementById(`fix_btn_${data.cardId}`);
-                if (fixBtn) {
-                    fixBtn.classList.remove('hidden');
-                    fixBtn.classList.add('inline-flex');
-                }
-            });
-        }
-
-        function triggerAutoFix(cardId) {
-            const errors = state.cardErrors[cardId] || [];
-            const errorSummary = errors.slice(-4).map(e => `- ${e.message} (سطر: ${e.line})`).join('\n');
-            const fixInstruction = `حدث خطأ برمجي أثناء تشغيل اللعبة في المتصفح:\n${errorSummary || '- خطأ تشغيل غير محدد'}\n\nيرجى إصلاح هذا الخطأ فوراً مع الحفاظ على جميع ميزات اللعبة وأزرار اللمس وإعادة توليد الكود الكامل الصحيح.`;
-
-            state.cardErrors[cardId] = [];
-            const fixBtn = document.getElementById(`fix_btn_${cardId}`);
-            if (fixBtn) {
-                fixBtn.classList.add('hidden');
-                fixBtn.classList.remove('inline-flex');
-            }
-
-            sendMessage(fixInstruction, true);
-        }
-
-        /* =========================================================================
-           8. أدوات بطاقة المعاينة (تشغيل، ملء الشاشة، تحميل أوفلاين)
-           ========================================================================= */
-        function reloadCardGame(cardId) {
-            const card = document.getElementById(cardId);
-            const iframe = document.getElementById(`frame_${cardId}`);
-            if (card && iframe) {
-                state.cardErrors[cardId] = [];
-                const fixBtn = document.getElementById(`fix_btn_${cardId}`);
-                if (fixBtn) {
-                    fixBtn.classList.add('hidden');
-                    fixBtn.classList.remove('inline-flex');
-                }
-                iframe.srcdoc = card.dataset.html || '';
-                showToast('تمت إعادة تشغيل اللعبة', 'info');
-            }
-        }
-
-        function toggleCardFullscreen(cardId) {
-            const card = document.getElementById(cardId);
-            if (!card) return;
-            const isFull = card.classList.toggle('preview-card-fullscreen');
-            if (isFull) {
-                showToast('تم تفعيل ملء الشاشة (اضغط الزر مرة أخرى للعودة)', 'info');
-            }
-        }
-
-        function downloadGameHtml(cardId) {
-            const card = document.getElementById(cardId);
-            if (!card || !card.dataset.html) return;
-
-            const cleanHtml = card.dataset.html.replace(/<script>\s*\(function\(\)\s*\{\s*function notifyParent[\s\S]*?<\/script>/i, '').trim();
-            const filename = `${card.dataset.title || 'ai_game'}.html`;
-
-            const blob = new Blob([cleanHtml], { type: 'text/html;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-            showToast(`تم تحميل ${filename} بنجاح (يعمل 100% بدون إنترنت)`, 'success');
-        }
-
-        /* =========================================================================
-           9. تنسيق النصوص الغني وأدوات الواجهة (Rich Formatting & Helpers)
-           ========================================================================= */
-        function formatStructuredMarkdown(raw) {
-            const lines = String(raw || '').split('\n');
-            let html = '';
-            let inList = false;
-
-            const formatInline = (str) => {
-                let s = escapeHtml(str);
-                s = s.replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-bold">$1</strong>');
-                s = s.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-chat-bg border border-chat-border font-mono text-xs text-cyan-300">$1</code>');
-                return s;
-            };
-
-            lines.forEach(line => {
-                const trimmed = line.trim();
-                if (!trimmed) {
-                    if (inList) {
-                        html += '</ul>';
-                        inList = false;
-                    }
-                    return;
-                }
-
-                // عناوين بارزة
-                if (/^#{1,3}\s+/.test(trimmed)) {
-                    if (inList) {
-                        html += '</ul>';
-                        inList = false;
-                    }
-                    const titleText = trimmed.replace(/^#{1,3}\s+/, '');
-                    html += `<h3>${formatInline(titleText)}</h3>`;
-                    return;
-                }
-
-                // قوائم نقطية مرتبة
-                if (/^[-*•]\s+/.test(trimmed)) {
-                    if (!inList) {
-                        html += '<ul>';
-                        inList = true;
-                    }
-                    const itemText = trimmed.replace(/^[-*•]\s+/, '');
-                    html += `<li>${formatInline(itemText)}</li>`;
-                    return;
-                }
-
-                if (inList) {
-                    html += '</ul>';
-                    inList = false;
-                }
-                html += `<p>${formatInline(trimmed)}</p>`;
-            });
-
-            if (inList) html += '</ul>';
-            return html || `<p>${escapeHtml(raw || '')}</p>`;
-        }
-
-        function setBusyState(busy) {
-            state.isBusy = busy;
-            const sendBtn = document.getElementById('sendBtn');
-            sendBtn.disabled = busy;
-            promptInput.disabled = busy;
-        }
-
-        function scrollToBottom() {
-            requestAnimationFrame(() => {
-                chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
-            });
-        }
-
-        function sanitizeFilename(name) {
-            return String(name)
-                .trim()
-                .replace(/[^\w\u0600-\u06FF-]+/g, '_')
-                .replace(/^_+|_+$/g, '') || 'ai_game';
-        }
-
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function showToast(message, type = 'info') {
-            const area = document.getElementById('toastArea');
-            const toast = document.createElement('div');
-            const styles = type === 'success'
-                ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
-                : type === 'error'
-                    ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
-                    : type === 'warn'
-                        ? 'bg-amber-950/95 border-amber-500/40 text-amber-200'
-                        : 'bg-chat-elevated/95 border-chat-border text-white';
-
-            toast.className = `border ${styles} px-4 py-2 rounded-full shadow-xl text-xs font-bold transition-all duration-300 backdrop-blur-md`;
-            toast.textContent = message;
-            area.appendChild(toast);
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(-6px)';
-                setTimeout(() => toast.remove(), 250);
-            }, 2800);
-        }
-    </script>
+  </script>
 </body>
 </html>
