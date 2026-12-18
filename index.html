@@ -1,1213 +1,1626 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>صانع تطبيقات أندرويد - تحويل HTML إلى APK</title>
-    <!-- تحميل Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>نوفا AI | منصة الذكاء الاصطناعي الشاملة</title>
+    
     <!-- خط Cairo العربي العصري -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- مكتبة الأيقونات Lucide -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        deep: '#09090b',
+                        midnight: '#0f172a',
+                        electric: '#3b82f6',
+                        mystic: '#8b5cf6',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- الأيقونات Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Marked.js لتحويل Markdown إلى HTML -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <!-- Highlight.js لتلوين الأكواد البرمجية -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <!-- html2pdf.js لإنشاء ملفات PDF بدعم عربي ممتاز -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <!-- JSZip لإنشاء حزم المودات المضغوطة -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
     <style>
+        /* التصميم الأساسي والخلفيات */
         body {
+            background-color: #09090b;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 50% 50%, rgba(15, 23, 42, 0.6) 0px, transparent 100%);
+            background-attachment: fixed;
+            color: #f8fafc;
             font-family: 'Cairo', sans-serif;
-            min-height: 100vh;
-            background-color: #060918;
-            background-image:
-                radial-gradient(ellipse 80% 50% at 50% 100%, rgba(29, 78, 216, 0.32), transparent 70%),
-                radial-gradient(ellipse 60% 45% at 15% 95%, rgba(109, 40, 217, 0.25), transparent 65%),
-                radial-gradient(ellipse 60% 45% at 85% 95%, rgba(37, 99, 235, 0.28), transparent 65%);
             overflow-x: hidden;
-            position: relative;
         }
-        /* توهج ليلي متموج على الحواف والأسفل شبيه بتأثير Gemini */
-        body::before {
-            content: '';
-            position: fixed;
-            inset: -20%;
-            pointer-events: none;
-            z-index: 0;
-            background:
-                radial-gradient(circle 420px at 20% 85%, rgba(37, 99, 235, 0.38), transparent 68%),
-                radial-gradient(circle 460px at 80% 88%, rgba(79, 70, 229, 0.34), transparent 68%),
-                radial-gradient(circle 380px at 50% 100%, rgba(30, 64, 175, 0.45), transparent 65%);
-            filter: blur(48px);
-            animation: gemini-wave-primary 10s ease-in-out infinite alternate;
+
+        /* تأثير Glassmorphism الزجاجي */
+        .glass {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
         }
-        /* طبقة ثانية للألوان المتموجة المتحركة */
-        body::after {
-            content: '';
-            position: fixed;
-            inset: -15%;
-            pointer-events: none;
-            z-index: 0;
-            background:
-                radial-gradient(circle 340px at 10% 70%, rgba(124, 58, 237, 0.22), transparent 70%),
-                radial-gradient(circle 360px at 90% 65%, rgba(14, 165, 233, 0.20), transparent 70%),
-                radial-gradient(circle 300px at 50% 90%, rgba(56, 189, 248, 0.16), transparent 70%);
-            filter: blur(55px);
-            animation: gemini-wave-secondary 13s ease-in-out infinite alternate;
+
+        .glass-light {
+            background: rgba(30, 41, 59, 0.45);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
-        @keyframes gemini-wave-primary {
-            0% {
-                transform: translate3d(-4%, 2%, 0) scale(1);
-                opacity: 0.85;
-            }
-            50% {
-                transform: translate3d(3%, -3%, 0) scale(1.08);
-                opacity: 1;
-            }
-            100% {
-                transform: translate3d(5%, 1%, 0) scale(1.03);
-                opacity: 0.9;
-            }
+
+        .neon-border {
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.15), inset 0 0 10px rgba(139, 92, 246, 0.1);
         }
-        @keyframes gemini-wave-secondary {
-            0% {
-                transform: translate3d(5%, -2%, 0) scale(1.05);
-                opacity: 0.75;
-            }
-            50% {
-                transform: translate3d(-4%, 3%, 0) scale(0.98);
-                opacity: 0.95;
-            }
-            100% {
-                transform: translate3d(-2%, -4%, 0) scale(1.08);
-                opacity: 0.8;
-            }
+
+        .neon-text {
+            background: linear-gradient(to left, #3b82f6, #8b5cf6, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
-        .glass-card {
-            background: rgba(15, 23, 42, 0.62);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            border: 1px solid rgba(99, 102, 241, 0.22);
-            box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.65), 0 0 40px -15px rgba(37, 99, 235, 0.25);
+
+        .user-bubble {
+            background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+            box-shadow: 0 4px 20px rgba(124, 58, 237, 0.25);
         }
-        .animate-pulse-soft {
-            animation: pulse-soft 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
         }
-        @keyframes pulse-soft {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.04); opacity: 0.92; }
+        ::-webkit-scrollbar-track {
+            background: rgba(9, 9, 11, 0.5);
         }
-        .toast-enter { opacity: 1; transform: translateY(0); }
-        .toast-exit { opacity: 0; transform: translateY(-12px); }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(139, 92, 246, 0.4);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(59, 130, 246, 0.7);
+        }
+
+        /* تنسيق Markdown داخل ردود الذكاء الاصطناعي */
+        .prose-ai h1, .prose-ai h2, .prose-ai h3 {
+            color: #f8fafc;
+            font-weight: 700;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .prose-ai h1 { font-size: 1.4rem; }
+        .prose-ai h2 { font-size: 1.2rem; color: #93c5fd; }
+        .prose-ai h3 { font-size: 1.05rem; color: #c4b5fd; }
+        .prose-ai p { margin-bottom: 0.75rem; line-height: 1.7; }
+        .prose-ai ul { list-style-type: disc; padding-right: 1.5rem; margin-bottom: 0.75rem; }
+        .prose-ai ol { list-style-type: decimal; padding-right: 1.5rem; margin-bottom: 0.75rem; }
+        .prose-ai code:not(pre code) {
+            background: rgba(59, 130, 246, 0.18);
+            color: #93c5fd;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.35rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85em;
+            direction: ltr;
+            display: inline-block;
+        }
+        .prose-ai pre {
+            direction: ltr;
+            text-align: left;
+            background: #0d1117 !important;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 0.75rem;
+            padding: 0;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+        .prose-ai table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+        .prose-ai th, .prose-ai td {
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 0.5rem 0.75rem;
+            text-align: right;
+        }
+        .prose-ai th {
+            background: rgba(59, 130, 246, 0.15);
+        }
+
+        /* حركة النبض لمؤشر التحميل والتسجيل الصوتي */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+            50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        }
+        .recording-active {
+            animation: pulse-glow 1.5s infinite;
+            background-color: #ef4444 !important;
+            color: white !important;
+        }
+
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
     </style>
 </head>
-<body class="text-slate-100 antialiased selection:bg-blue-500/30 selection:text-blue-100">
+<body class="h-screen flex flex-col overflow-hidden select-none sm:select-auto">
 
-    <!-- حاوية الإشعارات العائمة -->
-    <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none w-full max-w-md px-4"></div>
+    <!-- حاوية الإشعارات (Toast Notifications) -->
+    <div id="toast-container" class="fixed top-5 left-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- المحتوى الرئيسي -->
-    <main class="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <!-- الهيكل الرئيسي -->
+    <div class="flex flex-1 h-full overflow-hidden relative">
 
-        <!-- الترويسة -->
-        <header class="text-center mb-8 sm:mb-10">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-blue-400/25 text-blue-200 text-xs font-bold shadow-sm mb-4 backdrop-blur-md">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue-300"></i>
-                <span>تحويل سحابي فوري وسهل بدون برمجة</span>
-            </div>
-            <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight mb-3">
-                حوّل ملف <span class="text-transparent bg-clip-text bg-gradient-to-l from-sky-400 via-blue-400 to-violet-400">HTML</span> إلى تطبيق أندرويد
-            </h1>
-            <p class="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
-                ارفع ملف الويب الخاص بك أو الصق الكود مباشرة، وسيتم توليد الأيقونة الذكية وبناء ملف <span class="font-bold text-white">APK</span> جاهز للتثبيت على هاتفك بضغطة زر.
-            </p>
-        </header>
+        <!-- غطاء خلفية الشريط الجانبي للهواتف -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden backdrop-blur-sm" onclick="toggleSidebar()"></div>
 
-        <!-- البطاقة الرئيسية للنموذج -->
-        <section class="glass-card rounded-3xl p-5 sm:p-8 space-y-6">
-
-            <!-- اسم التطبيق ومعرف الحزمة -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="app-name" class="block text-sm font-bold text-slate-200 mb-2">
-                        اسم التطبيق
-                    </label>
-                    <input
-                        id="app-name"
-                        type="text"
-                        placeholder="مثال: متجر النجوم"
-                        class="w-full px-4 py-3 rounded-2xl bg-slate-900/70 border border-slate-700/80 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/20 outline-none text-sm font-semibold text-white placeholder-slate-500 transition-all"
-                    >
-                </div>
-
-                <div>
-                    <label for="package-id" class="block text-sm font-bold text-slate-200 mb-2">
-                        معرّف الحزمة (Package ID)
-                    </label>
-                    <div class="flex items-center gap-2">
-                        <input
-                            id="package-id"
-                            type="text"
-                            dir="ltr"
-                            placeholder="com.app.v84920"
-                            class="w-full px-4 py-3 rounded-2xl bg-slate-900/70 border border-slate-700/80 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/20 outline-none text-sm font-mono font-semibold text-blue-200 placeholder-slate-500 text-left transition-all"
-                        >
-                        <button
-                            type="button"
-                            onclick="generateRandomPackageId()"
-                            title="توليد معرّف جديد"
-                            class="p-3 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-blue-300 border border-slate-700 transition-all shrink-0"
-                        >
-                            <i data-lucide="shuffle" class="w-4 h-4"></i>
-                        </button>
+        <!-- الشريط الجانبي (Sidebar) -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 right-0 z-40 w-72 sm:w-80 glass border-l border-white/10 flex flex-col transition-transform duration-300 ease-in-out transform translate-x-full lg:translate-x-0">
+            <!-- رأس الشريط الجانبي -->
+            <div class="p-4 border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+                        <svg class="w-6 h-6" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="شعار نوفا">
+                            <path d="M32 6L38.8 25.2L58 32L38.8 38.8L32 58L25.2 38.8L6 32L25.2 25.2L32 6Z" fill="#ffffff" fill-opacity="0.92"/>
+                            <circle cx="32" cy="32" r="5" fill="#3b82f6"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-lg leading-tight neon-text">نوفا AI</h1>
+                        <span class="text-[11px] text-slate-400">المنصة الذكية الشاملة</span>
                     </div>
                 </div>
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg hover:bg-white/10 text-slate-300">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
             </div>
 
-            <!-- قسم معاينة الأيقونة الذكية -->
-            <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/55 border border-indigo-400/20 flex flex-col sm:flex-row items-center gap-5">
-                <div class="relative shrink-0">
-                    <canvas
-                        id="icon-canvas"
-                        width="512"
-                        height="512"
-                        class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl shadow-lg shadow-blue-900/50 bg-slate-800"
-                    ></canvas>
-                </div>
-                <div class="flex-1 text-center sm:text-right">
-                    <h3 class="text-sm font-extrabold text-white mb-1 flex items-center justify-center sm:justify-start gap-1.5">
-                        <i data-lucide="wand-2" class="w-4 h-4 text-sky-400"></i>
-                        أيقونة التطبيق الذكية (512×512)
-                    </h3>
-                    <p id="icon-status-text" class="text-xs text-slate-300 leading-relaxed mb-3">
-                        اكتب اسم التطبيق أو الصق/ارفع كود HTML لتوليد أيقونة ذكية تناسب محتوى تطبيقك تلقائياً.
-                    </p>
-                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                        <button
-                            type="button"
-                            onclick="cycleIconTheme()"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-200 text-xs font-bold transition-all shadow-sm"
-                        >
-                            <i data-lucide="palette" class="w-3.5 h-3.5 text-indigo-400"></i>
-                            تغيير اللون / النمط
-                        </button>
-                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-200 text-xs font-bold transition-all shadow-sm cursor-pointer">
-                            <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-400"></i>
-                            <span>رفع صورة مخصصة</span>
-                            <input id="custom-icon-input" type="file" accept="image/*" class="hidden" onchange="handleCustomIconUpload(event)">
-                        </label>
-                        <button
-                            id="reset-auto-icon-btn"
-                            type="button"
-                            onclick="resetToAutoIcon()"
-                            class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-400/30 text-red-200 text-xs font-bold transition-all"
-                        >
-                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                            رجوع للتلقائي
-                        </button>
-                    </div>
+            <!-- زر محادثة جديدة -->
+            <div class="p-3">
+                <button onclick="createNewChat()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-l from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-purple-500/20 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>محادثة جديدة</span>
+                </button>
+            </div>
+
+            <!-- قائمة اختيار الوضع الذكي -->
+            <div class="px-3 pb-3 border-b border-white/10">
+                <label class="text-xs font-semibold text-slate-400 mb-2 block px-1">
+                    <i class="fa-solid fa-wand-magic-sparkles ml-1 text-blue-400"></i> الوضع الذكي (AI Mode)
+                </label>
+                <div id="modes-list" class="grid grid-cols-1 gap-1.5">
+                    <!-- يتم تعبئتها بواسطة JS -->
                 </div>
             </div>
 
-            <!-- تبويبات اختيار المصدر -->
-            <div>
-                <div class="p-1.5 bg-slate-900/75 rounded-2xl flex items-center gap-1.5 mb-4 border border-slate-700/70">
-                    <button
-                        id="tab-upload"
-                        type="button"
-                        onclick="switchTab('upload')"
-                        class="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-200 bg-blue-600 text-white shadow-sm"
-                    >
-                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-                        <span>رفع ملف HTML</span>
-                    </button>
-                    <button
-                        id="tab-paste"
-                        type="button"
-                        onclick="switchTab('paste')"
-                        class="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-200 text-slate-300 hover:text-white"
-                    >
-                        <i data-lucide="code-2" class="w-4 h-4"></i>
-                        <span>لصق كود HTML</span>
+            <!-- سجل المحادثات -->
+            <div class="flex-1 overflow-y-auto p-3 space-y-1.5">
+                <div class="flex items-center justify-between px-1 mb-2">
+                    <span class="text-xs font-semibold text-slate-400">سجل المحادثات</span>
+                    <button onclick="clearAllChats()" class="text-[11px] text-red-400 hover:text-red-300 transition" title="مسح الكل">
+                        <i class="fa-solid fa-trash-can"></i> مسح
                     </button>
                 </div>
+                <div id="chat-history-list" class="space-y-1.5">
+                    <!-- يتم تعبئتها بواسطة JS -->
+                </div>
+            </div>
 
-                <!-- تبويب الرفع -->
-                <div id="content-upload">
-                    <label
-                        id="drop-zone"
-                        for="html-file-input"
-                        class="flex flex-col items-center justify-center w-full py-10 px-4 border-2 border-dashed border-slate-600/80 hover:border-blue-400 rounded-2xl bg-slate-900/45 hover:bg-blue-950/35 cursor-pointer transition-all text-center"
-                    >
-                        <div class="w-12 h-12 rounded-2xl bg-blue-500/20 text-sky-300 flex items-center justify-center mb-3">
-                            <i data-lucide="file-code-2" class="w-6 h-6"></i>
+            <!-- تذييل الشريط الجانبي -->
+            <div class="p-3 border-t border-white/10">
+                <div class="px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400">محرك نوفا</span>
+                    <span id="sidebar-model-badge" class="font-mono text-emerald-300 font-semibold">غير متصل</span>
+                </div>
+                <div class="mt-2 flex gap-2">
+                    <input id="api-key-input" type="password" dir="ltr" placeholder="مفتاح Gemini API" class="flex-1 min-w-0 bg-slate-950/80 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                    <button onclick="saveApiKey()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">حفظ</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- منطقة المحادثة الرئيسية -->
+        <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+            
+            <!-- الشريط العلوي (Topbar) -->
+            <header class="h-16 glass border-b border-white/10 px-4 flex items-center justify-between shrink-0 z-20">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="p-2 rounded-xl hover:bg-white/10 text-slate-200 transition">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                    <div>
+                        <h2 id="current-chat-title" class="font-bold text-sm sm:text-base text-slate-100 truncate max-w-[180px] sm:max-w-md">محادثة جديدة</h2>
+                        <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                            <span id="current-mode-badge" class="text-blue-400 font-medium">الوضع الشامل</span>
                         </div>
-                        <p id="file-label" class="text-sm font-bold text-slate-100 mb-1">
-                            اضغط لاختيار ملف HTML من جهازك أو اسحبه هنا
-                        </p>
-                        <p id="file-sublabel" class="text-xs text-slate-400">
-                            يدعم الملفات الكبيرة والأحرف العربية بالكامل (.html, .htm)
-                        </p>
-                        <input id="html-file-input" type="file" accept=".html,.htm,text/html" class="hidden" onchange="handleFileSelect(event)">
-                    </label>
+                    </div>
                 </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openCanvasPanel()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/30 text-xs font-bold text-purple-200 transition" title="فتح مساحة Canvas">
+                        <i class="fa-solid fa-layer-group text-purple-400"></i>
+                        <span class="hidden sm:inline">Canvas</span>
+                    </button>
+                    <button onclick="createNewChat()" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass-light hover:bg-white/10 text-xs font-semibold text-slate-200 transition">
+                        <i class="fa-solid fa-plus text-blue-400"></i> جديدة
+                    </button>
+                </div>
+            </header>
 
-                <!-- تبويب لصق الكود -->
-                <div id="content-paste" class="hidden">
-                    <textarea
-                        id="html-code-editor"
-                        dir="ltr"
-                        rows="8"
-                        placeholder="<!DOCTYPE html>&#10;<html>&#10;  <head><title>تطبيقي</title></head>&#10;  <body><h1>مرحباً بك!</h1></body>&#10;</html>"
-                        class="w-full p-4 rounded-2xl bg-slate-900 text-emerald-300 font-mono text-xs sm:text-sm leading-relaxed border border-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 outline-none resize-y text-left"
-                    ></textarea>
+            <!-- حاوية الرسائل -->
+            <div id="messages-container" class="flex-1 overflow-y-auto p-3 sm:p-6 space-y-6 scroll-smooth">
+                <!-- شاشة الترحيب (تظهر عند عدم وجود رسائل) -->
+                <div id="welcome-screen" class="max-w-2xl mx-auto py-16 sm:py-24 px-4 text-center">
+                    <div class="w-20 h-20 mx-auto mb-5 rounded-3xl bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 p-[2px] shadow-2xl shadow-purple-500/30">
+                        <div class="w-full h-full bg-[#09090b] rounded-3xl flex items-center justify-center">
+                            <svg class="w-11 h-11" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="أيقونة نوفا AI">
+                                <defs>
+                                    <linearGradient id="novaGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#3b82f6"/>
+                                        <stop offset="55%" stop-color="#8b5cf6"/>
+                                        <stop offset="100%" stop-color="#ec4899"/>
+                                    </linearGradient>
+                                </defs>
+                                <path d="M32 6L38.8 25.2L58 32L38.8 38.8L32 58L25.2 38.8L6 32L25.2 25.2L32 6Z" stroke="url(#novaGrad)" stroke-width="3.2" stroke-linejoin="round" fill="url(#novaGrad)" fill-opacity="0.16"/>
+                                <circle cx="32" cy="32" r="6" fill="url(#novaGrad)"/>
+                                <circle cx="50" cy="14" r="2.8" fill="#60a5fa"/>
+                                <circle cx="15" cy="50" r="2.2" fill="#c084fc"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">مرحباً بك في <span class="neon-text">نوفا AI</span></h2>
+                    <p class="text-slate-400 text-sm sm:text-base max-w-md mx-auto leading-relaxed">
+                        اكتب رسالتك بالأسفل للبدء في المحادثة وفتح الملفات مباشرة في Canvas.
+                    </p>
                 </div>
             </div>
 
-            <!-- زر التحويل الرئيسي -->
-            <button
-                id="build-btn"
-                type="button"
-                onclick="startBuildProcess()"
-                class="w-full flex items-center justify-center gap-2.5 py-4 px-6 rounded-2xl bg-gradient-to-l from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-700 hover:via-indigo-700 hover:to-violet-700 text-white font-extrabold text-base shadow-xl shadow-indigo-600/25 transition-all active:scale-[0.99]"
-            >
-                <i data-lucide="smartphone" class="w-5 h-5"></i>
-                <span id="build-btn-text">تحويل إلى تطبيق APK الآن</span>
-            </button>
+            <!-- شريط الإدخال السفلي المتطور -->
+            <div class="p-3 sm:p-4 shrink-0 z-20">
+                <div class="max-w-4xl mx-auto">
+                    <!-- معاينة المرفقات قبل الإرسال -->
+                    <div id="attachments-preview" class="hidden flex-wrap gap-2 mb-2 p-2 glass rounded-xl border border-white/10"></div>
+                    
+                    <div class="glass neon-border rounded-2xl p-2 flex flex-col gap-2">
+                        <textarea 
+                            id="user-input" 
+                            rows="1" 
+                            placeholder="اكتب طلبك هنا... أو اضغط على الميكروفون للتحدث" 
+                            class="w-full bg-transparent text-slate-100 placeholder-slate-400 px-3 py-2 text-sm sm:text-base resize-none focus:outline-none max-h-40 overflow-y-auto"
+                            onkeydown="handleInputKeydown(event)"
+                            oninput="autoResizeTextarea(this)"
+                        ></textarea>
+                        
+                        <div class="flex items-center justify-between px-1">
+                            <div class="flex items-center gap-1.5">
+                                <!-- زر رفع الملفات والصور -->
+                                <input type="file" id="file-upload" class="hidden" accept="image/*,.txt,.js,.json,.html,.css,.py,.md" multiple onchange="handleFileSelect(event)">
+                                <button onclick="document.getElementById('file-upload').click()" class="p-2.5 rounded-xl hover:bg-white/10 text-slate-300 hover:text-blue-400 transition" title="إرفاق صورة أو ملف">
+                                    <i class="fa-solid fa-paperclip text-base"></i>
+                                </button>
+                                
+                                <!-- زر التسجيل الصوتي (Speech-to-Text) -->
+                                <button id="voice-btn" onclick="toggleVoiceRecording()" class="p-2.5 rounded-xl hover:bg-white/10 text-slate-300 hover:text-purple-400 transition" title="التحدث بالصوت">
+                                    <i class="fa-solid fa-microphone text-base"></i>
+                                </button>
 
+                                <!-- زر أداة توليد الصور السريعة -->
+                                <button onclick="usePrompt('ارسم لي صورة فنية لـ ')" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-xs text-slate-300 hover:text-pink-400 transition" title="توليد صورة">
+                                    <i class="fa-solid fa-palette"></i>
+                                    <span>صورة</span>
+                                </button>
+                            </div>
+
+                            <!-- زر الإرسال -->
+                            <button id="send-btn" onclick="sendMessage()" class="px-5 py-2 rounded-xl bg-gradient-to-l from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-semibold text-sm flex items-center gap-2 shadow-lg shadow-blue-500/25 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                                <span>إرسال</span>
+                                <i class="fa-solid fa-paper-plane-top rotate-180 text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="text-center mt-1.5 text-[10px] text-slate-500">
+                        نوفا AI قد يرتكب أخطاء أحياناً • يتم حفظ المحادثات محلياً في متصفحك بأمان.
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- لوحة Canvas التفاعلية لفتح الملفات والأكواد مباشرة -->
+        <section id="canvas-panel" class="hidden fixed lg:static inset-0 lg:inset-auto z-40 w-full lg:w-[46%] xl:w-[50%] h-full glass border-r border-white/10 flex flex-col overflow-hidden">
+            <div class="h-14 px-4 border-b border-white/10 flex items-center justify-between shrink-0 bg-slate-950/60">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 shrink-0">
+                        <i class="fa-solid fa-layer-group text-sm"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="canvas-title" class="font-bold text-sm text-white truncate">مساحة Canvas</h3>
+                        <span id="canvas-meta" class="text-[10px] text-slate-400 font-mono">جاهز لفتح أي ملف</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="canvas-tab-preview" onclick="switchCanvasTab('preview')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold transition">
+                        معاينة
+                    </button>
+                    <button id="canvas-tab-code" onclick="switchCanvasTab('code')" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold transition">
+                        تحرير
+                    </button>
+                    <button onclick="downloadCanvasFile()" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-300 text-xs transition" title="تحميل الملف">
+                        <i class="fa-solid fa-download"></i>
+                    </button>
+                    <button onclick="closeCanvasPanel()" class="p-2 rounded-lg hover:bg-white/10 text-slate-300 transition" title="إغلاق Canvas">
+                        <i class="fa-solid fa-xmark text-base"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-hidden relative bg-slate-950/70">
+                <!-- تبويب المعاينة المباشرة للملف -->
+                <div id="canvas-preview-view" class="w-full h-full overflow-auto">
+                    <iframe id="canvas-iframe" class="w-full h-full border-0 bg-white hidden" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
+                    <div id="canvas-doc-view" class="hidden p-6 sm:p-8 text-slate-100 prose-ai max-w-none"></div>
+                    <div id="canvas-empty-view" class="h-full flex flex-col items-center justify-center p-6 text-center text-slate-400">
+                        <i class="fa-solid fa-file-code text-4xl text-purple-400/60 mb-3"></i>
+                        <p class="text-sm font-semibold text-slate-200 mb-1">لا يوجد ملف مفتوح في Canvas</p>
+                        <p class="text-xs max-w-xs">اضغط على زر "فتح في Canvas" لأي كود، ملف، مود، أو عرض تقديمي داخل المحادثة، أو ارفع ملفاً من جهازك.</p>
+                    </div>
+                </div>
+
+                <!-- تبويب التحرير المباشر -->
+                <div id="canvas-code-view" class="hidden w-full h-full flex flex-col">
+                    <textarea id="canvas-editor" oninput="handleCanvasEditorInput()" class="flex-1 w-full bg-[#0d1117] text-slate-100 font-mono text-xs sm:text-sm p-4 resize-none focus:outline-none leading-relaxed" dir="ltr" spellcheck="false"></textarea>
+                </div>
+            </div>
         </section>
+    </div>
 
-        <!-- قسم حالة البناء -->
-        <div id="build-status-section" class="hidden mt-8">
-
-            <!-- Building Progress Card -->
-            <div id="building-card" class="glass-card rounded-3xl p-6 sm:p-8 border-blue-200/80">
-                <div class="flex flex-col sm:flex-row items-center gap-4 mb-6">
-                    <div class="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                        <i data-lucide="loader-2" class="w-7 h-7 animate-spin"></i>
-                    </div>
-                    <div class="text-center sm:text-right flex-1">
-                        <h3 id="status-title" class="text-lg font-extrabold text-slate-900 mb-1">جاري تجهيز ملفات التطبيق...</h3>
-                        <p id="status-subtitle" class="text-sm text-slate-600">يرجى إبقاء هذه الصفحة مفتوحة، تستغرق العملية عادة من دقيقة إلى دقيقتين.</p>
-                    </div>
-                    <div id="progress-percent" class="text-2xl font-extrabold text-blue-600 font-mono">10%</div>
-                </div>
-
-                <!-- Progress Bar -->
-                <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60 mb-6">
-                    <div id="progress-bar" class="h-full bg-gradient-to-l from-blue-600 to-indigo-500 rounded-full transition-all duration-700 ease-out" style="width: 10%;"></div>
-                </div>
-
-                <!-- Step Indicators -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-bold">
-                    <div id="step-1" class="flex items-center gap-2 p-2.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200/60">
-                        <span class="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]">1</span>
-                        <span>رفع الأيقونة</span>
-                    </div>
-                    <div id="step-2" class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 text-slate-400 border border-slate-200/60">
-                        <span class="w-5 h-5 rounded-full bg-slate-300 text-white flex items-center justify-center text-[10px]">2</span>
-                        <span>رفع HTML</span>
-                    </div>
-                    <div id="step-3" class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 text-slate-400 border border-slate-200/60">
-                        <span class="w-5 h-5 rounded-full bg-slate-300 text-white flex items-center justify-center text-[10px]">3</span>
-                        <span>بناء APK</span>
-                    </div>
-                    <div id="step-4" class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 text-slate-400 border border-slate-200/60">
-                        <span class="w-5 h-5 rounded-full bg-slate-300 text-white flex items-center justify-center text-[10px]">4</span>
-                        <span>تجهيز الرابط</span>
-                    </div>
-                </div>
+    <!-- نافذة المعاينة الحية للمواقع والتطبيقات (Live Preview Modal) -->
+    <div id="preview-modal" class="fixed inset-0 z-50 hidden flex flex-col bg-[#09090b]/95 backdrop-blur-md">
+        <div class="h-14 glass border-b border-white/10 px-4 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-globe text-blue-400"></i>
+                <h3 id="preview-title" class="font-bold text-sm sm:text-base">معاينة حية للتطبيق</h3>
             </div>
-
-            <!-- Success Card -->
-            <div id="success-card" class="hidden glass-card rounded-3xl p-6 sm:p-10 text-center border-emerald-200 bg-gradient-to-b from-white to-emerald-50/50">
-                <div class="w-20 h-20 mx-auto mb-5 rounded-full bg-emerald-100 border-4 border-emerald-50 flex items-center justify-center text-emerald-600 animate-pulse-soft shadow-lg shadow-emerald-500/20">
-                    <i data-lucide="check-circle-2" class="w-10 h-10"></i>
-                </div>
-                <h3 class="text-2xl font-extrabold text-slate-900 mb-2">
-                    تم بناء تطبيقك بنجاح! 🎉
-                </h3>
-                <p class="text-sm sm:text-base text-slate-600 mb-6">
-                    تطبيق <span id="final-app-name" class="font-bold text-slate-900"></span> جاهز الآن للتحميل والتثبيت مباشرة على هاتفك الأندرويد.
-                </p>
-
-                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <a
-                        id="download-apk-btn"
-                        href="#"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-gradient-to-l from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-extrabold text-base shadow-xl shadow-emerald-600/25 transition-all"
-                    >
-                        <i data-lucide="download" class="w-5 h-5"></i>
-                        <span>تحميل ملف APK الجاهز</span>
-                    </a>
-                    <button
-                        type="button"
-                        onclick="resetBuilder()"
-                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-all"
-                    >
-                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                        بناء تطبيق جديد
-                    </button>
-                </div>
+            <div class="flex items-center gap-2">
+                <button id="preview-download-btn" class="px-3 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/40 border border-blue-500/30 text-blue-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-download"></i> تحميل HTML
+                </button>
+                <button onclick="closePreviewModal()" class="p-2 rounded-lg hover:bg-white/10 text-slate-300">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
             </div>
-
-            <!-- Error Card -->
-            <div id="error-card" class="hidden glass-card rounded-3xl p-6 sm:p-8 text-center border-red-200 bg-gradient-to-b from-white to-red-50/40">
-                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 flex items-center justify-center text-red-600">
-                    <i data-lucide="alert-triangle" class="w-8 h-8"></i>
-                </div>
-                <h3 class="text-xl font-extrabold text-slate-900 mb-2">حدث خطأ أثناء العملية</h3>
-                <p id="error-message" class="text-sm text-red-700 bg-red-50 border border-red-100 rounded-xl p-3 mb-6 inline-block max-w-xl"></p>
-                <div>
-                    <button
-                        type="button"
-                        onclick="resetBuilder()"
-                        class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-all"
-                    >
-                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                        المحاولة مرة أخرى
-                    </button>
-                </div>
-            </div>
-
         </div>
+        <div class="flex-1 bg-white w-full h-full relative">
+            <iframe id="preview-iframe" class="w-full h-full border-0" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
+        </div>
+    </div>
 
-    </main>
+    <!-- نافذة قراءة المستندات وتصدير PDF (Document Reader Modal) -->
+    <div id="doc-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-2 sm:p-6 bg-black/80 backdrop-blur-sm">
+        <div class="glass neon-border w-full max-w-4xl h-[90vh] rounded-2xl flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-white/10 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-file-lines text-rose-400 text-lg"></i>
+                    <h3 id="doc-modal-title" class="font-bold text-base sm:text-lg truncate">مستند</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="doc-pdf-btn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-file-pdf"></i> تنزيل PDF
+                    </button>
+                    <button onclick="closeDocModal()" class="p-2 rounded-lg hover:bg-white/10 text-slate-300">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6 sm:p-10 bg-white text-slate-900" dir="rtl">
+                <div id="doc-printable-area" class="max-w-3xl mx-auto font-sans leading-relaxed">
+                    <!-- محتوى المستند هنا -->
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <footer class="py-8 text-center text-xs text-slate-400 font-medium">
-        جميع الحقوق محفوظة &copy; 2026 منصة تحويل HTML إلى تطبيق أندرويد APK
-    </footer>
+    <!-- نافذة العرض التقديمي بملء الشاشة (Fullscreen Presentation) -->
+    <div id="presentation-modal" class="fixed inset-0 z-50 hidden flex flex-col bg-[#09090b] text-white">
+        <div class="h-14 glass border-b border-white/10 px-4 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-person-chalkboard text-amber-400"></i>
+                <h3 id="pres-title" class="font-bold text-sm sm:text-base">عرض تقديمي</h3>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="pres-counter" class="text-xs font-mono text-slate-400">1 / 5</span>
+                <button onclick="closePresentationModal()" class="p-2 rounded-lg hover:bg-white/10 text-slate-300">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+        </div>
+        <div class="flex-1 flex items-center justify-center p-4 sm:p-12 relative overflow-hidden">
+            <div id="pres-slide-content" class="w-full max-w-4xl min-h-[380px] sm:min-h-[450px] glass neon-border rounded-3xl p-8 sm:p-14 flex flex-col justify-center shadow-2xl transition-all duration-300">
+                <!-- الشريحة الحالية -->
+            </div>
+            
+            <!-- أزرار التنقل -->
+            <button onclick="prevSlide()" class="absolute right-4 sm:right-8 p-3 sm:p-4 rounded-full glass hover:bg-white/20 text-white transition active:scale-90">
+                <i class="fa-solid fa-chevron-right text-lg"></i>
+            </button>
+            <button onclick="nextSlide()" class="absolute left-4 sm:left-8 p-3 sm:p-4 rounded-full glass hover:bg-white/20 text-white transition active:scale-90">
+                <i class="fa-solid fa-chevron-left text-lg"></i>
+            </button>
+        </div>
+    </div>
 
+    <!-- JavaScript الرئيسي للمنصة -->
     <script>
-        // ==========================================
-        // بيانات الربط السحابية (مقسمة لحمايتها)
-        // ==========================================
-        const TOKEN_PART_1 = "ghp_ZvHgyusYyaneuW3";
-        const TOKEN_PART_2 = "GNPFmbFRwAbSIfv2h83AM";
-        const GITHUB_TOKEN = TOKEN_PART_1 + TOKEN_PART_2;
-        const GITHUB_OWNER = "faruokl172-bit";
-        const GITHUB_REPO = "Myapp";
-        const WORKFLOW_FILE = "build.yml";
+        // ======================== 1. الإعدادات والحالة العامة ========================
+        const AI_MODES = [
+            { id: 'general', name: 'الوضع الشامل', icon: 'fa-sparkles', color: 'text-blue-400', desc: 'مساعد ذكي متكامل لكل المهام' },
+            { id: 'coder', name: 'مبرمج تطبيقات ومواقع', icon: 'fa-code', color: 'text-emerald-400', desc: 'بناء HTML/JS مع معاينة حية' },
+            { id: 'docs', name: 'صانع ملفات وعروض', icon: 'fa-file-pdf', color: 'text-rose-400', desc: 'كتب PDF وشرائح تقديمية' },
+            { id: 'modder', name: 'مطور مودات ألعاب', icon: 'fa-cube', color: 'text-cyan-400', desc: 'مودات Minecraft و GTA' },
+            { id: 'studio', name: 'استوديو صور وفيديو', icon: 'fa-film', color: 'text-pink-400', desc: 'فيديو شرح صوتي وتوليد صور' }
+        ];
 
-        const STORAGE_KEYS = {
-            DRAFT: 'html2apk_app_draft_v2',
-            CLOUD: 'html2apk_cloud_cfg_v2'
+        let state = {
+            currentMode: 'general',
+            chats: JSON.parse(localStorage.getItem('nova_chats') || '[]'),
+            currentChatId: null,
+            attachments: [],
+            isGenerating: false,
+            isRecording: false,
+            recognition: null,
+            activePresentation: { slides: [], index: 0, title: '' },
+            videoPlayers: {},
+            canvas: {
+                isOpen: false,
+                tab: 'preview',
+                title: 'مساحة Canvas',
+                fileName: 'nova_file.txt',
+                type: 'text',
+                content: ''
+            }
         };
 
-        let activeTab = 'upload';
-        let uploadedHtmlContent = '';
-        let pollingInterval = null;
-        let isBuilding = false;
-        let currentCustomIconImage = null;
-        let iconThemeOffset = 0;
-
-        // ==========================================
-        // التخزين الآمن (Safe Storage)
-        // ==========================================
-        function safeStorageGet(key) {
-            try {
-                return window.localStorage.getItem(key);
-            } catch (e) {
-                return null;
-            }
-        }
-
-        function safeStorageSet(key, value) {
-            try {
-                window.localStorage.setItem(key, value);
-            } catch (e) {
-                console.warn('Storage unavailable:', e);
-            }
-        }
-
-        function getCloudConfig() {
-            const defaults = {
-                owner: GITHUB_OWNER,
-                repo: GITHUB_REPO,
-                workflow: WORKFLOW_FILE,
-                token: GITHUB_TOKEN
-            };
-            const saved = safeStorageGet(STORAGE_KEYS.CLOUD);
-            if (!saved) {
-                safeStorageSet(STORAGE_KEYS.CLOUD, btoa(JSON.stringify(defaults)));
-                return defaults;
-            }
-            try {
-                const decoded = JSON.parse(atob(saved));
-                return {
-                    owner: decoded.owner || GITHUB_OWNER,
-                    repo: decoded.repo || GITHUB_REPO,
-                    workflow: decoded.workflow || WORKFLOW_FILE,
-                    token: decoded.token || GITHUB_TOKEN
-                };
-            } catch (e) {
-                return defaults;
-            }
-        }
-
-        function persistAppFields() {
-            const appName = document.getElementById('app-name')?.value || '';
-            const packageId = document.getElementById('package-id')?.value || '';
-            safeStorageSet(STORAGE_KEYS.DRAFT, JSON.stringify({ appName, packageId }));
-        }
-
-        function restoreSavedAppFields() {
-            const savedDraft = safeStorageGet(STORAGE_KEYS.DRAFT);
-            if (savedDraft) {
-                try {
-                    const parsed = JSON.parse(savedDraft);
-                    if (parsed.appName) {
-                        document.getElementById('app-name').value = parsed.appName;
-                    }
-                } catch (err) {
-                    console.warn('Draft restore error:', err);
-                }
-            }
-            // توليد معرّف حزمة فريد وعشوائي عند فتح الصفحة
-            generateRandomPackageId();
-        }
-
-        function generateRandomPackageId() {
-            const randomDigits = Math.floor(10000 + Math.random() * 90000);
-            const packageIdInput = document.getElementById('package-id');
-            if (packageIdInput) {
-                packageIdInput.value = `com.app.v${randomDigits}`;
-                persistAppFields();
-            }
-        }
-
-        // ==========================================
-        // محرك الأيقونة الذكية (Smart Auto-Icon Engine)
-        // ==========================================
-        const ICON_CATEGORIES = [
-            {
-                id: 'game',
-                label: 'ألعاب وترفيه',
-                keywords: ['لعبة', 'العاب', 'ألعاب', 'تحدي', 'مغامرة', 'سباق', 'فوز', 'game', 'play', 'score', 'player', 'puzzle', 'arcade', 'canvas', 'fps', 'joystick', 'level'],
-                emoji: '🕹️',
-                gradients: [['#6366f1', '#ec4899'], ['#7c3aed', '#2563eb'], ['#f43f5e', '#fb923c']]
-            },
-            {
-                id: 'shop',
-                label: 'متجر وتسوق',
-                keywords: ['متجر', 'سوق', 'تسوق', 'بيع', 'شراء', 'سلة', 'منتج', 'سعر', 'طلب', 'توصيل', 'shop', 'store', 'cart', 'buy', 'price', 'ecommerce', 'checkout', 'product', 'order'],
-                emoji: '🛒',
-                gradients: [['#f59e0b', '#ef4444'], ['#10b981', '#0d9488'], ['#ea580c', '#facc15']]
-            },
-            {
-                id: 'edu',
-                label: 'تعليم وكتب',
-                keywords: ['تعليم', 'درس', 'مدرسة', 'جامعة', 'كتاب', 'مكتبة', 'قرآن', 'قراءة', 'امتحان', 'اختبار', 'طالب', 'معلم', 'learn', 'book', 'edu', 'study', 'quiz', 'course', 'school', 'library', 'read'],
-                emoji: '📚',
-                gradients: [['#2563eb', '#06b6d4'], ['#0f766e', '#10b981'], ['#4f46e5', '#3b82f6']]
-            },
-            {
-                id: 'tool',
-                label: 'أدوات وحاسبات',
-                keywords: ['أداة', 'اداة', 'أدوات', 'حاسبة', 'محول', 'منظم', 'مهام', 'مؤقت', 'ساعة', 'تقويم', 'إعدادات', 'tool', 'calc', 'calculator', 'converter', 'timer', 'clock', 'todo', 'task', 'note', 'utility'],
-                emoji: '🛠️',
-                gradients: [['#334155', '#0f172a'], ['#0284c7', '#475569'], ['#475569', '#6366f1']]
-            },
-            {
-                id: 'media',
-                label: 'صوتيات وفيديو',
-                keywords: ['فيديو', 'صوت', 'راديو', 'بودكاست', 'مشغل', 'موسيقى', 'كاميرا', 'صور', 'video', 'audio', 'music', 'radio', 'podcast', 'player', 'media', 'gallery', 'photo'],
-                emoji: '🎧',
-                gradients: [['#db2777', '#7c3aed'], ['#e11d48', '#4f46e5'], ['#0891b2', '#6366f1']]
-            },
-            {
-                id: 'food',
-                label: 'مطاعم ووصفات',
-                keywords: ['مطعم', 'طعام', 'أكل', 'وصفة', 'وصفات', 'مطبخ', 'كافيه', 'قهوة', 'عصير', 'وجبة', 'food', 'recipe', 'cafe', 'coffee', 'menu', 'restaurant', 'kitchen', 'meal'],
-                emoji: '🍽️',
-                gradients: [['#ea580c', '#dc2626'], ['#f59e0b', '#d97706'], ['#84cc16', '#16a34a']]
-            },
-            {
-                id: 'health',
-                label: 'صحة ورياضة',
-                keywords: ['صحة', 'رياضة', 'لياقة', 'تمارين', 'جيم', 'طب', 'دواء', 'رجيم', 'ماء', 'health', 'fitness', 'workout', 'gym', 'sport', 'medical', 'water', 'calories'],
-                emoji: '💪',
-                gradients: [['#059669', '#06b6d4'], ['#10b981', '#22c55e'], ['#0284c7', '#10b981']]
-            },
-            {
-                id: 'news',
-                label: 'أخبار وتواصل',
-                keywords: ['أخبار', 'اخبار', 'مجلة', 'مدونة', 'مقال', 'دردشة', 'شات', 'تواصل', 'رسائل', 'news', 'blog', 'article', 'chat', 'social', 'message', 'forum'],
-                emoji: '📰',
-                gradients: [['#1d4ed8', '#38bdf8'], ['#0f172a', '#2563eb'], ['#4338ca', '#06b6d4']]
-            }
-        ];
-
-        const FALLBACK_GRADIENTS = [
-            ['#2563eb', '#7c3aed'],
-            ['#0ea5e9', '#10b981'],
-            ['#ec4899', '#f43f5e'],
-            ['#f59e0b', '#ea580c'],
-            ['#4f46e5', '#06b6d4'],
-            ['#14b8a6', '#3b82f6']
-        ];
-
-        function detectIconCategory(appName, htmlContent) {
-            const combined = `${appName || ''} ${(htmlContent || '').slice(0, 6000)}`.toLowerCase();
-            let bestCategory = null;
-            let bestScore = 0;
-
-            for (const cat of ICON_CATEGORIES) {
-                let score = 0;
-                for (const kw of cat.keywords) {
-                    if (combined.includes(kw.toLowerCase())) {
-                        score += kw.length > 3 ? 2 : 1;
-                    }
-                }
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestCategory = cat;
-                }
-            }
-            return bestScore > 0 ? bestCategory : null;
-        }
-
-        function drawRoundedRect(ctx, x, y, width, height, radius) {
-            ctx.beginPath();
-            ctx.moveTo(x + radius, y);
-            ctx.lineTo(x + width - radius, y);
-            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-            ctx.lineTo(x + width, y + height - radius);
-            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-            ctx.lineTo(x + radius, y + height);
-            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-            ctx.lineTo(x, y + radius);
-            ctx.quadraticCurveTo(x, y, x + radius, y);
-            ctx.closePath();
-        }
-
-        function getActiveHtmlPreviewText() {
-            if (activeTab === 'paste') {
-                return document.getElementById('html-code-editor')?.value || '';
-            }
-            return uploadedHtmlContent || '';
-        }
-
-        function renderAppIcon() {
-            const canvas = document.getElementById('icon-canvas');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            const size = 512;
-
-            ctx.clearRect(0, 0, size, size);
-
-            // إذا رفع المستخدم صورة مخصصة
-            if (currentCustomIconImage) {
-                ctx.save();
-                drawRoundedRect(ctx, 0, 0, size, size, 96);
-                ctx.clip();
-                const img = currentCustomIconImage;
-                const scale = Math.max(size / img.width, size / img.height);
-                const x = (size - img.width * scale) / 2;
-                const y = (size - img.height * scale) / 2;
-                ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
-                ctx.restore();
-                return;
-            }
-
-            const appName = (document.getElementById('app-name')?.value || '').trim();
-            const htmlText = getActiveHtmlPreviewText();
-            const category = detectIconCategory(appName, htmlText);
-            const statusTextEl = document.getElementById('icon-status-text');
-
-            let colors;
-            let symbol;
-            let isEmoji = true;
-
-            if (category && iconThemeOffset % 2 === 0) {
-                const gradIndex = Math.floor(iconThemeOffset / 2) % category.gradients.length;
-                colors = category.gradients[gradIndex];
-                symbol = category.emoji;
-                if (statusTextEl) {
-                    statusTextEl.textContent = `تم اكتشاف تصنيف "${category.label}" تلقائياً واختيار أيقونة ${category.emoji} مع خلفية متدرجة مناسبة.`;
-                }
-            } else {
-                const gradIndex = (iconThemeOffset + (appName.length || 0)) % FALLBACK_GRADIENTS.length;
-                colors = FALLBACK_GRADIENTS[gradIndex];
-                if (appName.length > 0) {
-                    symbol = appName.charAt(0).toUpperCase();
-                    isEmoji = false;
-                    if (statusTextEl) {
-                        statusTextEl.textContent = `أيقونة عصرية بالحرف الأول "${symbol}" من اسم التطبيق. يمكنك تغيير اللون أو رفع صورة مخصصة.`;
-                    }
-                } else {
-                    symbol = category ? category.emoji : '📱';
-                    isEmoji = true;
-                    if (statusTextEl) {
-                        statusTextEl.textContent = 'اكتب اسم التطبيق أو الصق/ارفع كود HTML لتوليد أيقونة ذكية تناسب محتوى تطبيقك تلقائياً.';
-                    }
-                }
-            }
-
-            // رسم الخلفية المتدرجة
-            ctx.save();
-            drawRoundedRect(ctx, 0, 0, size, size, 96);
-            ctx.clip();
-
-            const gradient = ctx.createLinearGradient(0, 0, size, size);
-            gradient.addColorStop(0, colors[0]);
-            gradient.addColorStop(1, colors[1]);
-            ctx.fillStyle = gradient;
-            ctx.fillRect(0, 0, size, size);
-
-            // لمسة إضاءة ناعمة في الأعلى
-            const gloss = ctx.createRadialGradient(size * 0.25, size * 0.2, 20, size * 0.3, size * 0.2, size * 0.75);
-            gloss.addColorStop(0, 'rgba(255, 255, 255, 0.32)');
-            gloss.addColorStop(1, 'rgba(255, 255, 255, 0)');
-            ctx.fillStyle = gloss;
-            ctx.fillRect(0, 0, size, size);
-
-            // رسم دائرة شفافة خفيفة في المنتصف
-            ctx.beginPath();
-            ctx.arc(size / 2, size / 2, 160, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-            ctx.fill();
-
-            // رسم الرمز أو الحرف
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-            ctx.shadowBlur = 24;
-            ctx.shadowOffsetY = 12;
-
-            if (isEmoji) {
-                ctx.font = '210px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-                ctx.fillText(symbol, size / 2, size / 2 + 12);
-            } else {
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 240px "Cairo", "Tajawal", sans-serif';
-                ctx.fillText(symbol, size / 2, size / 2 + 18);
-            }
-
-            ctx.restore();
-        }
-
-        function cycleIconTheme() {
-            currentCustomIconImage = null;
-            document.getElementById('reset-auto-icon-btn').classList.add('hidden');
-            iconThemeOffset += 1;
-            renderAppIcon();
-        }
-
-        function handleCustomIconUpload(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const img = new Image();
-                img.onload = () => {
-                    currentCustomIconImage = img;
-                    document.getElementById('reset-auto-icon-btn').classList.remove('hidden');
-                    document.getElementById('icon-status-text').textContent = `تم اعتماد الأيقونة المخصصة: ${file.name}`;
-                    renderAppIcon();
-                    showToast('تم تحديث أيقونة التطبيق بنجاح.', 'success');
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function resetToAutoIcon() {
-            currentCustomIconImage = null;
-            iconThemeOffset = 0;
-            document.getElementById('custom-icon-input').value = '';
-            document.getElementById('reset-auto-icon-btn').classList.add('hidden');
-            renderAppIcon();
-        }
-
-        function getIconBase64Png() {
-            const canvas = document.getElementById('icon-canvas');
-            const dataUrl = canvas.toDataURL('image/png');
-            return dataUrl.split(',')[1];
-        }
-
-        // ==========================================
-        // أدوات التشفير والواجهة
-        // ==========================================
-        function utf8ToBase64(str) {
-            const bytes = new TextEncoder().encode(str);
-            let binary = '';
-            const chunkSize = 0x8000;
-            for (let i = 0; i < bytes.length; i += chunkSize) {
-                binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-            }
-            return btoa(binary);
-        }
-
+        // ======================== 3. إدارة الإشعارات (Toast) ========================
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
-            const styles = {
-                success: 'bg-emerald-600 text-white shadow-emerald-600/20',
-                error: 'bg-red-600 text-white shadow-red-600/20',
-                info: 'bg-slate-800 text-white shadow-slate-900/20'
+            const colors = {
+                success: 'border-emerald-500/50 bg-emerald-950/80 text-emerald-200',
+                error: 'border-red-500/50 bg-red-950/80 text-red-200',
+                warning: 'border-amber-500/50 bg-amber-950/80 text-amber-200',
+                info: 'border-blue-500/50 bg-blue-950/80 text-blue-200'
             };
-            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-bold transition-all duration-300 toast-exit ${styles[type] || styles.info}`;
-            toast.innerHTML = `<span>${message}</span>`;
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            toast.className = `pointer-events-auto glass border ${colors[type]} px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-xl transform transition-all duration-300 -translate-y-4 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]}"></i><span>${message}</span>`;
             container.appendChild(toast);
-
             requestAnimationFrame(() => {
-                toast.classList.remove('toast-exit');
-                toast.classList.add('toast-enter');
+                toast.classList.remove('-translate-y-4', 'opacity-0');
             });
-
             setTimeout(() => {
-                toast.classList.remove('toast-enter');
-                toast.classList.add('toast-exit');
+                toast.classList.add('-translate-y-4', 'opacity-0');
                 setTimeout(() => toast.remove(), 300);
-            }, 3500);
+            }, 3000);
         }
 
-        function switchTab(tab) {
-            activeTab = tab;
-            const uploadTab = document.getElementById('tab-upload');
-            const pasteTab = document.getElementById('tab-paste');
-            const uploadContent = document.getElementById('content-upload');
-            const pasteContent = document.getElementById('content-paste');
-
-            if (tab === 'upload') {
-                uploadTab.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-200 bg-white text-blue-700 shadow-sm';
-                pasteTab.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-200 text-slate-600 hover:text-slate-900';
-                uploadContent.classList.remove('hidden');
-                pasteContent.classList.add('hidden');
+        // ======================== 4. الشريط الجانبي والأوضاع الذكية ========================
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const isHidden = sidebar.classList.contains('translate-x-full');
+            if (isHidden) {
+                sidebar.classList.remove('translate-x-full');
+                overlay.classList.remove('hidden');
             } else {
-                pasteTab.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-200 bg-white text-blue-700 shadow-sm';
-                uploadTab.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-200 text-slate-600 hover:text-slate-900';
-                pasteContent.classList.remove('hidden');
-                uploadContent.classList.add('hidden');
+                sidebar.classList.add('translate-x-full');
+                overlay.classList.add('hidden');
             }
-            renderAppIcon();
+        }
+
+        function renderModes() {
+            const container = document.getElementById('modes-list');
+            container.innerHTML = AI_MODES.map(mode => {
+                const isActive = state.currentMode === mode.id;
+                return `
+                    <button onclick="selectMode('${mode.id}')" class="w-full p-2 rounded-xl flex items-center gap-2.5 text-right transition ${isActive ? 'bg-blue-600/25 border border-blue-500/40 text-white' : 'hover:bg-white/5 border border-transparent text-slate-300'}">
+                        <div class="w-7 h-7 rounded-lg bg-slate-900/80 flex items-center justify-center ${mode.color} shrink-0">
+                            <i class="fa-solid ${mode.icon} text-xs"></i>
+                        </div>
+                        <div class="overflow-hidden">
+                            <div class="text-xs font-bold truncate">${mode.name}</div>
+                            <div class="text-[10px] text-slate-400 truncate">${mode.desc}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+            const activeMode = AI_MODES.find(m => m.id === state.currentMode);
+            document.getElementById('current-mode-badge').textContent = activeMode ? activeMode.name : 'الوضع الشامل';
+        }
+
+        function selectMode(modeId) {
+            state.currentMode = modeId;
+            renderModes();
+            showToast(`تم تفعيل: ${AI_MODES.find(m => m.id === modeId).name}`, 'info');
+            if (window.innerWidth < 1024) toggleSidebar();
+        }
+
+        // ======================== 5. إدارة المحادثات (LocalStorage) ========================
+        function saveChats() {
+            state.chats = state.chats.filter(c => (c.messages && c.messages.length > 0) || c.id === state.currentChatId);
+            localStorage.setItem('nova_chats', JSON.stringify(state.chats));
+        }
+
+        function createNewChat(silent = false) {
+            state.chats = state.chats.filter(c => c.messages && c.messages.length > 0);
+            const newChat = {
+                id: 'chat_' + Date.now(),
+                title: 'محادثة جديدة',
+                messages: [],
+                createdAt: Date.now()
+            };
+            state.chats.unshift(newChat);
+            state.currentChatId = newChat.id;
+            saveChats();
+            loadChat(newChat.id);
+            if (!silent && window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('translate-x-full');
+                document.getElementById('sidebar-overlay').classList.add('hidden');
+            }
+        }
+
+        function loadChat(chatId) {
+            state.currentChatId = chatId;
+            const chat = state.chats.find(c => c.id === chatId);
+            if (!chat) return;
+            document.getElementById('current-chat-title').textContent = chat.title;
+            renderChatHistory();
+            renderMessages();
+        }
+
+        function renderChatHistory() {
+            const list = document.getElementById('chat-history-list');
+            if (state.chats.length === 0) {
+                list.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">لا توجد محادثات محفوظة</div>`;
+                return;
+            }
+            list.innerHTML = state.chats.map(chat => {
+                const isActive = chat.id === state.currentChatId;
+                return `
+                    <div class="group flex items-center justify-between p-2 rounded-xl cursor-pointer transition ${isActive ? 'bg-white/10 border border-white/15 text-white' : 'hover:bg-white/5 text-slate-300'}" onclick="loadChat('${chat.id}')">
+                        <div class="flex items-center gap-2 overflow-hidden flex-1">
+                            <i class="fa-regular fa-message text-xs ${isActive ? 'text-blue-400' : 'text-slate-500'}"></i>
+                            <span class="text-xs font-medium truncate">${escapeHtml(chat.title)}</span>
+                        </div>
+                        <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition shrink-0" onclick="event.stopPropagation()">
+                            <button onclick="renameChat('${chat.id}')" class="p-1 hover:text-blue-400" title="إعادة تسمية"><i class="fa-solid fa-pen text-[10px]"></i></button>
+                            <button onclick="deleteChat('${chat.id}')" class="p-1 hover:text-red-400" title="حذف"><i class="fa-solid fa-trash text-[10px]"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renameChat(chatId) {
+            const chat = state.chats.find(c => c.id === chatId);
+            if (!chat) return;
+            const newTitle = prompt('أدخل الاسم الجديد للمحادثة:', chat.title);
+            if (newTitle && newTitle.trim()) {
+                chat.title = newTitle.trim();
+                saveChats();
+                renderChatHistory();
+                if (state.currentChatId === chatId) {
+                    document.getElementById('current-chat-title').textContent = chat.title;
+                }
+            }
+        }
+
+        function deleteChat(chatId) {
+            state.chats = state.chats.filter(c => c.id !== chatId);
+            saveChats();
+            if (state.chats.length === 0) {
+                createNewChat();
+            } else if (state.currentChatId === chatId) {
+                loadChat(state.chats[0].id);
+            } else {
+                renderChatHistory();
+            }
+            showToast('تم حذف المحادثة', 'info');
+        }
+
+        function clearAllChats() {
+            if (confirm('هل أنت متأكد من مسح جميع المحادثات؟')) {
+                state.chats = [];
+                saveChats();
+                createNewChat();
+                showToast('تم مسح جميع المحادثات', 'success');
+            }
+        }
+
+        // ======================== 7. معالجة الملفات والصوت والإدخال ========================
+        function autoResizeTextarea(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+        }
+
+        function handleInputKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function usePrompt(text) {
+            const input = document.getElementById('user-input');
+            input.value = text;
+            input.focus();
+            autoResizeTextarea(input);
         }
 
         function handleFileSelect(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                uploadedHtmlContent = e.target.result || '';
-                document.getElementById('file-label').textContent = `تم اختيار الملف: ${file.name}`;
-                document.getElementById('file-sublabel').textContent = `الحجم: ${(file.size / 1024).toFixed(1)} كيلوبايت — جاهز للتحويل`;
-                renderAppIcon();
-                showToast('تم تحميل ملف HTML وتحديث الأيقونة تلقائياً.', 'success');
-            };
-            reader.onerror = () => {
-                showToast('تعذر قراءة الملف المختار.', 'error');
-            };
-            reader.readAsText(file, 'UTF-8');
+            const files = Array.from(event.target.files);
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const att = {
+                        name: file.name,
+                        type: file.type,
+                        dataUrl: e.target.result,
+                        base64: e.target.result.split(',')[1]
+                    };
+                    state.attachments.push(att);
+                    renderAttachmentsPreview();
+                    openFileInCanvas(att);
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
         }
 
-        function setButtonLoadingState(loading) {
-            const btn = document.getElementById('build-btn');
-            const btnText = document.getElementById('build-btn-text');
-            if (loading) {
-                btn.disabled = true;
-                btn.classList.add('opacity-70', 'cursor-not-allowed');
-                btnText.textContent = 'جاري البناء السحابي...';
+        function renderAttachmentsPreview() {
+            const container = document.getElementById('attachments-preview');
+            if (state.attachments.length === 0) {
+                container.classList.add('hidden');
+                container.classList.remove('flex');
+                return;
+            }
+            container.classList.remove('hidden');
+            container.classList.add('flex');
+            container.innerHTML = state.attachments.map((att, idx) => `
+                <div class="relative group bg-slate-800/80 border border-white/10 rounded-lg p-1.5 flex items-center gap-2 pr-2 pl-6">
+                    ${att.type.startsWith('image/') 
+                        ? `<img src="${att.dataUrl}" class="w-8 h-8 object-cover rounded">` 
+                        : `<i class="fa-solid fa-file-code text-blue-400 text-lg px-1"></i>`}
+                    <span class="text-xs text-slate-200 max-w-[100px] truncate">${escapeHtml(att.name)}</span>
+                    <button onclick="removeAttachment(${idx})" class="absolute left-1 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-red-500/80 text-white flex items-center justify-center text-[10px]">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function removeAttachment(idx) {
+            state.attachments.splice(idx, 1);
+            renderAttachmentsPreview();
+        }
+
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return;
+            state.recognition = new SpeechRecognition();
+            state.recognition.lang = 'ar-EG';
+            state.recognition.continuous = false;
+            state.recognition.interimResults = false;
+            state.recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                const input = document.getElementById('user-input');
+                input.value += (input.value ? ' ' : '') + transcript;
+                autoResizeTextarea(input);
+                showToast('تم تحويل الصوت إلى نص', 'success');
+            };
+            state.recognition.onend = () => {
+                state.isRecording = false;
+                document.getElementById('voice-btn').classList.remove('recording-active');
+            };
+            state.recognition.onerror = () => {
+                state.isRecording = false;
+                document.getElementById('voice-btn').classList.remove('recording-active');
+                showToast('تعذر التعرف على الصوت', 'error');
+            };
+        }
+
+        function toggleVoiceRecording() {
+            if (!state.recognition) {
+                showToast('متصفحك لا يدعم ميزة التعرف على الصوت', 'warning');
+                return;
+            }
+            if (state.isRecording) {
+                state.recognition.stop();
+                state.isRecording = false;
+                document.getElementById('voice-btn').classList.remove('recording-active');
+                return;
+            }
+            try {
+                state.isRecording = true;
+                document.getElementById('voice-btn').classList.add('recording-active');
+                state.recognition.start();
+            } catch (err) {
+                state.isRecording = false;
+                document.getElementById('voice-btn').classList.remove('recording-active');
+                showToast('تعذر بدء التسجيل الصوتي', 'error');
+            }
+        }
+
+        // ======================== 8. تعليمات النظام حسب الوضع الذكي ========================
+        function getSystemInstruction() {
+            const base = `أنت "نوفا AI"، وكيل ذكاء اصطناعي عربي متقدم. أجب دائماً باللغة العربية الواضحة والمنظمة مع دعم Markdown.
+عند طلب ملف أو كتاب أو بحث، يمكنك تضمين كتلة \`\`\`json:nova-doc يحتوي على {"title":"...","content":"..."}.
+عند طلب عرض تقديمي، يمكنك تضمين كتلة \`\`\`json:nova-presentation يحتوي على {"title":"...","slides":[{"title":"...","subtitle":"...","points":["..."]}]}.
+عند طلب مود لعبة، يمكنك تضمين كتلة \`\`\`json:nova-mod يحتوي على {"title":"...","game":"...","files":[{"name":"...","content":"..."}]}.
+`;
+
+            const modeHints = {
+                general: 'ساعد المستخدم في جميع المهام بأسلوب شامل ودقيق.',
+                coder: 'ركّز على كتابة أكواد HTML/CSS/JS كاملة وقابلة للتشغيل الفوري.',
+                docs: 'ركّز على تنظيم المستندات والعروض التقديمية الاحترافية.',
+                modder: 'ركّز على هيكلة ملفات المودات والسكربتات بشكل صحيح.',
+                studio: 'ركّز على وصف المشاهد البصرية والسيناريوهات الصوتية.'
+            };
+            return `${base}\n${modeHints[state.currentMode] || modeHints.general}`;
+        }
+
+        // ======================== 9. محرك نوفا الخاص (مستقل) ========================
+        // يتصل بأي خادم يدعم صيغة /v1/chat/completions (مضبوط حالياً على Gemini API من جوجل).
+        // اترك endpoint فارغاً للعمل بالردود التجريبية المحلية. ملاحظة: الخادم يجب أن يسمح بـ CORS.
+        const NOVA_ENGINE = {
+            provider: 'gemini',          // 'gemini' = واجهة جوجل الأصلية | 'openai' = أي خادم بصيغة /v1/chat/completions
+            endpoint: 'https://generativelanguage.googleapis.com/v1beta/models',
+            model: 'gemini-3.8-flash',   // تأكد من اسم النموذج الحالي في Google AI Studio
+            apiKey: (function () { try { return localStorage.getItem('nova_api_key') || ''; } catch (e) { return ''; } })(),  // يُدخل من الشريط الجانبي
+            temperature: 0.7,
+            maxHistory: 20
+        };
+
+        async function callNovaEngine(chat) {
+            const history = [];
+            chat.messages.slice(-NOVA_ENGINE.maxHistory).filter(m => m.text).forEach(m => {
+                const role = m.role === 'model' ? 'assistant' : 'user';
+                const last = history[history.length - 1];
+                if (last && last.role === role) last.content += '\n\n' + m.text;
+                else history.push({ role, content: m.text });
+            });
+            while (history.length && history[0].role !== 'user') history.shift();
+
+            if (NOVA_ENGINE.provider === 'gemini' && !NOVA_ENGINE.apiKey) throw new Error('أدخل مفتاح Gemini في الشريط الجانبي (أسفل اليمين) ثم اضغط حفظ');
+            let url, headers = { 'Content-Type': 'application/json' }, payload;
+            if (NOVA_ENGINE.provider === 'gemini') {
+                url = `${NOVA_ENGINE.endpoint}/${NOVA_ENGINE.model}:generateContent?key=${encodeURIComponent(NOVA_ENGINE.apiKey)}`;
+                payload = {
+                    systemInstruction: { parts: [{ text: getSystemInstruction() }] },
+                    contents: history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+                    generationConfig: { temperature: NOVA_ENGINE.temperature }
+                };
             } else {
-                btn.disabled = false;
-                btn.classList.remove('opacity-70', 'cursor-not-allowed');
-                btnText.textContent = 'تحويل إلى تطبيق APK الآن';
+                url = NOVA_ENGINE.endpoint;
+                if (NOVA_ENGINE.apiKey) headers['Authorization'] = 'Bearer ' + NOVA_ENGINE.apiKey;
+                payload = {
+                    model: NOVA_ENGINE.model,
+                    temperature: NOVA_ENGINE.temperature,
+                    messages: [{ role: 'system', content: getSystemInstruction() }, ...history]
+                };
             }
+
+            const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
+            let data = null;
+            try { data = await res.json(); } catch (e) {}
+            if (!res.ok) {
+                const detail = data && data.error && data.error.message ? data.error.message : '';
+                throw new Error('HTTP ' + res.status + (detail ? ' - ' + detail : ''));
+            }
+            const out = NOVA_ENGINE.provider === 'gemini'
+                ? (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts || []).map(p => p.text || '').join('')
+                : (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
+            if (!out) throw new Error('رد فارغ من المحرك');
+            return out;
         }
 
-        function updateProgress(percent, title, subtitle, activeStep = 1) {
-            document.getElementById('progress-bar').style.width = `${percent}%`;
-            document.getElementById('progress-percent').textContent = `${percent}%`;
-            document.getElementById('status-title').textContent = title;
-            document.getElementById('status-subtitle').textContent = subtitle;
+        function updateEngineBadge() {
+            const el = document.getElementById('sidebar-model-badge');
+            if (!el) return;
+            el.textContent = !NOVA_ENGINE.endpoint ? 'غير متصل' : (NOVA_ENGINE.provider === 'gemini' && !NOVA_ENGINE.apiKey) ? 'أدخل المفتاح' : (NOVA_ENGINE.model || 'نوفا');
+        }
 
-            for (let i = 1; i <= 4; i++) {
-                const stepEl = document.getElementById(`step-${i}`);
-                const badge = stepEl.querySelector('span');
-                if (i < activeStep) {
-                    stepEl.className = 'flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/70';
-                    badge.className = 'w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]';
-                    badge.textContent = '✓';
-                } else if (i === activeStep) {
-                    stepEl.className = 'flex items-center gap-2 p-2.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200/70';
-                    badge.className = 'w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]';
-                    badge.textContent = String(i);
+        function saveApiKey() {
+            const input = document.getElementById('api-key-input');
+            const key = (input.value || '').trim();
+            if (!key) { showToast('الصق المفتاح أولاً', 'warning'); return; }
+            NOVA_ENGINE.apiKey = key;
+            try { localStorage.setItem('nova_api_key', key); } catch (e) {}
+            input.value = '';
+            updateEngineBadge();
+            showToast('تم حفظ المفتاح على هذا الجهاز', 'success');
+        }
+
+        async function sendMessage() {
+            const inputEl = document.getElementById('user-input');
+            const text = inputEl.value.trim();
+            if ((!text && state.attachments.length === 0) || state.isGenerating) return;
+
+            const chat = state.chats.find(c => c.id === state.currentChatId);
+            if (!chat) return;
+
+            const userMsg = {
+                id: 'msg_' + Date.now(),
+                role: 'user',
+                text: text,
+                attachments: [...state.attachments],
+                timestamp: Date.now()
+            };
+
+            chat.messages.push(userMsg);
+            if (chat.messages.length === 1 && text) {
+                chat.title = text.slice(0, 35) + (text.length > 35 ? '...' : '');
+                document.getElementById('current-chat-title').textContent = chat.title;
+            }
+
+            inputEl.value = '';
+            inputEl.style.height = 'auto';
+            state.attachments = [];
+            renderAttachmentsPreview();
+            saveChats();
+            renderChatHistory();
+            renderMessages();
+
+            await generateReplyForChat(chat, text);
+        }
+
+        async function generateReplyForChat(chat, text) {
+            state.isGenerating = true;
+            document.getElementById('send-btn').disabled = true;
+            const loadingId = appendLoadingIndicator();
+            let aiText;
+            try {
+                if (NOVA_ENGINE.endpoint) {
+                    aiText = await callNovaEngine(chat);
                 } else {
-                    stepEl.className = 'flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 text-slate-400 border border-slate-200/60';
-                    badge.className = 'w-5 h-5 rounded-full bg-slate-300 text-white flex items-center justify-center text-[10px]';
-                    badge.textContent = String(i);
-                }
-            }
-        }
-
-        // ==========================================
-        // رفع الملفات إلى GitHub Contents API
-        // ==========================================
-        async function uploadFileToRepository(filePath, base64Content, commitMessage) {
-            const cfg = getCloudConfig();
-            const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${filePath}`;
-            const headers = {
-                'Authorization': `token ${cfg.token}`,
-                'Accept': 'application/vnd.github.v3+json',
-                'Content-Type': 'application/json'
-            };
-
-            let existingSha = null;
-            try {
-                const getRes = await fetch(`${apiUrl}?_t=${Date.now()}`, {
-                    method: 'GET',
-                    headers: {
-                        'Authorization': `token ${cfg.token}`,
-                        'Accept': 'application/vnd.github.v3+json'
-                    },
-                    cache: 'no-store'
-                });
-                if (getRes.ok) {
-                    const data = await getRes.json();
-                    if (data && data.sha) {
-                        existingSha = data.sha;
-                    }
+                    await new Promise(r => setTimeout(r, 450));
+                    aiText = generateLocalAIResponse(text);
                 }
             } catch (err) {
-                console.warn(`Check existing ${filePath} warning:`, err);
+                aiText = `⚠️ تعذّر الاتصال بمحرك نوفا: ${err.message}` + (/Failed to fetch|NetworkError/i.test(err.message) ? '\n\n(الطلب لم يصل لجوجل: تحقق من الإنترنت، أو إضافات حظر الإعلانات، أو افتح الصفحة من رابط http بدل ملف محلي)' : '');
+            }
+            removeElement(loadingId);
+            chat.messages.push({ id: 'msg_' + Date.now(), role: 'model', text: aiText, timestamp: Date.now() });
+            saveChats();
+            renderMessages();
+            state.isGenerating = false;
+            document.getElementById('send-btn').disabled = false;
+        }
+
+
+        function startEditUserMessage(msgId) {
+            if (state.isGenerating) return;
+            const chat = state.chats.find(c => c.id === state.currentChatId);
+            if (!chat) return;
+            const msg = chat.messages.find(m => m.id === msgId && m.role === 'user');
+            if (!msg) return;
+            msg.isEditing = true;
+            msg.draftText = msg.text || '';
+            renderMessages();
+        }
+
+        function cancelEditUserMessage(msgId) {
+            const chat = state.chats.find(c => c.id === state.currentChatId);
+            if (!chat) return;
+            const msg = chat.messages.find(m => m.id === msgId);
+            if (!msg) return;
+            delete msg.isEditing;
+            delete msg.draftText;
+            renderMessages();
+        }
+
+        async function saveAndBranchFromMessage(msgId) {
+            if (state.isGenerating) return;
+            const chat = state.chats.find(c => c.id === state.currentChatId);
+            if (!chat) return;
+            const idx = chat.messages.findIndex(m => m.id === msgId && m.role === 'user');
+            if (idx === -1) return;
+
+            const textarea = document.getElementById(`edit-msg-${msgId}`);
+            const newText = textarea ? textarea.value.trim() : '';
+            if (!newText && (!chat.messages[idx].attachments || chat.messages[idx].attachments.length === 0)) {
+                showToast('لا يمكن أن تكون الرسالة فارغة', 'warning');
+                return;
             }
 
-            const payload = {
-                message: commitMessage,
-                content: base64Content,
-                branch: 'main'
-            };
-            if (existingSha) {
-                payload.sha = existingSha;
+            chat.messages[idx].text = newText;
+            delete chat.messages[idx].isEditing;
+            delete chat.messages[idx].draftText;
+
+            chat.messages = chat.messages.slice(0, idx + 1);
+            if (idx === 0 && newText) {
+                chat.title = newText.slice(0, 35) + (newText.length > 35 ? '...' : '');
+                document.getElementById('current-chat-title').textContent = chat.title;
             }
 
-            const putRes = await fetch(apiUrl, {
-                method: 'PUT',
-                headers: headers,
-                body: JSON.stringify(payload)
+            saveChats();
+            renderChatHistory();
+            renderMessages();
+            await generateReplyForChat(chat, newText);
+        }
+
+        function appendLoadingIndicator() {
+            const container = document.getElementById('messages-container');
+            const id = 'loading_' + Date.now();
+            const el = document.createElement('div');
+            el.id = id;
+            el.className = 'flex gap-3 max-w-4xl mx-auto';
+            el.innerHTML = `
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shrink-0 shadow-lg">
+                    <svg class="w-5 h-5" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M32 6L38.8 25.2L58 32L38.8 38.8L32 58L25.2 38.8L6 32L25.2 25.2L32 6Z" fill="#ffffff"/>
+                    </svg>
+                </div>
+                <div class="glass rounded-2xl rounded-tr-sm px-5 py-4 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-blue-400 typing-dot"></span>
+                    <span class="w-2 h-2 rounded-full bg-purple-400 typing-dot"></span>
+                    <span class="w-2 h-2 rounded-full bg-pink-400 typing-dot"></span>
+                    <span class="text-xs text-slate-400 mr-2">نوفا AI يفكر ويجهز الأدوات...</span>
+                </div>
+            `;
+            container.appendChild(el);
+            container.scrollTop = container.scrollHeight;
+            return id;
+        }
+
+        function removeElement(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        // ======================== 10. عرض الرسائل والأدوات التفاعلية الذكية ========================
+        function renderMessages() {
+            const container = document.getElementById('messages-container');
+            let welcome = document.getElementById('welcome-screen');
+            const chat = state.chats.find(c => c.id === state.currentChatId);
+
+            if (!container) return;
+
+            if (!welcome) {
+                welcome = document.createElement('div');
+                welcome.id = 'welcome-screen';
+                welcome.className = 'max-w-2xl mx-auto py-16 sm:py-24 px-4 text-center';
+                welcome.innerHTML = `
+                    <div class="w-20 h-20 mx-auto mb-5 rounded-3xl bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 p-[2px] shadow-2xl shadow-purple-500/30">
+                        <div class="w-full h-full bg-[#09090b] rounded-3xl flex items-center justify-center">
+                            <svg class="w-11 h-11" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="أيقونة نوفا AI">
+                                <defs>
+                                    <linearGradient id="novaGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#3b82f6"/>
+                                        <stop offset="55%" stop-color="#8b5cf6"/>
+                                        <stop offset="100%" stop-color="#ec4899"/>
+                                    </linearGradient>
+                                </defs>
+                                <path d="M32 6L38.8 25.2L58 32L38.8 38.8L32 58L25.2 38.8L6 32L25.2 25.2L32 6Z" stroke="url(#novaGrad)" stroke-width="3.2" stroke-linejoin="round" fill="url(#novaGrad)" fill-opacity="0.16"/>
+                                <circle cx="32" cy="32" r="6" fill="url(#novaGrad)"/>
+                                <circle cx="50" cy="14" r="2.8" fill="#60a5fa"/>
+                                <circle cx="15" cy="50" r="2.2" fill="#c084fc"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">مرحباً بك في <span class="neon-text">نوفا AI</span></h2>
+                    <p class="text-slate-400 text-sm sm:text-base max-w-md mx-auto leading-relaxed">
+                        اكتب رسالتك بالأسفل للبدء. ابدأ المحادثة وسيجيبك محرك نوفا الخاص.
+                    </p>
+                `;
+            }
+
+            if (!chat || chat.messages.length === 0) {
+                container.innerHTML = '';
+                container.appendChild(welcome);
+                welcome.classList.remove('hidden');
+                return;
+            }
+
+            welcome.classList.add('hidden');
+            container.innerHTML = '';
+
+            chat.messages.forEach(msg => {
+                const wrapper = document.createElement('div');
+                if (msg.role === 'user') {
+                    wrapper.className = 'flex flex-col items-start max-w-4xl mx-auto gap-1.5';
+                    let attHtml = '';
+                    if (msg.attachments && msg.attachments.length > 0) {
+                        attHtml = `<div class="flex flex-wrap gap-2 mb-2">` + 
+                            msg.attachments.map(a => a.type.startsWith('image/') 
+                                ? `<img src="${a.dataUrl}" class="w-32 h-32 object-cover rounded-xl border border-white/20">` 
+                                : `<div class="bg-black/20 px-3 py-1 rounded-lg text-xs"><i class="fa-solid fa-file ml-1"></i>${escapeHtml(a.name)}</div>`
+                            ).join('') + `</div>`;
+                    }
+
+                    if (msg.isEditing) {
+                        wrapper.innerHTML = `
+                            <div class="glass neon-border rounded-2xl p-3 w-full sm:w-[80%] space-y-2">
+                                <textarea id="edit-msg-${msg.id}" rows="3" class="w-full bg-slate-950/80 border border-white/15 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-blue-500 resize-y">${escapeHtml(msg.draftText ?? msg.text)}</textarea>
+                                <div class="flex items-center justify-end gap-2">
+                                    <button onclick="cancelEditUserMessage('${msg.id}')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-slate-200 transition">إلغاء</button>
+                                    <button onclick="saveAndBranchFromMessage('${msg.id}')" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-l from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-xs font-bold text-white transition">حفظ وإعادة التوليد</button>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        wrapper.innerHTML = `
+                            <div class="user-bubble text-white rounded-2xl rounded-tr-sm px-4 py-3 max-w-[85%] sm:max-w-[75%] shadow-lg">
+                                ${attHtml}
+                                <div class="text-sm sm:text-base whitespace-pre-wrap leading-relaxed">${escapeHtml(msg.text)}</div>
+                            </div>
+                            <button onclick="startEditUserMessage('${msg.id}')" class="text-[11px] text-slate-400 hover:text-blue-300 flex items-center gap-1 px-2 py-0.5 rounded hover:bg-white/5 transition" title="تعديل الرسالة والبدء من بعدها">
+                                <i class="fa-solid fa-pen"></i> تعديل
+                            </button>
+                        `;
+                    }
+                } else {
+                    wrapper.className = 'flex flex-row-reverse justify-start gap-3 max-w-4xl mx-auto';
+                    const processedContent = processAIResponse(msg.text, msg.id);
+                    wrapper.innerHTML = `
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shrink-0 shadow-lg mt-1">
+                            <svg class="w-5 h-5" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="أيقونة نوفا">
+                                <path d="M32 6L38.8 25.2L58 32L38.8 38.8L32 58L25.2 38.8L6 32L25.2 25.2L32 6Z" fill="#ffffff"/>
+                            </svg>
+                        </div>
+                        <div class="glass rounded-2xl rounded-tl-sm p-4 sm:p-5 max-w-[88%] sm:max-w-[82%] min-w-0 border border-white/10">
+                            <div class="prose-ai text-sm sm:text-base text-slate-100">${processedContent}</div>
+                            <div class="mt-3 pt-2 border-t border-white/5 flex items-center justify-end gap-2">
+                                <button onclick="copyText(${JSON.stringify(msg.text).replace(/"/g, '&quot;')})" class="text-[11px] text-slate-400 hover:text-blue-400 flex items-center gap-1 transition px-2 py-1 rounded hover:bg-white/5">
+                                    <i class="fa-regular fa-copy"></i> نسخ الرد
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+                container.appendChild(wrapper);
             });
 
-            if (!putRes.ok) {
-                const errData = await putRes.json().catch(() => ({}));
-                throw new Error(errData.message || `فشل رفع الملف ${filePath} (${putRes.status})`);
-            }
-            return await putRes.json();
+            initInteractiveCanvasElements();
+            container.scrollTop = container.scrollHeight;
         }
 
-        // ==========================================
-        // تشغيل عملية البناء السحابية
-        // ==========================================
-        async function startBuildProcess() {
-            if (isBuilding) return;
+        function processAIResponse(rawText, msgId) {
+            let cardsHtml = [];
+            let cleanedText = rawText;
 
-            const appName = document.getElementById('app-name').value.trim();
-            const packageId = document.getElementById('package-id').value.trim();
-            const htmlContent = activeTab === 'upload'
-                ? uploadedHtmlContent
-                : document.getElementById('html-code-editor').value;
-
-            if (!appName) {
-                showToast('يرجى إدخال اسم التطبيق أولاً.', 'error');
-                document.getElementById('app-name').focus();
-                return;
-            }
-            if (!packageId || !/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(packageId)) {
-                showToast('يرجى إدخال معرّف حزمة صالح مثل com.app.v84920', 'error');
-                document.getElementById('package-id').focus();
-                return;
-            }
-            if (!htmlContent || htmlContent.trim().length < 5) {
-                showToast('يرجى رفع ملف HTML أو لصق الكود أولاً.', 'error');
-                return;
-            }
-
-            persistAppFields();
-            isBuilding = true;
-            setButtonLoadingState(true);
-
-            document.getElementById('build-status-section').classList.remove('hidden');
-            document.getElementById('building-card').classList.remove('hidden');
-            document.getElementById('success-card').classList.add('hidden');
-            document.getElementById('error-card').classList.add('hidden');
-            document.getElementById('build-status-section').scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-            const cfg = getCloudConfig();
-            const dispatchTime = new Date().toISOString();
-
-            try {
-                // الخطوة 1: رفع الأيقونة الذكية icon.png
-                updateProgress(15, 'جاري رفع أيقونة التطبيق الذكية...', 'يتم تصدير الأيقونة بصيغة PNG بدقة 512×512 وإرسالها إلى الخادم.', 1);
-                const iconBase64 = getIconBase64Png();
-                await uploadFileToRepository('icon.png', iconBase64, `Update icon.png for ${appName}`);
-
-                // الخطوة 2: رفع كود index.html
-                updateProgress(32, 'جاري رفع ملف HTML...', 'يتم تشفير ورفع محتوى التطبيق بأمان لتجاوز حدود الحجم.', 2);
-                const htmlBase64 = utf8ToBase64(htmlContent);
-                await uploadFileToRepository('index.html', htmlBase64, `Update index.html for ${appName}`);
-
-                // الخطوة 3: إطلاق Workflow البناء
-                updateProgress(45, 'تم تجهيز الملفات! جاري تشغيل البناء السحابي...', 'يتم الآن إرسال أوامر تجميع تطبيق الأندرويد APK.', 3);
-                const dispatchUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/actions/workflows/${cfg.workflow}/dispatches`;
-                const dispatchRes = await fetch(dispatchUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `token ${cfg.token}`,
-                        'Accept': 'application/vnd.github.v3+json',
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        ref: 'main',
-                        inputs: {
-                            app_name: appName,
-                            package_id: packageId
-                        }
-                    })
-                });
-
-                if (!dispatchRes.ok && dispatchRes.status !== 204) {
-                    const errBody = await dispatchRes.json().catch(() => ({}));
-                    throw new Error(errBody.message || `تعذر تشغيل عملية البناء (${dispatchRes.status})`);
-                }
-
-                startPollingWorkflowStatus(dispatchTime, appName);
-
-            } catch (err) {
-                console.error('Build start error:', err);
-                handleBuildFailure(err.message || 'حدث خطأ أثناء الاتصال بالخادم السحابي.');
-            }
-        }
-
-        // ==========================================
-        // متابعة حالة البناء تلقائياً كل 8 ثوانٍ
-        // ==========================================
-        function startPollingWorkflowStatus(dispatchTime, appName) {
-            const cfg = getCloudConfig();
-            const runsUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/actions/runs?event=workflow_dispatch&per_page=5`;
-            let fakeProgress = 48;
-
-            if (pollingInterval) clearInterval(pollingInterval);
-
-            pollingInterval = setInterval(async () => {
+            cleanedText = cleanedText.replace(/```json:nova-doc\s*([\s\S]*?)```/g, (match, jsonStr) => {
                 try {
-                    const res = await fetch(`${runsUrl}&_t=${Date.now()}`, {
-                        method: 'GET',
-                        headers: {
-                            'Authorization': `token ${cfg.token}`,
-                            'Accept': 'application/vnd.github.v3+json'
-                        },
-                        cache: 'no-store'
-                    });
+                    const data = JSON.parse(jsonStr.trim());
+                    const cardId = 'doc_' + Math.random().toString(36).substr(2, 9);
+                    window[cardId] = data;
+                    cardsHtml.push(`
+                        <div class="my-4 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-xl bg-rose-500/20 flex items-center justify-center text-rose-400 text-2xl shrink-0">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-rose-300 font-semibold">مستند جاهز للتحميل والقراءة</div>
+                                    <div class="font-bold text-base text-white">${escapeHtml(data.title || 'مستند نوفا')}</div>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="openDocModal('${cardId}')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-book-open"></i> فتح وقراءة
+                                </button>
+                                <button onclick="openDocInCanvas('${cardId}')" class="px-3.5 py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/30 text-xs font-bold text-purple-200 flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-layer-group"></i> فتح في Canvas
+                                </button>
+                                <button onclick="downloadDocPDF('${cardId}')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-download"></i> تنزيل PDF
+                                </button>
+                                <button onclick="downloadDocTxt('${cardId}')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-file-lines"></i> نصي
+                                </button>
+                            </div>
+                        </div>
+                    `);
+                    return '';
+                } catch (e) { return match; }
+            });
 
-                    if (!res.ok) return;
+            cleanedText = cleanedText.replace(/```json:nova-presentation\s*([\s\S]*?)```/g, (match, jsonStr) => {
+                try {
+                    const data = JSON.parse(jsonStr.trim());
+                    const cardId = 'pres_' + Math.random().toString(36).substr(2, 9);
+                    window[cardId] = data;
+                    cardsHtml.push(`
+                        <div class="my-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-400 text-2xl shrink-0">
+                                    <i class="fa-solid fa-person-chalkboard"></i>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-amber-300 font-semibold">عرض تقديمي تفاعلي (${(data.slides || []).length} شرائح)</div>
+                                    <div class="font-bold text-base text-white">${escapeHtml(data.title || 'عرض تقديمي')}</div>
+                                </div>
+                            </div>
+                            <button onclick="openPresentationModal('${cardId}')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-expand"></i> عرض بملء الشاشة
+                            </button>
+                        </div>
+                    `);
+                    return '';
+                } catch (e) { return match; }
+            });
 
-                    const data = await res.json();
-                    const runs = Array.isArray(data.workflow_runs) ? data.workflow_runs : [];
+            cleanedText = cleanedText.replace(/```json:nova-mod\s*([\s\S]*?)```/g, (match, jsonStr) => {
+                try {
+                    const data = JSON.parse(jsonStr.trim());
+                    const cardId = 'mod_' + Math.random().toString(36).substr(2, 9);
+                    window[cardId] = data;
+                    const filesCount = data.files ? data.files.length : 0;
+                    cardsHtml.push(`
+                        <div class="my-4 p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 rounded-xl bg-cyan-500/20 flex items-center justify-center text-cyan-400 text-2xl shrink-0">
+                                        <i class="fa-solid fa-cube"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs text-cyan-300 font-semibold">حزمة مود • ${escapeHtml(data.game || 'لعبة')} (${filesCount} ملفات)</div>
+                                        <div class="font-bold text-base text-white">${escapeHtml(data.title || 'مود جديد')}</div>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="downloadModZip('${cardId}')" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-xs font-bold text-white flex items-center justify-center gap-2 transition">
+                                        <i class="fa-solid fa-file-zipper"></i> تحميل حزمة ZIP
+                                    </button>
+                                    <button onclick="openModInCanvas('${cardId}')" class="px-3.5 py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/30 text-xs font-bold text-purple-200 flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-layer-group"></i> فتح الملفات في Canvas
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `);
+                    return '';
+                } catch (e) { return match; }
+            });
 
-                    // البحث عن التشغيل الذي بدأ بعد أو قريب من وقت الإرسال
-                    const dispatchMs = new Date(dispatchTime).getTime() - 15000;
-                    const activeRun = runs.find(r => new Date(r.created_at).getTime() >= dispatchMs) || runs[0];
+            let html = marked.parse(cleanedText);
 
-                    if (!activeRun) return;
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = html;
+            tempDiv.querySelectorAll('pre').forEach(pre => {
+                const codeEl = pre.querySelector('code');
+                if (!codeEl) return;
+                const rawCode = codeEl.textContent;
+                const isHtml = codeEl.className.includes('language-html') || rawCode.includes('<!DOCTYPE html>') || rawCode.includes('<html');
+                const codeId = 'code_' + Math.random().toString(36).substr(2, 9);
+                window[codeId] = rawCode;
 
-                    const { status, conclusion, run_number: runNumber } = activeRun;
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between px-4 py-2 bg-slate-900 border-b border-white/10 text-xs font-sans flex-wrap gap-2';
+                const langLabel = codeEl.className.replace('language-', '').trim() || 'code';
+                header.innerHTML = `
+                    <span class="text-slate-400 font-mono uppercase">${escapeHtml(langLabel)}</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openCodeInCanvas('${codeId}', '${escapeHtml(langLabel)}')" class="px-2.5 py-1 rounded-lg bg-purple-600/80 hover:bg-purple-500 text-white font-bold flex items-center gap-1 transition">
+                            <i class="fa-solid fa-layer-group"></i> فتح في Canvas
+                        </button>
+                        ${isHtml ? `
+                            <button onclick="openPreviewModal('${codeId}')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold flex items-center gap-1 transition">
+                                <i class="fa-solid fa-play"></i> تشغيل ومعاينة حية
+                            </button>
+                            <button onclick="downloadHtmlFile('${codeId}')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-semibold flex items-center gap-1 transition">
+                                <i class="fa-solid fa-download"></i> تحميل HTML
+                            </button>
+                        ` : ''}
+                        <button onclick="copyText(window['${codeId}'])" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center gap-1 transition">
+                            <i class="fa-regular fa-copy"></i> نسخ
+                        </button>
+                    </div>
+                `;
+                pre.insertBefore(header, pre.firstChild);
+                codeEl.style.display = 'block';
+                codeEl.style.padding = '1rem';
+                codeEl.style.overflowX = 'auto';
+            });
 
-                    if (status === 'queued' || status === 'waiting') {
-                        fakeProgress = Math.min(60, fakeProgress + 3);
-                        updateProgress(fakeProgress, 'الطلب في قائمة الانتظار...', 'جاري تخصيص خادم سحابي لبناء تطبيقك الآن.', 3);
-                    } else if (status === 'in_progress') {
-                        fakeProgress = Math.min(92, fakeProgress + 5);
-                        updateProgress(fakeProgress, 'جاري تجميع ملفات APK...', 'يتم الآن بناء التطبيق وتوقيعه، لحظات قليلة ويكون جاهزاً.', 3);
-                    } else if (status === 'completed') {
-                        clearInterval(pollingInterval);
-                        pollingInterval = null;
-
-                        if (conclusion === 'success') {
-                            updateProgress(95, 'اكتمل البناء! جاري استخراج رابط التحميل...', 'يتم الآن جلب ملف APK الجاهز من قسم الإصدارات.', 4);
-                            await fetchApkDownloadUrl(runNumber, appName);
-                        } else {
-                            handleBuildFailure(`توقفت عملية البناء بحالة: ${conclusion || 'فشل غير معروف'}.`);
-                        }
-                    }
-                } catch (err) {
-                    console.error('Polling error:', err);
-                }
-            }, 8000);
+            return tempDiv.innerHTML + cardsHtml.join('');
         }
 
-        // ==========================================
-        // جلب رابط ملف APK من الإصدار (5 محاولات × 3 ثوانٍ)
-        // ==========================================
-        async function fetchApkDownloadUrl(runNumber, appName) {
-            const cfg = getCloudConfig();
-            const releaseApiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/releases/tags/build-${runNumber}`;
-            const latestReleasesApiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/releases?per_page=5`;
-            const headers = {
-                'Authorization': `token ${cfg.token}`,
-                'Accept': 'application/vnd.github.v3+json'
+        // ======================== 11. وظائف الأدوات التفاعلية ========================
+        function openCanvasPanel() {
+            state.canvas.isOpen = true;
+            document.getElementById('canvas-panel').classList.remove('hidden');
+            renderCanvasViews();
+        }
+
+        function closeCanvasPanel() {
+            state.canvas.isOpen = false;
+            document.getElementById('canvas-panel').classList.add('hidden');
+        }
+
+        function switchCanvasTab(tab) {
+            state.canvas.tab = tab;
+            const prevBtn = document.getElementById('canvas-tab-preview');
+            const codeBtn = document.getElementById('canvas-tab-code');
+            if (tab === 'preview') {
+                prevBtn.className = 'px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold transition';
+                codeBtn.className = 'px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold transition';
+            } else {
+                codeBtn.className = 'px-2.5 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold transition';
+                prevBtn.className = 'px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold transition';
+            }
+            renderCanvasViews();
+        }
+
+        function setCanvasContent({ title, fileName, type, content, tab = 'preview' }) {
+            state.canvas = {
+                isOpen: true,
+                tab,
+                title: title || fileName || 'ملف Canvas',
+                fileName: fileName || 'nova_file.txt',
+                type: type || 'code',
+                content: content || ''
             };
+            document.getElementById('canvas-title').textContent = state.canvas.title;
+            document.getElementById('canvas-meta').textContent = `${state.canvas.fileName} • ${state.canvas.type.toUpperCase()}`;
+            document.getElementById('canvas-editor').value = state.canvas.content;
+            openCanvasPanel();
+            switchCanvasTab(tab);
+        }
 
-            const maxAttempts = 5;
-            const retryDelayMs = 3000;
+        function handleCanvasEditorInput() {
+            state.canvas.content = document.getElementById('canvas-editor').value;
+        }
 
-            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-                updateProgress(
-                    Math.min(99, 94 + attempt),
-                    `جاري التحقق من ملف APK (المحاولة ${attempt}/${maxAttempts})...`,
-                    'يتم الآن تجهيز ملف app-debug.apk في الإصدار النهائي.',
-                    4
-                );
+        function renderCanvasViews() {
+            const previewView = document.getElementById('canvas-preview-view');
+            const codeView = document.getElementById('canvas-code-view');
+            const iframe = document.getElementById('canvas-iframe');
+            const docView = document.getElementById('canvas-doc-view');
+            const emptyView = document.getElementById('canvas-empty-view');
 
-                try {
-                    const cacheBust = `_t=${Date.now()}&attempt=${attempt}`;
-                    const res = await fetch(`${releaseApiUrl}?${cacheBust}`, {
-                        method: 'GET',
-                        headers: headers,
-                        cache: 'no-store'
-                    });
-
-                    if (res.ok) {
-                        const releaseData = await res.json();
-                        const assets = Array.isArray(releaseData.assets) ? releaseData.assets : [];
-                        const apkAsset = assets.find(asset =>
-                            typeof asset.name === 'string' &&
-                            asset.name.toLowerCase().endsWith('.apk') &&
-                            typeof asset.browser_download_url === 'string' &&
-                            asset.browser_download_url.length > 0
-                        );
-
-                        if (apkAsset) {
-                            updateProgress(100, 'اكتمل تجهيز ملف APK!', 'تم العثور على رابط التحميل المباشر بنجاح.', 4);
-                            showSuccessState(apkAsset.browser_download_url, appName);
-                            return;
-                        }
-                    } else if (attempt === maxAttempts) {
-                        const listRes = await fetch(`${latestReleasesApiUrl}&${cacheBust}`, {
-                            method: 'GET',
-                            headers: headers,
-                            cache: 'no-store'
-                        });
-                        if (listRes.ok) {
-                            const releasesList = await listRes.json();
-                            if (Array.isArray(releasesList)) {
-                                for (const rel of releasesList) {
-                                    const relAssets = Array.isArray(rel.assets) ? rel.assets : [];
-                                    const foundApk = relAssets.find(a =>
-                                        typeof a.name === 'string' &&
-                                        a.name.toLowerCase().endsWith('.apk') &&
-                                        typeof a.browser_download_url === 'string' &&
-                                        a.browser_download_url.length > 0
-                                    );
-                                    if (foundApk) {
-                                        updateProgress(100, 'اكتمل تجهيز ملف APK!', 'تم استخراج رابط التحميل بنجاح.', 4);
-                                        showSuccessState(foundApk.browser_download_url, appName);
-                                        return;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } catch (e) {
-                    console.error(`Release fetch attempt ${attempt} failed:`, e);
-                }
-
-                if (attempt < maxAttempts) {
-                    await new Promise(resolve => setTimeout(resolve, retryDelayMs));
-                }
+            if (state.canvas.tab === 'code') {
+                previewView.classList.add('hidden');
+                codeView.classList.remove('hidden');
+                return;
             }
 
-            handleBuildFailure('تم بناء التطبيق ولكن تعذر العثور على رابط ملف APK في الإصدار النهائي.');
-        }
+            previewView.classList.remove('hidden');
+            codeView.classList.add('hidden');
 
-        function showSuccessState(downloadUrl, appName) {
-            isBuilding = false;
-            setButtonLoadingState(false);
+            iframe.classList.add('hidden');
+            docView.classList.add('hidden');
+            emptyView.classList.add('hidden');
 
-            document.getElementById('building-card').classList.add('hidden');
-            document.getElementById('error-card').classList.add('hidden');
-
-            const successCard = document.getElementById('success-card');
-            successCard.classList.remove('hidden');
-
-            document.getElementById('final-app-name').textContent = appName;
-            const downloadBtn = document.getElementById('download-apk-btn');
-            downloadBtn.href = downloadUrl;
-
-            // توليد معرّف حزمة جديد تلقائياً للعملية القادمة
-            generateRandomPackageId();
-
-            showToast('مبروك! ملف APK جاهز للتحميل الآن.', 'success');
-            lucide.createIcons();
-        }
-
-        function handleBuildFailure(message) {
-            if (pollingInterval) {
-                clearInterval(pollingInterval);
-                pollingInterval = null;
+            if (!state.canvas.content) {
+                emptyView.classList.remove('hidden');
+                return;
             }
-            isBuilding = false;
-            setButtonLoadingState(false);
 
-            document.getElementById('building-card').classList.add('hidden');
-            document.getElementById('success-card').classList.add('hidden');
-            document.getElementById('error-card').classList.remove('hidden');
-            document.getElementById('error-message').textContent = message;
-            showToast(message, 'error');
-            lucide.createIcons();
-        }
-
-        function resetBuilder() {
-            if (pollingInterval) {
-                clearInterval(pollingInterval);
-                pollingInterval = null;
+            if (state.canvas.type === 'html') {
+                iframe.classList.remove('hidden');
+                iframe.srcdoc = state.canvas.content;
+            } else if (state.canvas.type === 'image') {
+                docView.classList.remove('hidden');
+                docView.innerHTML = `<div class="flex flex-col items-center justify-center h-full gap-4"><img src="${state.canvas.content}" class="max-w-full max-h-[75vh] rounded-2xl border border-white/15 shadow-2xl"><span class="text-xs text-slate-400 font-mono">${escapeHtml(state.canvas.fileName)}</span></div>`;
+            } else if (state.canvas.type === 'markdown') {
+                docView.classList.remove('hidden');
+                docView.innerHTML = marked.parse(state.canvas.content);
+            } else {
+                docView.classList.remove('hidden');
+                docView.innerHTML = `<pre class="bg-[#0d1117] p-4 rounded-xl border border-white/10 overflow-x-auto text-xs sm:text-sm font-mono text-slate-100" dir="ltr"><code>${escapeHtml(state.canvas.content)}</code></pre>`;
             }
-            isBuilding = false;
-            setButtonLoadingState(false);
-            generateRandomPackageId();
-            document.getElementById('build-status-section').classList.add('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // ==========================================
-        // التهيئة عند فتح الصفحة
-        // ==========================================
+        function openCodeInCanvas(codeId, lang = 'code') {
+            const code = window[codeId];
+            if (!code) return;
+            const cleanLang = (lang || 'txt').replace('language-', '').trim();
+            const isHtml = cleanLang === 'html' || code.includes('<!DOCTYPE html>') || code.includes('<html');
+            setCanvasContent({
+                title: `ملف ${cleanLang.toUpperCase()}`,
+                fileName: `nova_code.${cleanLang === 'javascript' ? 'js' : cleanLang}`,
+                type: isHtml ? 'html' : 'code',
+                content: code,
+                tab: isHtml ? 'preview' : 'code'
+            });
+        }
+
+        function openDocInCanvas(cardId) {
+            const data = window[cardId];
+            if (!data) return;
+            setCanvasContent({
+                title: data.title || 'مستند',
+                fileName: `${(data.title || 'document').replace(/\s+/g, '_')}.md`,
+                type: 'markdown',
+                content: `# ${data.title || 'مستند'}\n\n${data.content || ''}`,
+                tab: 'preview'
+            });
+        }
+
+        function openModInCanvas(cardId) {
+            const data = window[cardId];
+            if (!data || !data.files || data.files.length === 0) return;
+            const firstFile = data.files[0];
+            const combined = data.files.map(f => `// === ${f.name} ===\n${f.content}`).join('\n\n');
+            setCanvasContent({
+                title: data.title || 'ملفات المود',
+                fileName: firstFile.name || 'mod_files.txt',
+                type: 'code',
+                content: combined,
+                tab: 'code'
+            });
+        }
+
+        function openFileInCanvas(att) {
+            if (!att) return;
+            if (att.type && att.type.startsWith('image/')) {
+                setCanvasContent({
+                    title: att.name,
+                    fileName: att.name,
+                    type: 'image',
+                    content: att.dataUrl,
+                    tab: 'preview'
+                });
+                return;
+            }
+            try {
+                const decoded = decodeURIComponent(escape(atob(att.base64 || '')));
+                const isHtml = att.name.endsWith('.html') || att.name.endsWith('.htm');
+                const isMd = att.name.endsWith('.md');
+                setCanvasContent({
+                    title: att.name,
+                    fileName: att.name,
+                    type: isHtml ? 'html' : (isMd ? 'markdown' : 'code'),
+                    content: decoded,
+                    tab: isHtml || isMd ? 'preview' : 'code'
+                });
+            } catch (e) {
+                showToast('تم إرفاق الملف بنجاح', 'info');
+            }
+        }
+
+        function downloadCanvasFile() {
+            if (!state.canvas.content) return;
+            if (state.canvas.type === 'image') {
+                const a = document.createElement('a');
+                a.href = state.canvas.content;
+                a.download = state.canvas.fileName || 'nova_image.png';
+                a.click();
+                return;
+            }
+            const blob = new Blob([state.canvas.content], { type: 'text/plain;charset=utf-8' });
+            triggerDownload(blob, state.canvas.fileName || 'nova_file.txt');
+            showToast('تم تحميل الملف من Canvas', 'success');
+        }
+
+        function copyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('تم النسخ إلى الحافظة', 'success');
+        }
+
+        function openPreviewModal(codeId) {
+            const code = window[codeId];
+            if (!code) return;
+            const iframe = document.getElementById('preview-iframe');
+            iframe.srcdoc = code;
+            document.getElementById('preview-download-btn').onclick = () => downloadHtmlFile(codeId);
+            document.getElementById('preview-modal').classList.remove('hidden');
+        }
+
+        function closePreviewModal() {
+            document.getElementById('preview-modal').classList.add('hidden');
+            document.getElementById('preview-iframe').srcdoc = '';
+        }
+
+        function downloadHtmlFile(codeId) {
+            const code = window[codeId];
+            if (!code) return;
+            const blob = new Blob([code], { type: 'text/html;charset=utf-8' });
+            triggerDownload(blob, 'nova_app.html');
+            showToast('تم تحميل ملف HTML بنجاح', 'success');
+        }
+
+        function openDocModal(cardId) {
+            const data = window[cardId];
+            if (!data) return;
+            document.getElementById('doc-modal-title').textContent = data.title || 'مستند';
+            document.getElementById('doc-printable-area').innerHTML = `
+                <h1 class="text-2xl font-extrabold text-slate-900 mb-6 pb-3 border-b-2 border-blue-600">${escapeHtml(data.title || '')}</h1>
+                <div class="prose max-w-none text-slate-800 space-y-3">${marked.parse(data.content || '')}</div>
+            `;
+            document.getElementById('doc-pdf-btn').onclick = () => downloadDocPDF(cardId);
+            document.getElementById('doc-modal').classList.remove('hidden');
+        }
+
+        function closeDocModal() {
+            document.getElementById('doc-modal').classList.add('hidden');
+        }
+
+        function downloadDocPDF(cardId) {
+            const data = window[cardId];
+            if (!data) return;
+            showToast('جاري تجهيز ملف PDF بالعربية...', 'info');
+            const el = document.createElement('div');
+            el.dir = 'rtl';
+            el.style.padding = '30px';
+            el.style.fontFamily = 'Cairo, sans-serif';
+            el.style.color = '#0f172a';
+            el.style.background = '#ffffff';
+            el.innerHTML = `
+                <h1 style="font-size:24px; font-weight:800; color:#1e3a8a; border-bottom:2px solid #3b82f6; padding-bottom:10px; margin-bottom:20px;">${escapeHtml(data.title || '')}</h1>
+                <div style="font-size:14px; line-height:1.9;">${marked.parse(data.content || '')}</div>
+            `;
+            document.body.appendChild(el);
+            html2pdf().set({
+                margin: 10,
+                filename: `${(data.title || 'document').replace(/\s+/g, '_')}.pdf`,
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            }).from(el).save().then(() => {
+                document.body.removeChild(el);
+                showToast('تم تحميل ملف PDF بنجاح', 'success');
+            });
+        }
+
+        function downloadDocTxt(cardId) {
+            const data = window[cardId];
+            if (!data) return;
+            const blob = new Blob([`${data.title}\n\n${data.content}`], { type: 'text/plain;charset=utf-8' });
+            triggerDownload(blob, `${(data.title || 'document').replace(/\s+/g, '_')}.txt`);
+        }
+
+        async function downloadModZip(cardId) {
+            const data = window[cardId];
+            if (!data || !data.files) return;
+            showToast('جاري ضغط ملفات المود...', 'info');
+            const zip = new JSZip();
+            data.files.forEach(file => {
+                zip.file(file.name, file.content);
+            });
+            const blob = await zip.generateAsync({ type: 'blob' });
+            triggerDownload(blob, `${(data.title || 'nova_mod').replace(/\s+/g, '_')}.zip`);
+            showToast('تم تحميل حزمة المود ZIP بنجاح', 'success');
+        }
+
+        function openPresentationModal(cardId) {
+            const data = window[cardId];
+            if (!data || !data.slides || data.slides.length === 0) return;
+            state.activePresentation = { slides: data.slides, index: 0, title: data.title || 'عرض تقديمي' };
+            document.getElementById('pres-title').textContent = state.activePresentation.title;
+            renderCurrentSlide();
+            document.getElementById('presentation-modal').classList.remove('hidden');
+        }
+
+        function closePresentationModal() {
+            document.getElementById('presentation-modal').classList.add('hidden');
+        }
+
+        function renderCurrentSlide() {
+            const pres = state.activePresentation;
+            const slide = pres.slides[pres.index];
+            document.getElementById('pres-counter').textContent = `${pres.index + 1} / ${pres.slides.length}`;
+            const pointsHtml = (slide.points || []).map(p => `
+                <li class="flex items-start gap-3 text-base sm:text-xl text-slate-200 leading-relaxed">
+                    <i class="fa-solid fa-circle-check text-amber-400 mt-1.5 text-sm"></i>
+                    <span>${escapeHtml(p)}</span>
+                </li>
+            `).join('');
+            document.getElementById('pres-slide-content').innerHTML = `
+                <div class="text-xs sm:text-sm font-bold text-amber-400 tracking-wider mb-3">${escapeHtml(pres.title)} • شريحة ${pres.index + 1}</div>
+                <h2 class="text-2xl sm:text-4xl font-extrabold neon-text mb-2">${escapeHtml(slide.title || '')}</h2>
+                ${slide.subtitle ? `<p class="text-sm sm:text-lg text-slate-400 mb-8">${escapeHtml(slide.subtitle)}</p>` : '<div class="mb-6"></div>'}
+                <ul class="space-y-4">${pointsHtml}</ul>
+            `;
+        }
+
+        function nextSlide() {
+            if (state.activePresentation.index < state.activePresentation.slides.length - 1) {
+                state.activePresentation.index++;
+                renderCurrentSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (state.activePresentation.index > 0) {
+                state.activePresentation.index--;
+                renderCurrentSlide();
+            }
+        }
+
+        function initInteractiveCanvasElements() {
+            document.querySelectorAll('canvas[data-prompt]').forEach(canvas => {
+                const ctx = canvas.getContext('2d');
+                const width = canvas.width = 800;
+                const height = canvas.height = 450;
+                const title = canvas.getAttribute('data-title') || 'Nova AI Art';
+                const prompt = canvas.getAttribute('data-prompt') || '';
+
+                const grad = ctx.createLinearGradient(0, 0, width, height);
+                grad.addColorStop(0, '#09090b');
+                grad.addColorStop(0.5, '#1e1b4b');
+                grad.addColorStop(1, '#0f172a');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 34px Cairo, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(title, width / 2, height / 2 - 15);
+                
+                ctx.fillStyle = '#93c5fd';
+                ctx.font = '16px Fira Code, monospace';
+                ctx.fillText(prompt.slice(0, 60) + (prompt.length > 60 ? '...' : ''), width / 2, height / 2 + 25);
+            });
+        }
+
+        function triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        // ======================== 12. تهيئة التطبيق عند التحميل ========================
         document.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-            restoreSavedAppFields();
-            renderAppIcon();
-
-            document.getElementById('app-name').addEventListener('input', () => {
-                persistAppFields();
-                renderAppIcon();
-            });
-            document.getElementById('package-id').addEventListener('input', persistAppFields);
-            document.getElementById('html-code-editor').addEventListener('input', renderAppIcon);
-
-            // دعم السحب والإفلات لملف HTML
-            const dropZone = document.getElementById('drop-zone');
-            if (dropZone) {
-                ['dragenter', 'dragover'].forEach(evtName => {
-                    dropZone.addEventListener(evtName, (e) => {
-                        e.preventDefault();
-                        dropZone.classList.add('border-blue-500', 'bg-blue-50/60');
-                    });
-                });
-                ['dragleave', 'drop'].forEach(evtName => {
-                    dropZone.addEventListener(evtName, (e) => {
-                        e.preventDefault();
-                        dropZone.classList.remove('border-blue-500', 'bg-blue-50/60');
-                    });
-                });
-                dropZone.addEventListener('drop', (e) => {
-                    const file = e.dataTransfer?.files?.[0];
-                    if (file) {
-                        const dt = new DataTransfer();
-                        dt.items.add(file);
-                        const input = document.getElementById('html-file-input');
-                        input.files = dt.files;
-                        handleFileSelect({ target: input });
-                    }
-                });
-            }
+            renderModes();
+            updateEngineBadge();
+            initSpeechRecognition();
+            createNewChat(true);
+            renderCanvasViews();
         });
     </script>
 </body>
