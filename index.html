@@ -293,6 +293,7 @@ Always generate real, complete, user-specific mod files based on the user's requ
 Return ONLY valid JSON (no markdown fences, no extra text) with this exact schema:
 {
   "summary": "short Arabic summary of what was built",
+  "mod_name": "English_Snake_Case_Mod_Name_e.g_Fire_Sword_Mod",
   "modName": "optional_clean_mod_name",
   "files": [
     { "path": "ModSmith_BP/manifest.json", "content": "{...}" }
@@ -349,7 +350,12 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
         let historyPushedForDrawer = false;
 
         function setActiveModName(name) {
-            const clean = String(name || '').trim().replace(/[\\/:*?"<>|]/g, '_');
+            const asciiClean = String(name || '')
+                .replace(/[^A-Za-z0-9._-]+/g, '_')
+                .replace(/^_+|_+$/g, '')
+                .replace(/_+/g, '_');
+            const fallbackClean = String(name || '').trim().replace(/[\\/:*?"<>|]/g, '_');
+            const clean = asciiClean || fallbackClean;
             if (!clean) return;
             activeModName = clean;
             localStorage.setItem(STORAGE_KEYS.modName, activeModName);
@@ -588,17 +594,39 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
         }
 
         function executeToolPlan(plan, mode, usedModelLabel = '') {
-            if (plan?.modName) setActiveModName(plan.modName);
-
+            const incomingModName = plan?.mod_name || plan?.modName;
+            if (incomingModName) setActiveModName(incomingModName);
             const customFiles = Array.isArray(plan?.files) ? plan.files : [];
             const calls = Array.isArray(plan?.tool_calls) ? plan.tool_calls : [];
             const executed = [];
 
-            for (const f of customFiles) {
-                const safePath = sanitizePath(f?.path);
-                if (!safePath || typeof f?.content !== 'string') continue;
-                recordModifiedMod(safePath, f.content);
-                executed.push({ tool: 'custom_file', path: safePath, text: f.content });
+            if (customFiles.length) {
+                for (const f of customFiles) {
+                    const p = sanitizePath(f?.path);
+                    if (!p) continue;
+                    const content = typeof f?.content === 'string'
+                        ? f.content
+                        : JSON.stringify(f?.content ?? {}, null, 2);
+                    recordModifiedMod(p, content);
+                    executed.push({ tool: 'custom_file', path: p, text: content });
+                }
+            }
+
+            if (customFiles.length && !calls.length) {
+                const verLabel = bumpModVersion();
+                const validationErrors = validateWorkspaceFiles();
+                const summaryLines = executed.map(x => `• \`${x.path}\``).join('\n');
+                const modelLine = usedModelLabel ? ` — **الموديل:** \`${usedModelLabel}\`` : '';
+                const checkLine = validationErrors.length
+                    ? `\n\n⚠️ **الفحص:** ${validationErrors.join(' | ')}`
+                    : `\n\n✅ **الفحص:** JSON سليم — **النسخة:** \`${verLabel}\`${modelLine}`;
+                return {
+                    text: `${plan.summary || 'تم تجهيز المود بنجاح.'}\n\n**الإضافات والملفات:**\n${summaryLines}${checkLine}`,
+                    downloadCard: {
+                        name: getDownloadFileName(incomingModName || activeModName),
+                        fileCount: Object.keys(modFileStore).length
+                    }
+                };
             }
 
             for (const c of calls) {
@@ -815,16 +843,16 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
                         <span class="truncate font-mono text-[11px] text-white" dir="ltr">${escapeHtml(item.path)}</span>
                         <span class="text-[10px] text-textMuted shrink-0">${escapeHtml(item.updatedAt || '')}</span>
                     `;
-                    row.onclick = () => { closeDrawer(); openFileModal(item.path); };
+                    row.onclick = () => openFileModal(item.path);
                     modsEl.appendChild(row);
                 });
             }
 
+            const sessionsEl = el('sessionsList');
+            sessionsEl.innerHTML = '';
             const filteredSessions = sessions.filter(s => !q || (s.title || '').toLowerCase().includes(q));
-            const sessEl = el('sessionsList');
-            sessEl.innerHTML = '';
             if (!filteredSessions.length) {
-                sessEl.innerHTML = '<div class="text-textMuted py-1">لا توجد محادثات سابقة</div>';
+                sessionsEl.innerHTML = '<div class="text-textMuted py-1">لا توجد محادثات محفوظة</div>';
             } else {
                 filteredSessions.forEach(s => {
                     const row = document.createElement('button');
@@ -836,14 +864,22 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
                     `;
                     row.onclick = () => {
                         currentSessionId = s.id;
-                        applyMode(s.mode || 'bedrock');
                         chatHistory = Array.isArray(s.messages) ? s.messages : [];
+                        if (s.mode) applyMode(s.mode);
                         renderChat();
                         closeDrawer();
                     };
-                    sessEl.appendChild(row);
+                    sessionsEl.appendChild(row);
                 });
             }
+        }
+
+        function base64ToUint8Array(base64) {
+            const binary = atob(base64);
+            const len = binary.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+            return bytes;
         }
 
         async function downloadBundle(customName = null) {
@@ -868,17 +904,40 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
                         zip.file(p, String(val ?? ''));
                     }
                 }
-                const blob = await zip.generateAsync({ type: 'blob' });
+                const base64Zip = await zip.generateAsync({ type: 'base64' });
                 const fileName = getDownloadFileName(customName);
-                const url = URL.createObjectURL(blob);
+                const mimeType = 'application/octet-stream';
+
+                // 1) Web Share API with File (الأفضل في Android WebView / APK لفتح ماين كرافت أو الحفظ)
+                try {
+                    const bytes = base64ToUint8Array(base64Zip);
+                    const fileObj = new File([bytes], fileName, { type: mimeType });
+                    if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [fileObj] }))) {
+                        await navigator.share({
+                            title: fileName,
+                            text: `ModSmith Add-on: ${fileName}`,
+                            files: [fileObj]
+                        });
+                        showToast(`تمت مشاركة/حفظ ${fileName}`);
+                        return;
+                    }
+                } catch (shareErr) {
+                    if (shareErr?.name === 'AbortError') {
+                        showToast('تم إلغاء المشاركة');
+                        return;
+                    }
+                }
+
+                // 2) Fallback: data:application/octet-stream;base64,... (تجنب قيود blob: في WebView)
+                const dataUrl = `data:${mimeType};base64,${base64Zip}`;
                 const a = document.createElement('a');
-                a.href = url;
+                a.href = dataUrl;
                 a.download = fileName;
+                a.rel = 'noopener';
                 document.body.appendChild(a);
                 a.click();
                 a.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 1500);
-                showToast(`تم تجهيز ${fileName}`);
+                showToast(`تم بدء تنزيل ${fileName}`);
             } catch (err) {
                 showToast(`فشل التصدير: ${err?.message || 'خطأ غير معروف'}`);
             } finally {
