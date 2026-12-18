@@ -55,7 +55,7 @@
             -webkit-font-smoothing: antialiased;
             user-select: none;
         }
-        input, textarea, pre, code, .selectable {
+        input, textarea, pre, code, select, .selectable {
             user-select: text;
             -webkit-user-select: text;
         }
@@ -165,12 +165,23 @@
 
         <div class="p-3 rounded-xl bg-amoled border border-white/10 flex flex-col gap-2">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-white">إعدادات API (Gemini)</span>
+                <span class="text-xs font-semibold text-white">إعدادات API</span>
                 <span id="apiKeyStatus" class="text-[10px] text-amber-400">غير مفعّل</span>
             </div>
-            <input id="apiKeyInput" type="password" dir="ltr" placeholder="AIza..." class="w-full min-h-[40px] px-2.5 rounded-lg bg-surface border border-white/10 text-xs text-white focus:outline-none selectable">
-            <div class="flex items-center gap-2">
-                <button id="saveApiKeyBtn" type="button" class="flex-1 min-h-[36px] rounded-lg bg-voiceBlue text-white text-xs font-semibold">حفظ المفتاح</button>
+
+            <select id="providerSelect" class="w-full min-h-[38px] px-2.5 rounded-lg bg-surface border border-white/10 text-xs text-white focus:outline-none">
+                <option value="gemini">Gemini (تبديل تلقائي للموديلات)</option>
+                <option value="groq">Groq (مجاني وفائق السرعة)</option>
+            </select>
+
+            <label class="text-[10px] text-textMuted">مفتاح Gemini API</label>
+            <input id="apiKeyInput" type="password" dir="ltr" placeholder="AIza..." class="w-full min-h-[38px] px-2.5 rounded-lg bg-surface border border-white/10 text-xs text-white focus:outline-none selectable">
+
+            <label class="text-[10px] text-textMuted">مفتاح Groq API (اختياري)</label>
+            <input id="groqKeyInput" type="password" dir="ltr" placeholder="gsk_..." class="w-full min-h-[38px] px-2.5 rounded-lg bg-surface border border-white/10 text-xs text-white focus:outline-none selectable">
+
+            <div class="flex items-center gap-2 pt-0.5">
+                <button id="saveApiKeyBtn" type="button" class="flex-1 min-h-[36px] rounded-lg bg-voiceBlue text-white text-xs font-semibold">حفظ وفحص</button>
                 <button id="clearApiKeyBtn" type="button" class="min-h-[36px] px-3 rounded-lg bg-surface text-textMuted hover:text-red-400 text-xs">مسح</button>
             </div>
         </div>
@@ -241,8 +252,14 @@
 
         const AGENT_CONFIG = {
             provider: 'gemini',
-            endpoint: '/api/chat',
-            timeoutMs: 25000
+            timeoutMs: 25000,
+            geminiModels: [
+                'gemini-3.5-flash-lite',
+                'gemini-2.5-flash-lite',
+                'gemini-2.0-flash',
+                'gemini-3-flash-preview'
+            ],
+            groqModel: 'llama-3.3-70b-versatile'
         };
 
         const MOD_TOOLS_DB = {
@@ -293,11 +310,10 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             toolsDb: 'modsmith_tools_db_v1',
             modName: 'modsmith_active_mod_name_v1',
             modVersion: 'modsmith_active_mod_version_v1',
-            apiKey: 'modsmith_gemini_api_key_v1'
+            apiKey: 'modsmith_gemini_api_key_v1',
+            groqKey: 'modsmith_groq_api_key_v1',
+            provider: 'modsmith_api_provider_v1'
         };
-
-        const ARCHIVE_EXT_RE = /\.(mcaddon|mcpack|zip)$/i;
-        const TEXT_EXT_RE = /\.(json|mcmeta|js|ts|java|txt|mcfunction|lang|md)$/i;
 
         const el = id => document.getElementById(id);
         const loadJson = (k, fb) => {
@@ -316,6 +332,8 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
         let activeModName = localStorage.getItem(STORAGE_KEYS.modName) || '';
         let activeModVersion = Number(localStorage.getItem(STORAGE_KEYS.modVersion) || '1.0');
         let userApiKey = (localStorage.getItem(STORAGE_KEYS.apiKey) || '').trim();
+        let groqApiKey = (localStorage.getItem(STORAGE_KEYS.groqKey) || '').trim();
+        let activeProvider = localStorage.getItem(STORAGE_KEYS.provider) || 'gemini';
         let toolsDb = loadJson(STORAGE_KEYS.toolsDb, MOD_TOOLS_DB);
         let modMemory = loadJson(STORAGE_KEYS.memory, []);
         let sessions = loadJson(STORAGE_KEYS.sessions, []);
@@ -370,7 +388,7 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             t.textContent = msg;
             t.classList.remove('hidden');
             clearTimeout(showToast._timer);
-            showToast._timer = setTimeout(() => t.classList.add('hidden'), 2200);
+            showToast._timer = setTimeout(() => t.classList.add('hidden'), 2600);
         }
 
         function escapeHtml(s) {
@@ -412,45 +430,15 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             let recipeObj;
             if (mode === 'datapack') {
                 recipeObj = kind === 'smelting'
-                    ? {
-                        type: 'minecraft:smelting',
-                        ingredient: { item: mat.id },
-                        result: outputId,
-                        experience: 0.35,
-                        cookingtime: 200
-                    }
-                    : {
-                        type: 'minecraft:crafting_shaped',
-                        pattern,
-                        key: { M: { item: mat.id }, S: { item: mat.stick } },
-                        result: { item: outputId, count }
-                    };
+                    ? { type: 'minecraft:smelting', ingredient: { item: mat.id }, result: outputId, experience: 0.35, cookingtime: 200 }
+                    : { type: 'minecraft:crafting_shaped', pattern, key: { M: { item: mat.id }, S: { item: mat.stick } }, result: { item: outputId, count } };
             } else {
                 recipeObj = kind === 'smelting'
-                    ? {
-                        format_version: '1.20.10',
-                        'minecraft:recipe_furnace': {
-                            description: { identifier: `${ns}:${rawOut}` },
-                            tags: ['furnace', 'blast_furnace'],
-                            input: mat.id,
-                            output: outputId
-                        }
-                    }
-                    : {
-                        format_version: '1.20.10',
-                        'minecraft:recipe_shaped': {
-                            description: { identifier: `${ns}:${rawOut}` },
-                            tags: ['crafting_table'],
-                            pattern,
-                            key: { M: { item: mat.id }, S: { item: mat.stick } },
-                            result: { item: outputId, count }
-                        }
-                    };
+                    ? { format_version: '1.20.10', 'minecraft:recipe_furnace': { description: { identifier: `${ns}:${rawOut}` }, tags: ['furnace', 'blast_furnace'], input: mat.id, output: outputId } }
+                    : { format_version: '1.20.10', 'minecraft:recipe_shaped': { description: { identifier: `${ns}:${rawOut}` }, tags: ['crafting_table'], pattern, key: { M: { item: mat.id }, S: { item: mat.stick } }, result: { item: outputId, count } } };
             }
 
-            const path = mode === 'datapack'
-                ? `data/${ns}/recipes/${rawOut}.json`
-                : `recipes/${rawOut}.json`;
+            const path = mode === 'datapack' ? `data/${ns}/recipes/${rawOut}.json` : `recipes/${rawOut}.json`;
             const text = JSON.stringify(recipeObj, null, 2);
             recordModifiedMod(path, text);
             return { path, text };
@@ -464,18 +452,14 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             const count = Math.max(1, Math.min(64, Number(args?.count) || 1));
 
             const table = {
-                pools: [
-                    {
-                        rolls: 1,
-                        entries: [
-                            {
-                                type: 'minecraft:item',
-                                name: itemId,
-                                functions: count > 1 ? [{ function: 'minecraft:set_count', count }] : []
-                            }
-                        ]
-                    }
-                ]
+                pools: [{
+                    rolls: 1,
+                    entries: [{
+                        type: 'minecraft:item',
+                        name: itemId,
+                        functions: count > 1 ? [{ function: 'minecraft:set_count', count }] : []
+                    }]
+                }]
             };
             const path = `loot_tables/entities/${mob}.json`;
             const text = JSON.stringify(table, null, 2);
@@ -493,44 +477,14 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
 
             const bpManifest = {
                 format_version: 2,
-                header: {
-                    name: `${name} BP`,
-                    description: `${description} (Behavior Pack)`,
-                    uuid: bpHeaderUuid,
-                    version: [1, 0, 0],
-                    min_engine_version: [1, 20, 10]
-                },
-                modules: [
-                    {
-                        type: 'data',
-                        uuid: bpModuleUuid,
-                        version: [1, 0, 0]
-                    }
-                ],
-                dependencies: [
-                    {
-                        uuid: rpHeaderUuid,
-                        version: [1, 0, 0]
-                    }
-                ]
+                header: { name: `${name} BP`, description: `${description} (Behavior Pack)`, uuid: bpHeaderUuid, version: [1, 0, 0], min_engine_version: [1, 20, 10] },
+                modules: [{ type: 'data', uuid: bpModuleUuid, version: [1, 0, 0] }],
+                dependencies: [{ uuid: rpHeaderUuid, version: [1, 0, 0] }]
             };
-
             const rpManifest = {
                 format_version: 2,
-                header: {
-                    name: `${name} RP`,
-                    description: `${description} (Resource Pack)`,
-                    uuid: rpHeaderUuid,
-                    version: [1, 0, 0],
-                    min_engine_version: [1, 20, 10]
-                },
-                modules: [
-                    {
-                        type: 'resources',
-                        uuid: rpModuleUuid,
-                        version: [1, 0, 0]
-                    }
-                ]
+                header: { name: `${name} RP`, description: `${description} (Resource Pack)`, uuid: rpHeaderUuid, version: [1, 0, 0], min_engine_version: [1, 20, 10] },
+                modules: [{ type: 'resources', uuid: rpModuleUuid, version: [1, 0, 0] }]
             };
 
             const bpPath = 'ModSmith_BP/manifest.json';
@@ -548,17 +502,7 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             const className = itemId.split('_').map(p => p ? p[0].toUpperCase() + p.slice(1) : '').join('') + 'Item';
             const pkgPath = pkg.replace(/\./g, '/');
             const path = `src/main/java/${pkgPath}/item/${className}.java`;
-            const text = [
-                `package ${pkg}.item;`,
-                '',
-                'import net.minecraft.item.Item;',
-                '',
-                `public class ${className} extends Item {`,
-                `    public ${className}(Settings settings) {`,
-                '        super(settings);',
-                '    }',
-                '}'
-            ].join('\n');
+            const text = `package ${pkg}.item;\n\nimport net.minecraft.item.Item;\n\npublic class ${className} extends Item {\n    public ${className}(Settings settings) {\n        super(settings);\n    }\n}`;
             recordModifiedMod(path, text);
             return { path, text };
         }
@@ -570,8 +514,7 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             if (modFileStore[fileName]) {
                 try { current = JSON.parse(modFileStore[fileName]); } catch { current = {}; }
             }
-            const merged = { ...current, ...updates };
-            const text = JSON.stringify(merged, null, 2);
+            const text = JSON.stringify({ ...current, ...updates }, null, 2);
             recordModifiedMod(fileName, text);
             return { path: fileName, text };
         }
@@ -584,7 +527,6 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             canvas.width = size;
             canvas.height = size;
             const ctx = canvas.getContext('2d');
-
             const palettes = {
                 asphalt: ['#2b2d30', '#35383c', '#232528', '#42464b'],
                 gravel: ['#c9c2b2', '#b8b09f', '#d6cfc0', '#9f9788'],
@@ -594,15 +536,12 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             const pal = palettes[style] || palettes.gravel;
             ctx.fillStyle = pal[0];
             ctx.fillRect(0, 0, size, size);
-
             for (let y = 0; y < size; y += 2) {
                 for (let x = 0; x < size; x += 2) {
-                    const c = pal[Math.floor(Math.random() * pal.length)];
-                    ctx.fillStyle = c;
+                    ctx.fillStyle = pal[Math.floor(Math.random() * pal.length)];
                     ctx.fillRect(x, y, 2, 2);
                 }
             }
-
             const dataUrl = canvas.toDataURL('image/png');
             const path = `textures/blocks/${name}.png`;
             recordModifiedMod(path, dataUrl);
@@ -617,31 +556,18 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             const buffer = new ArrayBuffer(44 + numSamples * 2);
             const view = new DataView(buffer);
             const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
-
-            writeStr(0, 'RIFF');
-            view.setUint32(4, 36 + numSamples * 2, true);
-            writeStr(8, 'WAVE');
-            writeStr(12, 'fmt ');
-            view.setUint32(16, 16, true);
-            view.setUint16(20, 1, true);
-            view.setUint16(22, 1, true);
-            view.setUint32(24, sampleRate, true);
-            view.setUint32(28, sampleRate * 2, true);
-            view.setUint16(32, 2, true);
-            view.setUint16(34, 16, true);
-            writeStr(36, 'data');
-            view.setUint32(40, numSamples * 2, true);
-
+            writeStr(0, 'RIFF'); view.setUint32(4, 36 + numSamples * 2, true); writeStr(8, 'WAVE');
+            writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+            writeStr(36, 'data'); view.setUint32(40, numSamples * 2, true);
             const isCrusher = String(args?.kind || '').includes('crusher');
             for (let i = 0; i < numSamples; i++) {
                 const t = i / sampleRate;
                 const wave = isCrusher
                     ? (Math.random() * 2 - 1) * 0.45 * Math.sin(t * Math.PI * 14)
                     : Math.sin(2 * Math.PI * 62 * t) * 0.35 + Math.sin(2 * Math.PI * 124 * t) * 0.15;
-                const s = Math.max(-1, Math.min(1, wave));
-                view.setInt16(44 + i * 2, s * 0x7fff, true);
+                view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, wave)) * 0x7fff, true);
             }
-
             const bytes = new Uint8Array(buffer);
             let bin = '';
             for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -655,15 +581,13 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             const errors = [];
             for (const [p, content] of Object.entries(modFileStore)) {
                 if (p.toLowerCase().endsWith('.json')) {
-                    try { JSON.parse(content); } catch (err) {
-                        errors.push(`خطأ JSON في ${p}`);
-                    }
+                    try { JSON.parse(content); } catch { errors.push(`خطأ JSON في ${p}`); }
                 }
             }
             return errors;
         }
 
-        function executeToolPlan(plan, mode) {
+        function executeToolPlan(plan, mode, usedModelLabel = '') {
             if (plan?.modName) setActiveModName(plan.modName);
 
             const customFiles = Array.isArray(plan?.files) ? plan.files : [];
@@ -673,9 +597,8 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             for (const f of customFiles) {
                 const safePath = sanitizePath(f?.path);
                 if (!safePath || typeof f?.content !== 'string') continue;
-                const contentStr = f.content;
-                recordModifiedMod(safePath, contentStr);
-                executed.push({ tool: 'custom_file', path: safePath, text: contentStr });
+                recordModifiedMod(safePath, f.content);
+                executed.push({ tool: 'custom_file', path: safePath, text: f.content });
             }
 
             for (const c of calls) {
@@ -691,27 +614,17 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
                 if (res) executed.push({ tool: c.tool, ...res });
             }
             if (!executed.length) {
-                return { text: plan?.summary || 'تم التحليل من Gemini API دون توليد ملفات جديدة.', downloadCard: null };
+                return { text: plan?.summary || 'تم التحليل دون توليد ملفات جديدة.', downloadCard: null };
             }
             const verLabel = bumpModVersion();
             const validationErrors = validateWorkspaceFiles();
-            const summaryLines = executed.map(x => {
-                if (x.tool === 'custom_file') return `• **ملف مولّد:** \`${x.path}\``;
-                if (x.tool === 'create_manifest') return `• **ملف التعريف:** \`${x.path}\``;
-                if (x.tool === 'create_recipe') return `• **وصفة صناعة:** \`${x.path}\``;
-                if (x.tool === 'create_loot_table') return `• **جدول غنائم:** \`${x.path}\``;
-                if (x.tool === 'create_fabric_item') return `• **عنصر Fabric:** \`${x.path}\``;
-                if (x.tool === 'patch_json_file') return `• **تعديل ملف:** \`${x.path}\``;
-                if (x.tool === 'create_texture') return `• **تكستر 64×64 (PNG):** \`${x.path}\``;
-                if (x.tool === 'create_sound') return `• **صوت محرك/مؤثر (WAV):** \`${x.path}\``;
-                return `• \`${x.path}\``;
-            }).join('\n');
+            const summaryLines = executed.map(x => `• \`${x.path}\``).join('\n');
+            const modelLine = usedModelLabel ? ` — **الموديل:** \`${usedModelLabel}\`` : '';
             const checkLine = validationErrors.length
                 ? `\n\n⚠️ **الفحص:** ${validationErrors.join(' | ')}`
-                : `\n\n✅ **الفحص:** جميع ملفات JSON سليمة — **النسخة:** \`${verLabel}\``;
-            const note = mode === 'fabric' ? '\n\nملاحظة: ملفات مصدر فقط؛ بناء `.jar` عبر Gradle يتطلب سيرفر/Docker خارج المتصفح.' : '';
+                : `\n\n✅ **الفحص:** JSON سليم — **النسخة:** \`${verLabel}\`${modelLine}`;
             return {
-                text: `${plan.summary || 'تم تجهيز المود بنجاح عبر Gemini API.'}\n\n**الإضافات والملفات التي تمت:**\n${summaryLines}${checkLine}${note}`,
+                text: `${plan.summary || 'تم تجهيز المود بنجاح.'}\n\n**الإضافات والملفات:**\n${summaryLines}${checkLine}`,
                 downloadCard: {
                     name: getDownloadFileName(),
                     fileCount: Object.keys(modFileStore).length
@@ -734,35 +647,6 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             }
             return `<pre class="p-3 rounded-xl bg-codeBg border border-white/10 overflow-x-auto text-xs">${escapeHtml(mdText)}</pre>`;
         }
-
-        if (window.marked && window.marked.Renderer) {
-            const renderer = new marked.Renderer();
-            renderer.code = function(codeOrToken, infostring) {
-                const codeText = typeof codeOrToken === 'object' ? codeOrToken.text : codeOrToken;
-                const info = (typeof codeOrToken === 'object' ? codeOrToken.lang : infostring || '').trim();
-                const label = info || 'code';
-                const id = 'cb_' + Math.random().toString(36).slice(2, 9);
-                return `<div class="my-3 rounded-xl overflow-hidden bg-codeBg border border-white/10" dir="ltr">
-                    <div class="flex items-center justify-between px-3 py-1.5 border-b border-white/10 text-xs text-textMuted">
-                        <span class="truncate">${escapeHtml(label)}</span>
-                        <button type="button" onclick="window.copyBlock('${id}')" class="hover:text-white px-2 py-1">نسخ</button>
-                    </div>
-                    <pre class="p-3 overflow-x-auto text-xs"><code id="${id}">${escapeHtml(codeText)}</code></pre>
-                </div>`;
-            };
-            marked.setOptions({ renderer, breaks: true, gfm: true });
-        }
-
-        window.copyBlock = id => {
-            const node = el(id);
-            if (!node) return;
-            const text = node.textContent;
-            if (navigator.clipboard?.writeText) {
-                navigator.clipboard.writeText(text).then(() => showToast('تم النسخ')).catch(() => fallbackCopy(text));
-            } else {
-                fallbackCopy(text);
-            }
-        };
 
         function fallbackCopy(text) {
             try {
@@ -931,10 +815,7 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
                         <span class="truncate font-mono text-[11px] text-white" dir="ltr">${escapeHtml(item.path)}</span>
                         <span class="text-[10px] text-textMuted shrink-0">${escapeHtml(item.updatedAt || '')}</span>
                     `;
-                    row.onclick = () => {
-                        closeDrawer();
-                        openFileModal(item.path);
-                    };
+                    row.onclick = () => { closeDrawer(); openFileModal(item.path); };
                     modsEl.appendChild(row);
                 });
             }
@@ -982,8 +863,7 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
                 for (const p of paths) {
                     const val = modFileStore[p];
                     if (typeof val === 'string' && val.startsWith('data:')) {
-                        const base64 = val.split(',')[1] || '';
-                        zip.file(p, base64, { base64: true });
+                        zip.file(p, val.split(',')[1] || '', { base64: true });
                     } else {
                         zip.file(p, String(val ?? ''));
                     }
@@ -1006,35 +886,49 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             }
         }
 
-        async function fetchAgentWithTimeout(promptText, mode) {
-            const rawStoredKey = localStorage.getItem(STORAGE_KEYS.apiKey);
-            const effectiveKey = String(rawStoredKey ?? userApiKey ?? '').trim();
-            userApiKey = effectiveKey;
-            updateApiKeyUi();
-
-            if (!effectiveKey) {
-                throw new Error('HTTP 401 (Missing API Key) — لم يتم العثور على مفتاح Gemini API في localStorage. افتح القائمة الجانبية وأدخل المفتاح ثم اضغط حفظ المفتاح.');
+        async function validateGeminiKeyFast(key) {
+            const clean = String(key || '').trim();
+            if (!clean) return { ok: false, reason: 'missing' };
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 10000);
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(clean)}`, {
+                    method: 'GET',
+                    signal: controller.signal
+                });
+                return { ok: res.status === 200, status: res.status, statusText: res.statusText };
+            } catch (err) {
+                return { ok: false, status: 0, statusText: err?.message || 'Network Error' };
+            } finally {
+                clearTimeout(timer);
             }
+        }
 
+        async function callGroqAgent(promptText, mode, key) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), AGENT_CONFIG.timeoutMs);
-            const endpointUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(effectiveKey)}`;
-
             try {
-                const res = await fetch(endpointUrl, {
+                const messages = [
+                    { role: 'system', content: TOOL_CALL_SYSTEM_GUIDE },
+                    ...chatHistory.slice(-6).map(m => ({
+                        role: m.role === 'model' ? 'assistant' : 'user',
+                        content: m.parts?.[0]?.text || ''
+                    })),
+                    { role: 'user', content: `Mode: ${mode}\nActiveModName: ${activeModName || 'custom_mod'}\nRequest: ${promptText}` }
+                ];
+
+                const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${key}`
+                    },
                     signal: controller.signal,
                     body: JSON.stringify({
-                        systemInstruction: { parts: [{ text: TOOL_CALL_SYSTEM_GUIDE }] },
-                        contents: [
-                            ...chatHistory.slice(-6),
-                            { role: 'user', parts: [{ text: `Mode: ${mode}\nActiveModName: ${activeModName || 'custom_mod'}\nRequest: ${promptText}` }] }
-                        ],
-                        generationConfig: {
-                            responseMimeType: 'application/json',
-                            temperature: 0.35
-                        }
+                        model: AGENT_CONFIG.groqModel,
+                        temperature: 0.35,
+                        response_format: { type: 'json_object' },
+                        messages
                     })
                 });
 
@@ -1043,26 +937,103 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
                 try { data = rawBody ? JSON.parse(rawBody) : {}; } catch { data = {}; }
 
                 if (!res.ok) {
-                    const statusText = res.statusText || 'Error';
-                    const apiError = data?.error || {};
-                    const details = [
-                        `status: ${res.status} (${statusText})`,
-                        apiError.code ? `code: ${apiError.code}` : '',
-                        apiError.status ? `grpcStatus: ${apiError.status}` : '',
-                        `message: ${apiError.message || rawBody || 'استجابة خطأ فارغة من Gemini API'}`
-                    ].filter(Boolean).join('\n');
-                    throw new Error(`Gemini API Request Failed\n${details}`);
+                    const errMsg = data?.error?.message || rawBody || 'Groq API Error';
+                    throw new Error(`Groq API Request Failed\nstatus: ${res.status} (${res.statusText || 'Error'})\nmessage: ${errMsg}`);
                 }
 
-                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const rawText = data?.choices?.[0]?.message?.content || '';
                 const plan = parsePlannerJson(rawText);
                 if (!plan) {
-                    throw new Error(`Gemini JSON Parse Error\nstatus: 200 (OK)\nmessage: فشل تحليل استجابة النموذج كـ JSON صالح.\nrawResponse: ${rawText.slice(0, 800)}`);
+                    throw new Error(`Groq JSON Parse Error\nstatus: 200 (OK)\nrawResponse: ${rawText.slice(0, 800)}`);
                 }
-                return executeToolPlan(plan, mode);
+                return executeToolPlan(plan, mode, `groq/${AGENT_CONFIG.groqModel}`);
             } finally {
                 clearTimeout(timer);
             }
+        }
+
+        async function fetchAgentWithTimeout(promptText, mode) {
+            const gemKey = String(localStorage.getItem(STORAGE_KEYS.apiKey) ?? userApiKey ?? '').trim();
+            const grqKey = String(localStorage.getItem(STORAGE_KEYS.groqKey) ?? groqApiKey ?? '').trim();
+            userApiKey = gemKey;
+            groqApiKey = grqKey;
+            updateApiKeyUi();
+
+            if (activeProvider === 'groq') {
+                if (!grqKey) {
+                    throw new Error('Missing Groq API Key — أدخل مفتاح Groq (gsk_...) في الإعدادات أو اختر Gemini.');
+                }
+                return callGroqAgent(promptText, mode, grqKey);
+            }
+
+            if (!gemKey) {
+                throw new Error('HTTP 401 (Missing API Key) — لم يتم العثور على مفتاح Gemini API في localStorage.');
+            }
+
+            const attemptErrors = [];
+            for (const model of AGENT_CONFIG.geminiModels) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), AGENT_CONFIG.timeoutMs);
+                const endpointUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(gemKey)}`;
+
+                try {
+                    const res = await fetch(endpointUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        signal: controller.signal,
+                        body: JSON.stringify({
+                            systemInstruction: { parts: [{ text: TOOL_CALL_SYSTEM_GUIDE }] },
+                            contents: [
+                                ...chatHistory.slice(-6),
+                                { role: 'user', parts: [{ text: `Mode: ${mode}\nActiveModName: ${activeModName || 'custom_mod'}\nRequest: ${promptText}` }] }
+                            ],
+                            generationConfig: {
+                                responseMimeType: 'application/json',
+                                temperature: 0.35
+                            }
+                        })
+                    });
+
+                    const rawBody = await res.text().catch(() => '');
+                    let data = {};
+                    try { data = rawBody ? JSON.parse(rawBody) : {}; } catch { data = {}; }
+
+                    if (!res.ok) {
+                        const apiError = data?.error || {};
+                        const line = `${model} -> status: ${res.status} (${res.statusText || 'Error'}) | ${apiError.message || rawBody || 'empty'}`;
+                        attemptErrors.push(line);
+                        if (res.status === 503 || res.status === 404) {
+                            continue;
+                        }
+                        throw new Error(`Gemini API Request Failed\n${attemptErrors.join('\n')}`);
+                    }
+
+                    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    const plan = parsePlannerJson(rawText);
+                    if (!plan) {
+                        throw new Error(`Gemini JSON Parse Error\nmodel: ${model}\nrawResponse: ${rawText.slice(0, 800)}`);
+                    }
+                    return executeToolPlan(plan, mode, model);
+                } catch (err) {
+                    if (err?.name === 'AbortError') {
+                        attemptErrors.push(`${model} -> status: 408 (Timeout)`);
+                        continue;
+                    }
+                    if (!String(err?.message || '').startsWith('Gemini API Request Failed')) {
+                        attemptErrors.push(`${model} -> ${err?.message || 'error'}`);
+                        continue;
+                    }
+                    throw err;
+                } finally {
+                    clearTimeout(timer);
+                }
+            }
+
+            if (grqKey) {
+                return callGroqAgent(promptText, mode, grqKey);
+            }
+
+            throw new Error(`All Gemini Models Failed (Auto-Fallback Exhausted)\n${attemptErrors.join('\n')}`);
         }
 
         async function sendMessage(rawText) {
@@ -1087,15 +1058,13 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
                 });
             } catch (err) {
                 const statusInfo = err?.name === 'AbortError'
-                    ? `status: 408 (Request Timeout)\ntimeoutMs: ${AGENT_CONFIG.timeoutMs}\nmessage: انتهت مهلة الاتصال بـ gemini-3.5-flash-lite API`
+                    ? `status: 408 (Request Timeout)\ntimeoutMs: ${AGENT_CONFIG.timeoutMs}`
                     : (err?.message || 'خطأ غير معروف');
                 chatHistory.push({
                     role: 'model',
-                    parts: [{
-                        text: `⚠️ **فشل التنفيذ عبر Gemini API (لا يوجد وكيل محلي أو قوالب احتياطية)**\n\n\`\`\`text\n${statusInfo}\n\`\`\``
-                    }]
+                    parts: [{ text: `⚠️ **فشل التنفيذ**\n\n\`\`\`text\n${statusInfo}\n\`\`\`` }]
                 });
-                showToast('فشل الاتصال بـ Gemini API');
+                showToast('فشل التنفيذ من API');
             } finally {
                 isGenerating = false;
                 el('typingIndicator').classList.add('hidden');
@@ -1110,16 +1079,10 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             el('menuBtn').onclick = () => openDrawer();
             el('closeDrawerBtn').onclick = () => closeDrawer();
             el('drawerBackdrop').onclick = () => closeDrawer();
-            el('drawerSearch').oninput = e => {
-                drawerFilter = e.target.value || '';
-                renderDrawerLists();
-            };
+            el('drawerSearch').oninput = e => { drawerFilter = e.target.value || ''; renderDrawerLists(); };
 
             el('newChatBtn').onclick = () => startFreshSession();
-            el('drawerNewChatBtn').onclick = () => {
-                startFreshSession();
-                closeDrawer();
-            };
+            el('drawerNewChatBtn').onclick = () => { startFreshSession(); closeDrawer(); };
 
             el('modeBadgeBtn').onclick = () => {
                 const order = ['bedrock', 'datapack', 'fabric'];
@@ -1140,19 +1103,51 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
                 el('chatInput').style.height = Math.min(el('chatInput').scrollHeight, 140) + 'px';
             };
 
-            el('saveApiKeyBtn').onclick = () => {
+            el('providerSelect').onchange = e => {
+                activeProvider = e.target.value === 'groq' ? 'groq' : 'gemini';
+                localStorage.setItem(STORAGE_KEYS.provider, activeProvider);
+                updateApiKeyUi();
+            };
+
+            el('saveApiKeyBtn').onclick = async () => {
                 userApiKey = (el('apiKeyInput').value || '').trim();
+                groqApiKey = (el('groqKeyInput').value || '').trim();
+                activeProvider = el('providerSelect').value === 'groq' ? 'groq' : 'gemini';
+
                 if (userApiKey) localStorage.setItem(STORAGE_KEYS.apiKey, userApiKey);
                 else localStorage.removeItem(STORAGE_KEYS.apiKey);
+
+                if (groqApiKey) localStorage.setItem(STORAGE_KEYS.groqKey, groqApiKey);
+                else localStorage.removeItem(STORAGE_KEYS.groqKey);
+
+                localStorage.setItem(STORAGE_KEYS.provider, activeProvider);
                 updateApiKeyUi();
-                showToast(userApiKey ? 'تم تفعيل مفتاح Gemini API' : 'تم مسح المفتاح');
+
+                if (activeProvider === 'groq') {
+                    showToast(groqApiKey ? 'تم حفظ مفتاح Groq' : 'أدخل مفتاح Groq');
+                    return;
+                }
+                if (!userApiKey) {
+                    showToast('تم مسح مفتاح Gemini');
+                    return;
+                }
+                const check = await validateGeminiKeyFast(userApiKey);
+                if (check.ok) {
+                    showToast('مفتاح Gemini متصل وسليم (200 OK)');
+                } else {
+                    showToast(`تحقق المفتاح: HTTP ${check.status || 'ERR'}`);
+                }
             };
+
             el('clearApiKeyBtn').onclick = () => {
                 userApiKey = '';
+                groqApiKey = '';
                 el('apiKeyInput').value = '';
+                el('groqKeyInput').value = '';
                 localStorage.removeItem(STORAGE_KEYS.apiKey);
+                localStorage.removeItem(STORAGE_KEYS.groqKey);
                 updateApiKeyUi();
-                showToast('تم مسح المفتاح');
+                showToast('تم مسح المفاتيح');
             };
 
             el('clearModsBtn').onclick = () => {
@@ -1179,16 +1174,23 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             el('closeFileModalBtn').onclick = closeFileModal;
             el('copyFileModalBtn').onclick = () => fallbackCopy(el('fileModalCode').textContent || '');
 
+            document.querySelectorAll('#quickActions [data-prompt]').forEach(btn => {
+                btn.onclick = () => sendMessage(btn.getAttribute('data-prompt') || '');
+            });
+
             window.addEventListener('popstate', () => {
                 if (drawerOpen) closeDrawer(true);
             });
         }
 
         function updateApiKeyUi() {
+            if (el('providerSelect')) el('providerSelect').value = activeProvider;
             if (el('apiKeyInput')) el('apiKeyInput').value = userApiKey;
+            if (el('groqKeyInput')) el('groqKeyInput').value = groqApiKey;
             if (el('apiKeyStatus')) {
-                el('apiKeyStatus').textContent = userApiKey ? 'مفعّل' : 'غير مفعّل';
-                el('apiKeyStatus').className = userApiKey
+                const activeKey = activeProvider === 'groq' ? groqApiKey : userApiKey;
+                el('apiKeyStatus').textContent = activeKey ? `مفعّل (${activeProvider})` : 'غير مفعّل';
+                el('apiKeyStatus').className = activeKey
                     ? 'text-[10px] text-emerald-400'
                     : 'text-[10px] text-amber-400';
             }
@@ -1210,6 +1212,13 @@ Return ONLY valid JSON (no markdown fences, no extra text) with this exact schem
             updateApiKeyUi();
             bindEvents();
             startFreshSession();
+            if (activeProvider === 'gemini' && userApiKey) {
+                validateGeminiKeyFast(userApiKey).then(res => {
+                    if (!res.ok && res.status && res.status !== 0) {
+                        showToast(`تحقق Gemini: HTTP ${res.status}`);
+                    }
+                });
+            }
         });
     </script>
 </body>
