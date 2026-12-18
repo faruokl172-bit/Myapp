@@ -123,21 +123,11 @@
                 </button>
                 <button type="button" data-prompt="عدل ملف manifest.json المرفق وأضف وصفاً جديداً" class="w-full sm:w-auto flex items-center gap-3 px-4 py-3 rounded-2xl bg-surface/60 hover:bg-surface active:scale-[0.99] text-textMain hover:text-white text-right min-h-[48px] transition">
                     <i class="fa-solid fa-wrench w-6 text-center text-amber-400"></i>
-                    <span>عدّل ملف JSON</span>
+                    <span>عدّل ملف JSON أو mcaddon</span>
                 </button>
             </div>
         </div>
     </main>
-
-    <!-- Export Bar -->
-    <div id="exportBar" class="hidden shrink-0 px-4 pb-2">
-        <div class="max-w-[720px] mx-auto flex items-center justify-between gap-3 bg-drawer border border-white/10 rounded-2xl px-4 py-2.5 text-xs">
-            <span id="exportSummary" class="text-textMuted truncate">0 ملفات جاهزة للتصدير</span>
-            <button id="downloadBundleBtn" type="button" class="min-h-[40px] px-4 rounded-xl bg-voiceBlue hover:brightness-110 active:scale-95 text-white font-semibold shrink-0 transition disabled:opacity-50">
-                تحميل الحزمة
-            </button>
-        </div>
-    </div>
 
     <!-- Composer -->
     <footer class="shrink-0 px-3 sm:px-5 pt-2 bg-amoled z-20 border-t border-white/[0.04]">
@@ -149,7 +139,7 @@
             </div>
 
             <div class="flex items-end gap-2 bg-surface rounded-[28px] px-2.5 py-2 min-h-[56px] border border-white/[0.06]">
-                <input type="file" id="fileInput" accept=".json,.js,.ts,.txt,.mcfunction" class="hidden">
+                <input type="file" id="fileInput" accept=".json,.js,.ts,.txt,.mcfunction,.mcaddon,.mcpack,.zip" class="hidden">
                 <button id="attachBtn" type="button" aria-label="إرفاق ملف" class="w-11 h-11 rounded-full flex items-center justify-center text-textMain hover:bg-white/10 active:scale-95 shrink-0 transition">
                     <i class="fa-solid fa-plus text-lg"></i>
                 </button>
@@ -172,6 +162,18 @@
         </div>
 
         <input id="drawerSearch" type="search" placeholder="ابحث في المودات أو المحادثات..." class="w-full min-h-[44px] px-3 rounded-xl bg-amoled border border-white/10 text-xs text-white focus:outline-none selectable">
+
+        <div class="p-3 rounded-xl bg-amoled border border-white/10 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-white">إعدادات API (Gemini)</span>
+                <span id="apiKeyStatus" class="text-[10px] text-amber-400">غير مفعّل</span>
+            </div>
+            <input id="apiKeyInput" type="password" dir="ltr" placeholder="AIza..." class="w-full min-h-[40px] px-2.5 rounded-lg bg-surface border border-white/10 text-xs text-white focus:outline-none selectable">
+            <div class="flex items-center gap-2">
+                <button id="saveApiKeyBtn" type="button" class="flex-1 min-h-[36px] rounded-lg bg-voiceBlue text-white text-xs font-semibold">حفظ المفتاح</button>
+                <button id="clearApiKeyBtn" type="button" class="min-h-[36px] px-3 rounded-lg bg-surface text-textMuted hover:text-red-400 text-xs">مسح</button>
+            </div>
+        </div>
 
         <button id="drawerNewChatBtn" type="button" class="w-full min-h-[46px] px-3 rounded-xl bg-surface hover:bg-surfaceHover active:scale-[0.99] text-sm text-white flex items-center gap-2.5 transition">
             <i class="fa-regular fa-pen-to-square"></i>
@@ -238,9 +240,9 @@
         };
 
         const AGENT_CONFIG = {
-            provider: 'auto',
+            provider: 'gemini',
             endpoint: '/api/chat',
-            timeoutMs: 12000
+            timeoutMs: 25000
         };
 
         const MOD_TOOLS_DB = {
@@ -249,7 +251,9 @@
                 create_loot_table: { name: 'create_loot_table', params: ['mob', 'item', 'count', 'namespace'] },
                 create_manifest: { name: 'create_manifest', params: ['name', 'description'] },
                 create_fabric_item: { name: 'create_fabric_item', params: ['itemId', 'packageName'] },
-                patch_json_file: { name: 'patch_json_file', params: ['fileName', 'updates'] }
+                patch_json_file: { name: 'patch_json_file', params: ['fileName', 'updates'] },
+                create_texture: { name: 'create_texture', params: ['name', 'style', 'size'] },
+                create_sound: { name: 'create_sound', params: ['name', 'kind', 'duration'] }
             },
             materials: {
                 diamond: { id: 'minecraft:diamond', stick: 'minecraft:stick' },
@@ -267,17 +271,33 @@
             }
         };
 
-        const TOOL_CALL_SYSTEM_GUIDE = `You are ModSmith's planner & tool router.
-Analyze the user's Minecraft modding request and return ONLY valid JSON:
-{"summary":"short Arabic plan","tool_calls":[{"tool":"create_recipe|create_loot_table|create_manifest|create_fabric_item|patch_json_file","args":{}}]}`;
+        const TOOL_CALL_SYSTEM_GUIDE = `You are ModSmith's planner & tool router for Minecraft mods.
+Always generate real, complete, user-specific mod files based on the user's request.
+Return ONLY valid JSON (no markdown fences, no extra text) with this exact schema:
+{
+  "summary": "short Arabic summary of what was built",
+  "modName": "optional_clean_mod_name",
+  "files": [
+    { "path": "ModSmith_BP/manifest.json", "content": "{...}" }
+  ],
+  "tool_calls": [
+    { "tool": "create_manifest|create_recipe|create_loot_table|create_fabric_item|patch_json_file|create_texture|create_sound", "args": {} }
+  ]
+}`;
 
         const STORAGE_KEYS = {
             mode: 'modsmith_mode_v1',
             memory: 'modsmith_memory_v1',
             sessions: 'modsmith_sessions_v1',
             files: 'modsmith_files_v1',
-            toolsDb: 'modsmith_tools_db_v1'
+            toolsDb: 'modsmith_tools_db_v1',
+            modName: 'modsmith_active_mod_name_v1',
+            modVersion: 'modsmith_active_mod_version_v1',
+            apiKey: 'modsmith_gemini_api_key_v1'
         };
+
+        const ARCHIVE_EXT_RE = /\.(mcaddon|mcpack|zip)$/i;
+        const TEXT_EXT_RE = /\.(json|mcmeta|js|ts|java|txt|mcfunction|lang|md)$/i;
 
         const el = id => document.getElementById(id);
         const loadJson = (k, fb) => {
@@ -293,6 +313,9 @@ Analyze the user's Minecraft modding request and return ONLY valid JSON:
         };
 
         let currentMode = localStorage.getItem(STORAGE_KEYS.mode) || 'bedrock';
+        let activeModName = localStorage.getItem(STORAGE_KEYS.modName) || '';
+        let activeModVersion = Number(localStorage.getItem(STORAGE_KEYS.modVersion) || '1.0');
+        let userApiKey = (localStorage.getItem(STORAGE_KEYS.apiKey) || '').trim();
         let toolsDb = loadJson(STORAGE_KEYS.toolsDb, MOD_TOOLS_DB);
         let modMemory = loadJson(STORAGE_KEYS.memory, []);
         let sessions = loadJson(STORAGE_KEYS.sessions, []);
@@ -306,6 +329,27 @@ Analyze the user's Minecraft modding request and return ONLY valid JSON:
         let editingMessageIndex = null;
         let drawerOpen = false;
         let historyPushedForDrawer = false;
+
+        function setActiveModName(name) {
+            const clean = String(name || '').trim().replace(/[\\/:*?"<>|]/g, '_');
+            if (!clean) return;
+            activeModName = clean;
+            localStorage.setItem(STORAGE_KEYS.modName, activeModName);
+        }
+
+        function bumpModVersion() {
+            activeModVersion = Number((activeModVersion + 0.1).toFixed(1));
+            localStorage.setItem(STORAGE_KEYS.modVersion, String(activeModVersion));
+            return `v${activeModVersion.toFixed(1)}`;
+        }
+
+        function getDownloadFileName(customName = null) {
+            const ext = MODE_META[currentMode].ext;
+            const rawBase = String(customName || activeModName || `modsmith_${currentMode}`).trim();
+            const cleanBase = rawBase.replace(/\.(mcaddon|mcpack|zip)$/i, '').replace(/_v\d+\.\d+$/i, '');
+            const ver = `v${activeModVersion.toFixed(1)}`;
+            return `${cleanBase}_${ver}${ext}`;
+        }
 
         function uuidV4() {
             if (crypto?.randomUUID) return crypto.randomUUID();
@@ -336,109 +380,304 @@ Analyze the user's Minecraft modding request and return ONLY valid JSON:
         function applyMode(mode) {
             currentMode = MODE_META[mode] ? mode : 'bedrock';
             localStorage.setItem(STORAGE_KEYS.mode, currentMode);
-            el('activeModeLabel').textContent = MODE_META[currentMode].label;
+            const labelEl = el('activeModeLabel');
+            if (labelEl) labelEl.textContent = MODE_META[currentMode].label;
         }
 
-        function recordModifiedMod(path, content) {
-            const safe = sanitizePath(path);
-            if (!safe) return;
-            modFileStore[safe] = content;
+        function recordModifiedMod(rawPath, content) {
+            const path = sanitizePath(rawPath);
+            if (!path) return;
+            modFileStore[path] = content;
             saveJson(STORAGE_KEYS.files, modFileStore);
-            const entry = { path: safe, updatedAt: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) };
-            modMemory = [entry, ...modMemory.filter(m => m.path !== safe)].slice(0, 30);
+            const now = new Date();
+            const updatedAt = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            modMemory = [
+                { path, updatedAt },
+                ...modMemory.filter(m => m.path !== path)
+            ].slice(0, 60);
             saveJson(STORAGE_KEYS.memory, modMemory);
             renderDrawerLists();
-            refreshExportBar();
         }
 
         function executeToolCreateRecipe(args, mode) {
             const ns = String(args?.namespace || 'modsmith').toLowerCase().replace(/[^a-z0-9_]/g, '_') || 'modsmith';
-            const matKey = toolsDb.materials[args?.material] ? args.material : 'diamond';
-            const mat = toolsDb.materials[matKey];
-            const outId = String(args?.outputItem || `${matKey}_sword`).replace(/^minecraft:/, '');
+            const rawOut = String(args?.outputItem || 'diamond_sword').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            const outputId = rawOut.includes(':') ? rawOut : `minecraft:${rawOut}`;
+            const matKey = String(args?.material || 'diamond').toLowerCase();
+            const mat = toolsDb.materials[matKey] || toolsDb.materials.diamond;
+            const kind = String(args?.kind || 'shaped').toLowerCase();
             const count = Math.max(1, Math.min(64, Number(args?.count) || 1));
-            const kind = args?.kind || 'shaped';
+            const pattern = Array.isArray(args?.pattern) && args.pattern.length ? args.pattern : toolsDb.patterns.sword;
 
-            if (mode === 'bedrock') {
-                const pattern = Array.isArray(args?.pattern) && args.pattern.length ? args.pattern : toolsDb.patterns.sword;
-                const key = { M: { item: mat.id } };
-                if (pattern.join('').includes('S')) key.S = { item: mat.stick };
-                const json = kind === 'smelting'
-                    ? { format_version: '1.20.10', 'minecraft:recipe_furnace': { description: { identifier: `${ns}:${outId}` }, tags: ['furnace'], input: mat.id, output: `minecraft:${outId}` } }
-                    : { format_version: '1.20.10', 'minecraft:recipe_shaped': { description: { identifier: `${ns}:${outId}` }, tags: ['crafting_table'], pattern, key, result: { item: `minecraft:${outId}`, count } } };
-                const path = `recipes/${outId}.json`;
-                const text = JSON.stringify(json, null, 2);
-                recordModifiedMod(path, text);
-                return { path, text };
+            let recipeObj;
+            if (mode === 'datapack') {
+                recipeObj = kind === 'smelting'
+                    ? {
+                        type: 'minecraft:smelting',
+                        ingredient: { item: mat.id },
+                        result: outputId,
+                        experience: 0.35,
+                        cookingtime: 200
+                    }
+                    : {
+                        type: 'minecraft:crafting_shaped',
+                        pattern,
+                        key: { M: { item: mat.id }, S: { item: mat.stick } },
+                        result: { item: outputId, count }
+                    };
+            } else {
+                recipeObj = kind === 'smelting'
+                    ? {
+                        format_version: '1.20.10',
+                        'minecraft:recipe_furnace': {
+                            description: { identifier: `${ns}:${rawOut}` },
+                            tags: ['furnace', 'blast_furnace'],
+                            input: mat.id,
+                            output: outputId
+                        }
+                    }
+                    : {
+                        format_version: '1.20.10',
+                        'minecraft:recipe_shaped': {
+                            description: { identifier: `${ns}:${rawOut}` },
+                            tags: ['crafting_table'],
+                            pattern,
+                            key: { M: { item: mat.id }, S: { item: mat.stick } },
+                            result: { item: outputId, count }
+                        }
+                    };
             }
 
-            if (!modFileStore['pack.mcmeta']) {
-                recordModifiedMod('pack.mcmeta', JSON.stringify({ pack: { pack_format: 48, description: 'ModSmith Datapack' } }, null, 2));
-            }
-            const path = `data/${ns}/recipe/${outId}.json`;
-            const json = {
-                type: 'minecraft:crafting_shaped',
-                category: 'equipment',
-                pattern: Array.isArray(args?.pattern) ? args.pattern : toolsDb.patterns.sword,
-                key: { M: mat.id, S: mat.stick },
-                result: { id: `minecraft:${outId}`, count }
-            };
-            const text = JSON.stringify(json, null, 2);
+            const path = mode === 'datapack'
+                ? `data/${ns}/recipes/${rawOut}.json`
+                : `recipes/${rawOut}.json`;
+            const text = JSON.stringify(recipeObj, null, 2);
             recordModifiedMod(path, text);
             return { path, text };
         }
 
         function executeToolCreateLootTable(args) {
-            const mob = String(args?.mob || 'zombie').replace(/^minecraft:/, '');
-            const item = String(args?.item || 'diamond').replace(/^minecraft:/, '');
+            const mob = String(args?.mob || 'zombie').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            const itemKey = String(args?.item || 'diamond').toLowerCase();
+            const mat = toolsDb.materials[itemKey];
+            const itemId = mat ? mat.id : (itemKey.includes(':') ? itemKey : `minecraft:${itemKey}`);
             const count = Math.max(1, Math.min(64, Number(args?.count) || 1));
-            const path = `data/minecraft/loot_table/entities/${mob}.json`;
-            const text = JSON.stringify({
-                type: 'minecraft:entity',
-                pools: [{ rolls: 1, entries: [{ type: 'minecraft:item', name: `minecraft:${item}`, functions: [{ function: 'minecraft:set_count', count }] }] }]
-            }, null, 2);
+
+            const table = {
+                pools: [
+                    {
+                        rolls: 1,
+                        entries: [
+                            {
+                                type: 'minecraft:item',
+                                name: itemId,
+                                functions: count > 1 ? [{ function: 'minecraft:set_count', count }] : []
+                            }
+                        ]
+                    }
+                ]
+            };
+            const path = `loot_tables/entities/${mob}.json`;
+            const text = JSON.stringify(table, null, 2);
             recordModifiedMod(path, text);
             return { path, text };
         }
 
         function executeToolCreateManifest(args) {
-            const path = 'manifest.json';
-            const text = JSON.stringify({
+            const name = String(args?.name || activeModName || 'ModSmith Add-on');
+            const description = String(args?.description || 'Generated by ModSmith');
+            const bpHeaderUuid = uuidV4();
+            const bpModuleUuid = uuidV4();
+            const rpHeaderUuid = uuidV4();
+            const rpModuleUuid = uuidV4();
+
+            const bpManifest = {
                 format_version: 2,
-                header: { name: args?.name || 'ModSmith Add-on', description: args?.description || 'Generated pack', uuid: uuidV4(), version: [1, 0, 0], min_engine_version: [1, 20, 10] },
-                modules: [{ type: 'data', uuid: uuidV4(), version: [1, 0, 0] }]
-            }, null, 2);
-            recordModifiedMod(path, text);
-            return { path, text };
+                header: {
+                    name: `${name} BP`,
+                    description: `${description} (Behavior Pack)`,
+                    uuid: bpHeaderUuid,
+                    version: [1, 0, 0],
+                    min_engine_version: [1, 20, 10]
+                },
+                modules: [
+                    {
+                        type: 'data',
+                        uuid: bpModuleUuid,
+                        version: [1, 0, 0]
+                    }
+                ],
+                dependencies: [
+                    {
+                        uuid: rpHeaderUuid,
+                        version: [1, 0, 0]
+                    }
+                ]
+            };
+
+            const rpManifest = {
+                format_version: 2,
+                header: {
+                    name: `${name} RP`,
+                    description: `${description} (Resource Pack)`,
+                    uuid: rpHeaderUuid,
+                    version: [1, 0, 0],
+                    min_engine_version: [1, 20, 10]
+                },
+                modules: [
+                    {
+                        type: 'resources',
+                        uuid: rpModuleUuid,
+                        version: [1, 0, 0]
+                    }
+                ]
+            };
+
+            const bpPath = 'ModSmith_BP/manifest.json';
+            const rpPath = 'ModSmith_RP/manifest.json';
+            const bpText = JSON.stringify(bpManifest, null, 2);
+            const rpText = JSON.stringify(rpManifest, null, 2);
+            recordModifiedMod(bpPath, bpText);
+            recordModifiedMod(rpPath, rpText);
+            return { path: `${bpPath}, ${rpPath}`, text: bpText };
         }
 
         function executeToolCreateFabricItem(args) {
-            const pkg = String(args?.packageName || 'com.modsmith');
-            const id = String(args?.itemId || 'custom_item').toLowerCase().replace(/[^a-z0-9_]/g, '_');
-            const cls = id.split('_').map(s => s ? s[0].toUpperCase() + s.slice(1) : '').join('') || 'CustomItem';
-            const path = `src/main/java/${pkg.replace(/\./g, '/')}/${cls}.java`;
-            const text = `package ${pkg};\n\npublic final class ${cls} {\n    public static final String ID = "${id}";\n}\n`;
+            const itemId = String(args?.itemId || 'custom_item').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            const pkg = String(args?.packageName || 'com.modsmith').replace(/[^a-zA-Z0-9_.]/g, '') || 'com.modsmith';
+            const className = itemId.split('_').map(p => p ? p[0].toUpperCase() + p.slice(1) : '').join('') + 'Item';
+            const pkgPath = pkg.replace(/\./g, '/');
+            const path = `src/main/java/${pkgPath}/item/${className}.java`;
+            const text = [
+                `package ${pkg}.item;`,
+                '',
+                'import net.minecraft.item.Item;',
+                '',
+                `public class ${className} extends Item {`,
+                `    public ${className}(Settings settings) {`,
+                '        super(settings);',
+                '    }',
+                '}'
+            ].join('\n');
             recordModifiedMod(path, text);
             return { path, text };
         }
 
         function executeToolPatchJson(args) {
-            const target = String(args?.fileName || '');
-            const key = Object.keys(modFileStore).find(k => k === target || k.endsWith('/' + target));
-            if (!key) return null;
-            try {
-                const merged = { ...JSON.parse(modFileStore[key]), ...(args?.updates || {}) };
-                const text = JSON.stringify(merged, null, 2);
-                recordModifiedMod(key, text);
-                return { path: key, text };
-            } catch {
-                return null;
+            const fileName = sanitizePath(args?.fileName || 'manifest.json') || 'manifest.json';
+            const updates = (args?.updates && typeof args.updates === 'object') ? args.updates : {};
+            let current = {};
+            if (modFileStore[fileName]) {
+                try { current = JSON.parse(modFileStore[fileName]); } catch { current = {}; }
             }
+            const merged = { ...current, ...updates };
+            const text = JSON.stringify(merged, null, 2);
+            recordModifiedMod(fileName, text);
+            return { path: fileName, text };
+        }
+
+        function executeToolCreateTexture(args) {
+            const name = String(args?.name || 'gravel_custom').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            const style = String(args?.style || 'gravel').toLowerCase();
+            const size = Math.min(128, Math.max(16, Number(args?.size) || 64));
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            const palettes = {
+                asphalt: ['#2b2d30', '#35383c', '#232528', '#42464b'],
+                gravel: ['#c9c2b2', '#b8b09f', '#d6cfc0', '#9f9788'],
+                sand: ['#d8c498', '#cbb484', '#e3d2ab', '#b89f6f'],
+                concrete: ['#8c8f91', '#7c7f82', '#9ea1a3', '#6e7173']
+            };
+            const pal = palettes[style] || palettes.gravel;
+            ctx.fillStyle = pal[0];
+            ctx.fillRect(0, 0, size, size);
+
+            for (let y = 0; y < size; y += 2) {
+                for (let x = 0; x < size; x += 2) {
+                    const c = pal[Math.floor(Math.random() * pal.length)];
+                    ctx.fillStyle = c;
+                    ctx.fillRect(x, y, 2, 2);
+                }
+            }
+
+            const dataUrl = canvas.toDataURL('image/png');
+            const path = `textures/blocks/${name}.png`;
+            recordModifiedMod(path, dataUrl);
+            return { path, text: dataUrl };
+        }
+
+        function executeToolCreateSound(args) {
+            const name = String(args?.name || 'engine_loop').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            const duration = Math.min(3, Math.max(0.3, Number(args?.duration) || 1.0));
+            const sampleRate = 16000;
+            const numSamples = Math.floor(sampleRate * duration);
+            const buffer = new ArrayBuffer(44 + numSamples * 2);
+            const view = new DataView(buffer);
+            const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + numSamples * 2, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, numSamples * 2, true);
+
+            const isCrusher = String(args?.kind || '').includes('crusher');
+            for (let i = 0; i < numSamples; i++) {
+                const t = i / sampleRate;
+                const wave = isCrusher
+                    ? (Math.random() * 2 - 1) * 0.45 * Math.sin(t * Math.PI * 14)
+                    : Math.sin(2 * Math.PI * 62 * t) * 0.35 + Math.sin(2 * Math.PI * 124 * t) * 0.15;
+                const s = Math.max(-1, Math.min(1, wave));
+                view.setInt16(44 + i * 2, s * 0x7fff, true);
+            }
+
+            const bytes = new Uint8Array(buffer);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            const dataUrl = `data:audio/wav;base64,${btoa(bin)}`;
+            const path = `sounds/custom/${name}.wav`;
+            recordModifiedMod(path, dataUrl);
+            return { path, text: dataUrl };
+        }
+
+        function validateWorkspaceFiles() {
+            const errors = [];
+            for (const [p, content] of Object.entries(modFileStore)) {
+                if (p.toLowerCase().endsWith('.json')) {
+                    try { JSON.parse(content); } catch (err) {
+                        errors.push(`خطأ JSON في ${p}`);
+                    }
+                }
+            }
+            return errors;
         }
 
         function executeToolPlan(plan, mode) {
+            if (plan?.modName) setActiveModName(plan.modName);
+
+            const customFiles = Array.isArray(plan?.files) ? plan.files : [];
             const calls = Array.isArray(plan?.tool_calls) ? plan.tool_calls : [];
             const executed = [];
+
+            for (const f of customFiles) {
+                const safePath = sanitizePath(f?.path);
+                if (!safePath || typeof f?.content !== 'string') continue;
+                const contentStr = f.content;
+                recordModifiedMod(safePath, contentStr);
+                executed.push({ tool: 'custom_file', path: safePath, text: contentStr });
+            }
+
             for (const c of calls) {
                 const args = c?.args || {};
                 let res = null;
@@ -447,48 +686,37 @@ Analyze the user's Minecraft modding request and return ONLY valid JSON:
                 else if (c?.tool === 'create_manifest') res = executeToolCreateManifest(args);
                 else if (c?.tool === 'create_fabric_item') res = executeToolCreateFabricItem(args);
                 else if (c?.tool === 'patch_json_file') res = executeToolPatchJson(args);
+                else if (c?.tool === 'create_texture') res = executeToolCreateTexture(args);
+                else if (c?.tool === 'create_sound') res = executeToolCreateSound(args);
                 if (res) executed.push({ tool: c.tool, ...res });
             }
-            if (!executed.length) return plan?.summary || 'تم التحليل.';
-            const blocks = executed.map(x => `\`\`\`${x.path.split('.').pop()}:${x.path}\n${x.text}\n\`\`\``).join('\n\n');
+            if (!executed.length) {
+                return { text: plan?.summary || 'تم التحليل من Gemini API دون توليد ملفات جديدة.', downloadCard: null };
+            }
+            const verLabel = bumpModVersion();
+            const validationErrors = validateWorkspaceFiles();
+            const summaryLines = executed.map(x => {
+                if (x.tool === 'custom_file') return `• **ملف مولّد:** \`${x.path}\``;
+                if (x.tool === 'create_manifest') return `• **ملف التعريف:** \`${x.path}\``;
+                if (x.tool === 'create_recipe') return `• **وصفة صناعة:** \`${x.path}\``;
+                if (x.tool === 'create_loot_table') return `• **جدول غنائم:** \`${x.path}\``;
+                if (x.tool === 'create_fabric_item') return `• **عنصر Fabric:** \`${x.path}\``;
+                if (x.tool === 'patch_json_file') return `• **تعديل ملف:** \`${x.path}\``;
+                if (x.tool === 'create_texture') return `• **تكستر 64×64 (PNG):** \`${x.path}\``;
+                if (x.tool === 'create_sound') return `• **صوت محرك/مؤثر (WAV):** \`${x.path}\``;
+                return `• \`${x.path}\``;
+            }).join('\n');
+            const checkLine = validationErrors.length
+                ? `\n\n⚠️ **الفحص:** ${validationErrors.join(' | ')}`
+                : `\n\n✅ **الفحص:** جميع ملفات JSON سليمة — **النسخة:** \`${verLabel}\``;
             const note = mode === 'fabric' ? '\n\nملاحظة: ملفات مصدر فقط؛ بناء `.jar` عبر Gradle يتطلب سيرفر/Docker خارج المتصفح.' : '';
-            return `${plan.summary || 'تم التنفيذ من الأدوات المحلية.'}\n\n${blocks}${note}`;
-        }
-
-        function runLocalAgentRouter(promptText, mode) {
-            const t = String(promptText || '').toLowerCase();
-            const mat = t.includes('ذهب') ? 'gold' : t.includes('حديد') ? 'iron' : t.includes('نذرايت') ? 'netherite' : t.includes('زمرد') ? 'emerald' : 'diamond';
-            const tool = t.includes('معول') ? 'pickaxe' : t.includes('فاس') ? 'axe' : t.includes('مجرف') ? 'shovel' : t.includes('معزق') ? 'hoe' : 'sword';
-            const countMatch = t.match(/\b([1-9]|[1-5][0-9]|64)\b/);
-            const count = countMatch ? Number(countMatch[1]) : 1;
-            const calls = [];
-
-            if (t.includes('manifest') || t.includes('مانيفست') || t.includes('عدل ملف')) {
-                const existingKey = Object.keys(modFileStore).find(k => k.endsWith('manifest.json'));
-                if (existingKey) {
-                    calls.push({ tool: 'patch_json_file', args: { fileName: existingKey, updates: { updated_by_agent: true } } });
-                } else if (mode === 'bedrock') {
-                    calls.push({ tool: 'create_manifest', args: { name: 'ModSmith Add-on', description: 'Updated by local agent' } });
+            return {
+                text: `${plan.summary || 'تم تجهيز المود بنجاح عبر Gemini API.'}\n\n**الإضافات والملفات التي تمت:**\n${summaryLines}${checkLine}${note}`,
+                downloadCard: {
+                    name: getDownloadFileName(),
+                    fileCount: Object.keys(modFileStore).length
                 }
-            }
-
-            if (t.includes('زومبي') || t.includes('كريبر') || t.includes('غنيم') || t.includes('يسقط')) {
-                const mob = t.includes('كريبر') ? 'creeper' : 'zombie';
-                calls.push({ tool: 'create_loot_table', args: { mob, item: mat, count: Math.max(1, count) } });
-            } else if (mode === 'fabric') {
-                calls.push({ tool: 'create_fabric_item', args: { itemId: `${mat}_${tool}`, packageName: 'com.modsmith' } });
-            } else if (!calls.length) {
-                if (mode === 'bedrock' && !modFileStore['manifest.json']) {
-                    calls.push({ tool: 'create_manifest', args: { name: 'ModSmith Add-on', description: 'Generated by local agent' } });
-                }
-                const kind = (t.includes('فرن') || t.includes('اسبك') || t.includes('سبك')) ? 'smelting' : 'shaped';
-                calls.push({
-                    tool: 'create_recipe',
-                    args: { kind, outputItem: `${mat}_${tool}`, count, material: mat, pattern: toolsDb.patterns[tool] }
-                });
-            }
-
-            return executeToolPlan({ summary: 'الوكيل المحلي حلّل الطلب ونفّذه من قاعدة البيانات.', tool_calls: calls }, mode);
+            };
         }
 
         function parsePlannerJson(raw) {
@@ -571,8 +799,34 @@ Analyze the user's Minecraft modding request and return ONLY valid JSON:
                     `;
                     row.querySelector('[data-edit]').onclick = () => openEditModal(idx);
                 } else {
-                    row.className = 'w-full text-sm markdown-body';
-                    row.innerHTML = renderMarkdownSafe(msg.parts?.[0]?.text || '');
+                    row.className = 'w-full text-sm markdown-body flex flex-col gap-3';
+                    const body = document.createElement('div');
+                    body.innerHTML = renderMarkdownSafe(msg.parts?.[0]?.text || '');
+                    row.appendChild(body);
+
+                    if (msg.downloadCard) {
+                        const extLabel = String(msg.downloadCard.name || '').split('.').pop().toUpperCase() || 'MCADDON';
+                        const displayName = String(msg.downloadCard.name || '').replace(/\.(mcaddon|mcpack|zip)$/i, '').replace(/_/g, ' ');
+                        const card = document.createElement('button');
+                        card.type = 'button';
+                        card.className = 'download-card-btn w-full rounded-[20px] bg-[#161618] hover:bg-[#1f1f22] active:scale-[0.99] border border-white/15 px-3.5 py-3 flex items-center justify-between gap-3 text-right transition';
+                        card.innerHTML = `
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-12 h-12 rounded-xl bg-white/[0.04] border border-white/10 text-textMuted flex items-center justify-center shrink-0">
+                                    <i class="fa-regular fa-file-zipper text-lg"></i>
+                                </div>
+                                <div class="min-w-0 flex flex-col">
+                                    <div class="text-[15px] font-semibold text-white truncate selectable" dir="ltr">${escapeHtml(displayName)}</div>
+                                    <div class="text-[11px] font-medium text-textMuted tracking-wider" dir="ltr">${escapeHtml(extLabel)}</div>
+                                </div>
+                            </div>
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-white/90 shrink-0">
+                                <i class="fa-solid fa-arrow-up-from-bracket text-base"></i>
+                            </div>
+                        `;
+                        card.onclick = () => downloadBundle(msg.downloadCard.name);
+                        row.appendChild(card);
+                    }
                 }
                 el('messagesList').appendChild(row);
             });
@@ -607,280 +861,356 @@ Analyze the user's Minecraft modding request and return ONLY valid JSON:
             el('fileModal').classList.remove('flex');
         }
 
+        function openDrawer() {
+            if (drawerOpen) return;
+            drawerOpen = true;
+            const backdrop = el('drawerBackdrop');
+            const drawer = el('sideDrawer');
+            backdrop.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                drawer.classList.remove('translate-x-full');
+            });
+            renderDrawerLists();
+            try {
+                history.pushState({ drawer: true }, '');
+                historyPushedForDrawer = true;
+            } catch {}
+        }
+
+        function closeDrawer(fromPopState = false) {
+            if (!drawerOpen) return;
+            drawerOpen = false;
+            const backdrop = el('drawerBackdrop');
+            const drawer = el('sideDrawer');
+            backdrop.classList.add('opacity-0');
+            drawer.classList.add('translate-x-full');
+            setTimeout(() => {
+                if (!drawerOpen) backdrop.classList.add('hidden');
+            }, 220);
+            if (!fromPopState && historyPushedForDrawer) {
+                historyPushedForDrawer = false;
+                try { history.back(); } catch {}
+            } else {
+                historyPushedForDrawer = false;
+            }
+        }
+
         function saveSession() {
-            if (!chatHistory.length) return;
-            const title = (chatHistory[0]?.parts?.[0]?.text || 'محادثة').slice(0, 36);
-            const record = { id: currentSessionId, title, messages: chatHistory, updatedAt: Date.now() };
-            sessions = [record, ...sessions.filter(s => s.id !== currentSessionId)].slice(0, 30);
+            const title = (chatHistory.find(m => m.role === 'user')?.parts?.[0]?.text || 'محادثة جديدة').slice(0, 32);
+            const existingIdx = sessions.findIndex(s => s.id === currentSessionId);
+            const entry = {
+                id: currentSessionId,
+                title,
+                mode: currentMode,
+                updatedAt: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+                messages: chatHistory
+            };
+            if (existingIdx >= 0) sessions[existingIdx] = entry;
+            else sessions.unshift(entry);
+            sessions = sessions.slice(0, 30);
             saveJson(STORAGE_KEYS.sessions, sessions);
             renderDrawerLists();
         }
 
         function renderDrawerLists() {
             const q = drawerFilter.trim().toLowerCase();
-            const mods = modMemory.filter(m => !q || m.path.toLowerCase().includes(q));
-            el('modCountLabel').textContent = String(modMemory.length);
-            el('modifiedModsList').innerHTML = mods.length
-                ? mods.map(m => `<button type="button" data-modpath="${escapeHtml(m.path)}" class="w-full text-left bg-amoled hover:bg-surface border border-white/10 rounded-lg px-2.5 py-2 flex justify-between gap-2 transition"><span class="font-mono truncate selectable" dir="ltr">${escapeHtml(m.path)}</span><span class="text-textMuted shrink-0">${escapeHtml(m.updatedAt)}</span></button>`).join('')
-                : '<div class="text-textMuted py-1">لا توجد مودات معدّلة بعد</div>';
+            const filteredMods = modMemory.filter(m => !q || m.path.toLowerCase().includes(q));
+            el('modCountLabel').textContent = String(filteredMods.length);
 
-            el('modifiedModsList').querySelectorAll('[data-modpath]').forEach(btn => {
-                btn.onclick = () => openFileModal(btn.dataset.modpath);
-            });
+            const modsEl = el('modifiedModsList');
+            modsEl.innerHTML = '';
+            if (!filteredMods.length) {
+                modsEl.innerHTML = '<div class="text-textMuted py-1">لا توجد مودات معدّلة بعد</div>';
+            } else {
+                filteredMods.forEach(item => {
+                    const row = document.createElement('button');
+                    row.type = 'button';
+                    row.className = 'w-full text-right px-2.5 py-2 rounded-lg bg-amoled hover:bg-surface border border-white/[0.06] flex items-center justify-between gap-2 transition';
+                    row.innerHTML = `
+                        <span class="truncate font-mono text-[11px] text-white" dir="ltr">${escapeHtml(item.path)}</span>
+                        <span class="text-[10px] text-textMuted shrink-0">${escapeHtml(item.updatedAt || '')}</span>
+                    `;
+                    row.onclick = () => {
+                        closeDrawer();
+                        openFileModal(item.path);
+                    };
+                    modsEl.appendChild(row);
+                });
+            }
 
-            const filteredSessions = sessions.filter(s => !q || s.title.toLowerCase().includes(q));
-            el('sessionsList').innerHTML = filteredSessions.length
-                ? filteredSessions.map(s => `<button type="button" data-sid="${s.id}" class="text-right bg-amoled hover:bg-surface border border-white/10 rounded-lg px-3 py-2.5 min-h-[42px] truncate">${escapeHtml(s.title)}</button>`).join('')
-                : '<div class="text-textMuted py-1">لا توجد محادثات سابقة</div>';
-
-            el('sessionsList').querySelectorAll('[data-sid]').forEach(btn => {
-                btn.onclick = () => {
-                    const found = sessions.find(s => s.id === btn.dataset.sid);
-                    if (!found) return;
-                    currentSessionId = found.id;
-                    chatHistory = Array.isArray(found.messages) ? found.messages.slice() : [];
-                    renderChat();
-                    closeDrawer();
-                };
-            });
+            const filteredSessions = sessions.filter(s => !q || (s.title || '').toLowerCase().includes(q));
+            const sessEl = el('sessionsList');
+            sessEl.innerHTML = '';
+            if (!filteredSessions.length) {
+                sessEl.innerHTML = '<div class="text-textMuted py-1">لا توجد محادثات سابقة</div>';
+            } else {
+                filteredSessions.forEach(s => {
+                    const row = document.createElement('button');
+                    row.type = 'button';
+                    row.className = 'w-full text-right px-2.5 py-2 rounded-lg bg-amoled hover:bg-surface border border-white/[0.06] flex items-center justify-between gap-2 transition';
+                    row.innerHTML = `
+                        <span class="truncate text-white">${escapeHtml(s.title || 'محادثة')}</span>
+                        <span class="text-[10px] text-textMuted shrink-0">${escapeHtml(s.updatedAt || '')}</span>
+                    `;
+                    row.onclick = () => {
+                        currentSessionId = s.id;
+                        applyMode(s.mode || 'bedrock');
+                        chatHistory = Array.isArray(s.messages) ? s.messages : [];
+                        renderChat();
+                        closeDrawer();
+                    };
+                    sessEl.appendChild(row);
+                });
+            }
         }
 
-        function refreshExportBar() {
-            const files = Object.keys(modFileStore);
-            el('exportBar').classList.toggle('hidden', files.length === 0);
-            el('exportSummary').textContent = `${files.length} ملفات جاهزة للتصدير`;
-        }
-
-        async function downloadBundle() {
+        async function downloadBundle(customName = null) {
             if (isExporting) return;
-            const files = Object.keys(modFileStore);
-            if (!files.length) return;
+            const paths = Object.keys(modFileStore);
+            if (!paths.length) {
+                showToast('لا توجد ملفات للتصدير بعد');
+                return;
+            }
             if (!window.JSZip) {
-                showToast('مكتبة الضغط غير متاحة حالياً');
+                showToast('مكتبة JSZip غير متاحة');
                 return;
             }
             isExporting = true;
-            el('downloadBundleBtn').disabled = true;
             try {
                 const zip = new JSZip();
-                for (const p of files) {
-                    const safe = sanitizePath(p);
-                    if (safe) zip.file(safe, modFileStore[p]);
+                for (const p of paths) {
+                    const val = modFileStore[p];
+                    if (typeof val === 'string' && val.startsWith('data:')) {
+                        const base64 = val.split(',')[1] || '';
+                        zip.file(p, base64, { base64: true });
+                    } else {
+                        zip.file(p, String(val ?? ''));
+                    }
                 }
                 const blob = await zip.generateAsync({ type: 'blob' });
+                const fileName = getDownloadFileName(customName);
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `modsmith_${currentMode}${MODE_META[currentMode].ext}`;
+                a.download = fileName;
                 document.body.appendChild(a);
                 a.click();
                 a.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                showToast('تم تحميل الحزمة');
-            } catch {
-                showToast('تعذر إنشاء الحزمة');
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+                showToast(`تم تجهيز ${fileName}`);
+            } catch (err) {
+                showToast(`فشل التصدير: ${err?.message || 'خطأ غير معروف'}`);
             } finally {
                 isExporting = false;
-                el('downloadBundleBtn').disabled = false;
             }
         }
 
-        async function fetchAgentWithTimeout(payload) {
+        async function fetchAgentWithTimeout(promptText, mode) {
+            const rawStoredKey = localStorage.getItem(STORAGE_KEYS.apiKey);
+            const effectiveKey = String(rawStoredKey ?? userApiKey ?? '').trim();
+            userApiKey = effectiveKey;
+            updateApiKeyUi();
+
+            if (!effectiveKey) {
+                throw new Error('HTTP 401 (Missing API Key) — لم يتم العثور على مفتاح Gemini API في localStorage. افتح القائمة الجانبية وأدخل المفتاح ثم اضغط حفظ المفتاح.');
+            }
+
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), AGENT_CONFIG.timeoutMs);
+            const endpointUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(effectiveKey)}`;
+
             try {
-                const res = await fetch(AGENT_CONFIG.endpoint, {
+                const res = await fetch(endpointUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                    signal: controller.signal
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        systemInstruction: { parts: [{ text: TOOL_CALL_SYSTEM_GUIDE }] },
+                        contents: [
+                            ...chatHistory.slice(-6),
+                            { role: 'user', parts: [{ text: `Mode: ${mode}\nActiveModName: ${activeModName || 'custom_mod'}\nRequest: ${promptText}` }] }
+                        ],
+                        generationConfig: {
+                            responseMimeType: 'application/json',
+                            temperature: 0.35
+                        }
+                    })
                 });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-                return data;
+
+                const rawBody = await res.text().catch(() => '');
+                let data = {};
+                try { data = rawBody ? JSON.parse(rawBody) : {}; } catch { data = {}; }
+
+                if (!res.ok) {
+                    const statusText = res.statusText || 'Error';
+                    const apiError = data?.error || {};
+                    const details = [
+                        `status: ${res.status} (${statusText})`,
+                        apiError.code ? `code: ${apiError.code}` : '',
+                        apiError.status ? `grpcStatus: ${apiError.status}` : '',
+                        `message: ${apiError.message || rawBody || 'استجابة خطأ فارغة من Gemini API'}`
+                    ].filter(Boolean).join('\n');
+                    throw new Error(`Gemini API Request Failed\n${details}`);
+                }
+
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const plan = parsePlannerJson(rawText);
+                if (!plan) {
+                    throw new Error(`Gemini JSON Parse Error\nstatus: 200 (OK)\nmessage: فشل تحليل استجابة النموذج كـ JSON صالح.\nrawResponse: ${rawText.slice(0, 800)}`);
+                }
+                return executeToolPlan(plan, mode);
             } finally {
                 clearTimeout(timer);
             }
         }
 
-        async function sendMessage(overrideText = null) {
-            if (isGenerating) return;
-            const text = overrideText !== null ? overrideText : el('chatInput').value.trim();
-            if (!text && !attachedFile) return;
-
-            let prompt = text || 'حلّل الملف وعدّله.';
-            if (attachedFile) {
-                recordModifiedMod(attachedFile.name, attachedFile.content);
-                prompt += `\n\n[ملف مرفق: ${attachedFile.name}]\n\`\`\`json\n${attachedFile.content.slice(0, 8000)}\n\`\`\``;
-                attachedFile = null;
-                el('fileInput').value = '';
-                el('attachedFilePreview').classList.add('hidden');
-            }
-
-            if (overrideText === null) {
-                el('chatInput').value = '';
-                el('chatInput').style.height = 'auto';
-            }
-
-            chatHistory.push({ role: 'user', parts: [{ text: prompt }] });
-            renderChat();
-
+        async function sendMessage(rawText) {
+            const text = String(rawText || '').trim();
+            if (!text || isGenerating) return;
             isGenerating = true;
             el('actionBtn').disabled = true;
+            el('chatInput').value = '';
+            el('chatInput').style.height = 'auto';
+
+            chatHistory.push({ role: 'user', parts: [{ text }] });
+            renderChat();
             el('typingIndicator').classList.remove('hidden');
             el('typingIndicator').classList.add('flex');
 
             try {
-                if (AGENT_CONFIG.provider === 'local_agent' || !navigator.onLine) {
-                    chatHistory.push({ role: 'model', parts: [{ text: runLocalAgentRouter(text, currentMode) }] });
-                    return;
-                }
-
-                const instruction = [
-                    TOOL_CALL_SYSTEM_GUIDE,
-                    `Mode: ${currentMode}`,
-                    `Available tools: ${Object.keys(toolsDb.methods).join(', ')}`,
-                    `Workspace files: ${Object.keys(modFileStore).join(', ') || 'none'}`
-                ].join('\n');
-
-                const data = await fetchAgentWithTimeout({
-                    contents: chatHistory,
-                    systemInstruction: { parts: [{ text: instruction }] }
+                const result = await fetchAgentWithTimeout(text, currentMode);
+                chatHistory.push({
+                    role: 'model',
+                    parts: [{ text: result.text }],
+                    downloadCard: result.downloadCard || null
                 });
-                const rawReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                const plan = parsePlannerJson(rawReply);
-                const reply = plan ? executeToolPlan(plan, currentMode) : (rawReply || runLocalAgentRouter(text, currentMode));
-                chatHistory.push({ role: 'model', parts: [{ text: reply }] });
-            } catch {
-                chatHistory.push({ role: 'model', parts: [{ text: runLocalAgentRouter(text, currentMode) }] });
-                showToast('تم التنفيذ عبر الوكيل المحلي');
+            } catch (err) {
+                const statusInfo = err?.name === 'AbortError'
+                    ? `status: 408 (Request Timeout)\ntimeoutMs: ${AGENT_CONFIG.timeoutMs}\nmessage: انتهت مهلة الاتصال بـ gemini-3.5-flash-lite API`
+                    : (err?.message || 'خطأ غير معروف');
+                chatHistory.push({
+                    role: 'model',
+                    parts: [{
+                        text: `⚠️ **فشل التنفيذ عبر Gemini API (لا يوجد وكيل محلي أو قوالب احتياطية)**\n\n\`\`\`text\n${statusInfo}\n\`\`\``
+                    }]
+                });
+                showToast('فشل الاتصال بـ Gemini API');
             } finally {
                 isGenerating = false;
-                el('actionBtn').disabled = false;
                 el('typingIndicator').classList.add('hidden');
                 el('typingIndicator').classList.remove('flex');
+                el('actionBtn').disabled = false;
                 renderChat();
                 saveSession();
             }
         }
 
-        function openDrawer() {
-            if (drawerOpen) return;
-            drawerOpen = true;
-            if (history.state?.drawer !== true) {
-                try {
-                    history.pushState({ drawer: true }, '');
-                    historyPushedForDrawer = true;
-                } catch {}
-            }
-            renderDrawerLists();
-            el('drawerBackdrop').classList.remove('hidden');
-            requestAnimationFrame(() => {
-                el('drawerBackdrop').classList.remove('opacity-0');
-                el('sideDrawer').classList.remove('translate-x-full');
+        function bindEvents() {
+            el('menuBtn').onclick = () => openDrawer();
+            el('closeDrawerBtn').onclick = () => closeDrawer();
+            el('drawerBackdrop').onclick = () => closeDrawer();
+            el('drawerSearch').oninput = e => {
+                drawerFilter = e.target.value || '';
+                renderDrawerLists();
+            };
+
+            el('newChatBtn').onclick = () => startFreshSession();
+            el('drawerNewChatBtn').onclick = () => {
+                startFreshSession();
+                closeDrawer();
+            };
+
+            el('modeBadgeBtn').onclick = () => {
+                const order = ['bedrock', 'datapack', 'fabric'];
+                const next = order[(order.indexOf(currentMode) + 1) % order.length];
+                applyMode(next);
+                showToast(`الوضع الحالي: ${MODE_META[next].label}`);
+            };
+
+            el('actionBtn').onclick = () => sendMessage(el('chatInput').value);
+            el('chatInput').onkeydown = e => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage(el('chatInput').value);
+                }
+            };
+            el('chatInput').oninput = () => {
+                el('chatInput').style.height = 'auto';
+                el('chatInput').style.height = Math.min(el('chatInput').scrollHeight, 140) + 'px';
+            };
+
+            el('saveApiKeyBtn').onclick = () => {
+                userApiKey = (el('apiKeyInput').value || '').trim();
+                if (userApiKey) localStorage.setItem(STORAGE_KEYS.apiKey, userApiKey);
+                else localStorage.removeItem(STORAGE_KEYS.apiKey);
+                updateApiKeyUi();
+                showToast(userApiKey ? 'تم تفعيل مفتاح Gemini API' : 'تم مسح المفتاح');
+            };
+            el('clearApiKeyBtn').onclick = () => {
+                userApiKey = '';
+                el('apiKeyInput').value = '';
+                localStorage.removeItem(STORAGE_KEYS.apiKey);
+                updateApiKeyUi();
+                showToast('تم مسح المفتاح');
+            };
+
+            el('clearModsBtn').onclick = () => {
+                modMemory = [];
+                modFileStore = {};
+                saveJson(STORAGE_KEYS.memory, modMemory);
+                saveJson(STORAGE_KEYS.files, modFileStore);
+                renderDrawerLists();
+                showToast('تم مسح القائمة');
+            };
+
+            el('closeEditModalBtn').onclick = closeEditModal;
+            el('cancelEditBtn').onclick = closeEditModal;
+            el('saveEditBtn').onclick = () => {
+                const updated = el('editModalTextarea').value.trim();
+                if (!updated || editingMessageIndex === null) return;
+                const idx = editingMessageIndex;
+                closeEditModal();
+                chatHistory = chatHistory.slice(0, idx);
+                renderChat();
+                sendMessage(updated);
+            };
+
+            el('closeFileModalBtn').onclick = closeFileModal;
+            el('copyFileModalBtn').onclick = () => fallbackCopy(el('fileModalCode').textContent || '');
+
+            window.addEventListener('popstate', () => {
+                if (drawerOpen) closeDrawer(true);
             });
         }
 
-        function closeDrawer(fromPopState = false) {
-            if (!drawerOpen) return;
-            drawerOpen = false;
-            el('drawerBackdrop').classList.add('opacity-0');
-            el('sideDrawer').classList.add('translate-x-full');
-            setTimeout(() => el('drawerBackdrop').classList.add('hidden'), 240);
-            if (!fromPopState && historyPushedForDrawer) {
-                historyPushedForDrawer = false;
-                try { history.back(); } catch {}
+        function updateApiKeyUi() {
+            if (el('apiKeyInput')) el('apiKeyInput').value = userApiKey;
+            if (el('apiKeyStatus')) {
+                el('apiKeyStatus').textContent = userApiKey ? 'مفعّل' : 'غير مفعّل';
+                el('apiKeyStatus').className = userApiKey
+                    ? 'text-[10px] text-emerald-400'
+                    : 'text-[10px] text-amber-400';
             }
         }
 
         function startFreshSession() {
             currentSessionId = 'session_' + Date.now();
             chatHistory = [];
+            attachedFile = null;
+            el('attachedFilePreview').classList.add('hidden');
+            el('chatInput').value = '';
+            el('chatInput').style.height = 'auto';
             renderChat();
+            renderDrawerLists();
         }
 
-        window.addEventListener('popstate', () => {
-            historyPushedForDrawer = false;
-            if (!el('fileModal').classList.contains('hidden')) {
-                closeFileModal();
-                return;
-            }
-            if (!el('editModal').classList.contains('hidden')) {
-                closeEditModal();
-                return;
-            }
-            if (drawerOpen) {
-                closeDrawer(true);
-            }
+        window.addEventListener('DOMContentLoaded', () => {
+            applyMode(currentMode);
+            updateApiKeyUi();
+            bindEvents();
+            startFreshSession();
         });
-
-        window.addEventListener('error', () => {
-            isGenerating = false;
-            isExporting = false;
-            el('actionBtn').disabled = false;
-            el('downloadBundleBtn').disabled = false;
-            el('typingIndicator').classList.add('hidden');
-            showToast('حدث خطأ غير متوقع وتمت حمايته');
-        });
-
-        el('menuBtn').onclick = openDrawer;
-        el('closeDrawerBtn').onclick = () => closeDrawer(false);
-        el('drawerBackdrop').onclick = () => closeDrawer(false);
-        el('newChatBtn').onclick = startFreshSession;
-        el('drawerNewChatBtn').onclick = () => { startFreshSession(); closeDrawer(false); };
-        el('closeEditModalBtn').onclick = closeEditModal;
-        el('cancelEditBtn').onclick = closeEditModal;
-        el('saveEditBtn').onclick = () => {
-            const idx = editingMessageIndex;
-            const nextText = el('editModalTextarea').value.trim();
-            closeEditModal();
-            if (idx === null || !nextText) return;
-            chatHistory = chatHistory.slice(0, idx);
-            renderChat();
-            sendMessage(nextText);
-        };
-
-        el('closeFileModalBtn').onclick = closeFileModal;
-        el('copyFileModalBtn').onclick = () => fallbackCopy(el('fileModalCode').textContent || '');
-
-        el('modeBadgeBtn').onclick = () => {
-            const order = ['bedrock', 'datapack', 'fabric'];
-            applyMode(order[(order.indexOf(currentMode) + 1) % order.length]);
-            showToast(`النمط: ${MODE_META[currentMode].label}`);
-        };
-        el('drawerSearch').oninput = e => { drawerFilter = e.target.value; renderDrawerLists(); };
-        el('clearModsBtn').onclick = () => {
-            modMemory = [];
-            modFileStore = {};
-            localStorage.removeItem(STORAGE_KEYS.memory);
-            localStorage.removeItem(STORAGE_KEYS.files);
-            renderDrawerLists();
-            refreshExportBar();
-            showToast('تم مسح المودات');
-        };
-        el('downloadBundleBtn').onclick = downloadBundle;
-        el('attachBtn').onclick = () => el('fileInput').click();
-        el('removeFileBtn').onclick = () => { attachedFile = null; el('fileInput').value = ''; el('attachedFilePreview').classList.add('hidden'); };
-        el('fileInput').onchange = async e => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            try {
-                attachedFile = { name: f.name, content: await f.text() };
-                el('attachedFileName').textContent = f.name;
-                el('attachedFilePreview').classList.remove('hidden');
-            } catch {
-                showToast('تعذر قراءة الملف');
-            }
-        };
-        document.querySelectorAll('#quickActions button').forEach(b => { b.onclick = () => sendMessage(b.dataset.prompt); });
-        el('actionBtn').onclick = () => sendMessage();
-        el('chatInput').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } };
-        el('chatInput').oninput = function() { this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 140) + 'px'; };
-
-        applyMode(currentMode);
-        startFreshSession();
-        renderDrawerLists();
-        refreshExportBar();
     </script>
 </body>
 </html>
