@@ -3,17 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Mod Studio | مساعد مودات ماين كرافت</title>
-    <!-- Tailwind CSS -->
+    <meta name="theme-color" content="#000000">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>ModSmith | وكيل مودات ماين كرافت</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpolygon points='32,8 54,20 32,32 10,20' fill='%2379c25a'/%3E%3Cpolygon points='10,20 32,32 32,56 10,44' fill='%233b82f6'/%3E%3Cpolygon points='54,20 32,32 32,56 54,44' fill='%23c28a55'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Cairo for Arabic UI, JetBrains Mono for Code -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Marked.js for Markdown Rendering -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -21,1262 +24,863 @@
                 extend: {
                     colors: {
                         amoled: '#000000',
-                        surface: '#212121',
-                        surfaceHover: '#2c2c2c',
-                        drawer: '#121212',
-                        codeBg: '#141414',
+                        surface: '#1b1b1d',
+                        surfaceHover: '#27272b',
+                        drawer: '#101012',
+                        codeBg: '#121215',
                         textMain: '#ECECEC',
                         textMuted: '#9A9A9A',
                         voiceBlue: '#3B6BFF'
                     },
                     fontFamily: {
-                        sans: ['Cairo', 'sans-serif'],
+                        sans: ['Cairo', 'system-ui', 'sans-serif'],
                         mono: ['JetBrains Mono', 'monospace']
                     }
                 }
             }
-        }
+        };
     </script>
 
     <style>
-        /* Pure AMOLED Black Baseline */
         * {
             -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
         }
         html, body {
             background-color: #000000;
             color: #ECECEC;
-            font-family: 'Cairo', sans-serif;
+            font-family: 'Cairo', system-ui, sans-serif;
             overflow: hidden;
+            overscroll-behavior: none;
             -webkit-font-smoothing: antialiased;
+            user-select: none;
         }
-
-        /* Ultra-subtle Scrollbar */
-        ::-webkit-scrollbar {
-            width: 4px;
-            height: 4px;
+        input, textarea, pre, code, .selectable {
+            user-select: text;
+            -webkit-user-select: text;
         }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.12);
-            border-radius: 9999px;
-        }
-
-        /* Strictly LTR for Code Blocks */
         pre, code {
             direction: ltr !important;
             text-align: left !important;
             font-family: 'JetBrains Mono', monospace;
         }
-
-        /* Clean Markdown Styling on Pure Black */
-        .markdown-body p {
-            margin-bottom: 0.85rem;
-            line-height: 1.85;
-            color: #ECECEC;
-        }
-        .markdown-body p:last-child {
-            margin-bottom: 0;
-        }
-        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
-            font-weight: 600;
-            color: #FFFFFF;
-            margin-top: 1.35rem;
-            margin-bottom: 0.5rem;
-        }
-        .markdown-body h1 { font-size: 1.15rem; }
-        .markdown-body h2 { font-size: 1.05rem; }
-        .markdown-body h3 { font-size: 0.98rem; }
-        .markdown-body ul, .markdown-body ol {
-            margin-right: 1.3rem;
-            margin-bottom: 0.85rem;
-            list-style-position: outside;
-        }
-        .markdown-body ul { list-style-type: disc; }
-        .markdown-body ol { list-style-type: decimal; }
-        .markdown-body li {
-            margin-bottom: 0.35rem;
-            line-height: 1.75;
-        }
-        .markdown-body strong {
-            color: #FFFFFF;
-            font-weight: 600;
-        }
-        .markdown-body :not(pre) > code {
-            background-color: #212121;
+        .markdown-body p { margin-bottom: 0.85rem; line-height: 1.85; color: #ECECEC; }
+        .markdown-body p:last-child { margin-bottom: 0; }
+        .markdown-body code:not(pre code) {
+            background-color: #1b1b1d;
             color: #ECECEC;
             padding: 0.12rem 0.4rem;
             border-radius: 0.375rem;
             font-size: 0.84em;
-            display: inline-block;
         }
-        .markdown-body blockquote {
-            border-right: 2px solid #333333;
-            padding-right: 0.85rem;
-            margin: 0.85rem 0;
-            color: #9A9A9A;
-        }
-
-        /* Quick Action Fade */
-        .quick-actions-transition {
-            transition: opacity 0.25s ease, transform 0.25s ease;
-        }
-
-        /* Drawer Animation */
         #sideDrawer {
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            padding-top: max(1rem, env(safe-area-inset-top));
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
         }
-        #drawerBackdrop {
-            transition: opacity 0.28s ease;
-        }
-
-        /* Typing Dots */
-        .pulse-dot {
-            animation: dotPulse 1.3s infinite ease-in-out both;
-        }
-        .pulse-dot:nth-child(1) { animation-delay: -0.32s; }
-        .pulse-dot:nth-child(2) { animation-delay: -0.16s; }
-        @keyframes dotPulse {
-            0%, 80%, 100% { opacity: 0.25; transform: scale(0.75); }
-            40% { opacity: 1; transform: scale(1); }
-        }
-
-        /* Toast Fade */
-        @keyframes toastUp {
-            from { opacity: 0; transform: translate(-50%, 8px); }
-            to { opacity: 1; transform: translate(-50%, 0); }
-        }
-        .toast-active {
-            animation: toastUp 0.2s ease-out forwards;
-        }
-
-        textarea {
-            resize: none;
-            max-height: 140px;
-        }
+        #drawerBackdrop { transition: opacity 0.22s ease; }
+        header { padding-top: env(safe-area-inset-top); }
+        footer { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+        textarea { resize: none; max-height: 140px; }
     </style>
 </head>
-<body class="h-[100dvh] w-full flex flex-col bg-amoled text-textMain selection:bg-white/20 selection:text-white">
+<body class="h-[100dvh] w-full flex flex-col bg-amoled text-textMain overflow-x-hidden">
 
-    <!-- Top Header (Pure AMOLED Reference Layout) -->
-    <header class="shrink-0 h-16 px-4 flex items-center justify-between bg-amoled z-30">
-        <!-- Right Side (RTL start): Circular 44px Menu Button -->
-        <button id="menuBtn" type="button" aria-label="القائمة" class="w-11 h-11 rounded-full bg-surface hover:bg-surfaceHover flex items-center justify-center transition-colors active:scale-95">
-            <svg width="18" height="14" viewBox="0 0 18 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M1 3H17" stroke="#ECECEC" stroke-width="1.8" stroke-linecap="round"/>
-                <path d="M7 11H17" stroke="#ECECEC" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
+    <!-- Top Header -->
+    <header class="shrink-0 min-h-[4.25rem] px-4 flex items-center justify-between bg-amoled z-30 border-b border-white/[0.04]">
+        <button id="menuBtn" type="button" aria-label="القائمة" class="w-11 h-11 rounded-full bg-surface hover:bg-surfaceHover active:scale-95 flex items-center justify-center transition">
+            <i class="fa-solid fa-bars text-base"></i>
         </button>
 
-        <!-- Center: Subtle Pill Badge showing Active Output Mode -->
-        <button id="modeBadgeBtn" type="button" title="فتح الإعدادات وتغيير نمط الإخراج" class="h-10 px-4 rounded-full bg-surface hover:bg-surfaceHover flex items-center gap-2 select-none transition-colors active:scale-95">
-            <i class="fa-solid fa-sparkles text-[#7AA2F7] text-xs"></i>
-            <span id="activeModeLabel" class="text-[13px] font-medium text-[#9CC0FF] tracking-wide" dir="ltr">Bedrock Add-on</span>
+        <button id="modeBadgeBtn" type="button" class="h-11 px-4 rounded-full bg-surface hover:bg-surfaceHover active:scale-95 flex items-center gap-2 transition">
+            <i class="fa-solid fa-cube text-[#9CC0FF] text-xs"></i>
+            <span id="activeModeLabel" class="text-xs font-semibold text-[#9CC0FF]" dir="ltr">Bedrock Add-on</span>
         </button>
 
-        <!-- Left Side (RTL end): Circular 44px New Chat Button -->
-        <button id="newChatBtn" type="button" aria-label="محادثة جديدة" class="w-11 h-11 rounded-full bg-surface hover:bg-surfaceHover flex items-center justify-center transition-colors active:scale-95">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 3C7.02944 3 3 6.58172 3 11C3 12.6657 3.57315 14.2127 4.55422 15.4959L3.5 20L8.14941 18.4502C9.33881 18.8077 10.6409 19 12 19C16.9706 19 21 15.4183 21 11C21 6.58172 16.9706 3 12 3Z" stroke="#ECECEC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3"/>
-            </svg>
+        <button id="newChatBtn" type="button" aria-label="محادثة جديدة" class="w-11 h-11 rounded-full bg-surface hover:bg-surfaceHover active:scale-95 flex items-center justify-center transition">
+            <i class="fa-regular fa-pen-to-square text-base"></i>
         </button>
     </header>
 
-    <!-- Main Content Area (Pure Black Space) -->
-    <main id="chatContainer" class="flex-1 overflow-y-auto px-4 sm:px-6 flex flex-col scroll-smooth">
-        <div class="w-full max-w-[700px] mx-auto flex-1 flex flex-col">
-
-            <!-- Empty Space (Pushes Quick Actions cleanly right above the input bar) -->
+    <!-- Chat Area -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 flex flex-col scroll-smooth">
+        <div class="w-full max-w-[720px] mx-auto flex-1 flex flex-col">
             <div id="emptySpacer" class="flex-1"></div>
-
-            <!-- Messages List (Shown once conversation starts) -->
-            <div id="messagesList" class="hidden flex-col gap-6 py-4"></div>
-
-            <!-- Typing Indicator -->
-            <div id="typingIndicator" class="hidden items-center gap-1.5 py-3">
-                <div class="w-1.5 h-1.5 rounded-full bg-textMuted pulse-dot"></div>
-                <div class="w-1.5 h-1.5 rounded-full bg-textMuted pulse-dot"></div>
-                <div class="w-1.5 h-1.5 rounded-full bg-textMuted pulse-dot"></div>
+            <div id="messagesList" class="hidden flex-col gap-5 py-4"></div>
+            <div id="typingIndicator" class="hidden items-center gap-2 py-3 text-xs text-textMuted">
+                <i class="fa-solid fa-gear fa-spin"></i>
+                <span>الوكيل يحلل الطلب ويرسله لقاعدة البيانات...</span>
             </div>
 
-            <!-- 3 Borderless Quick Action Rows -->
-            <div id="quickActions" class="quick-actions-transition flex flex-col items-start gap-5 pb-5 pt-2 px-1">
-                <button type="button" data-prompt="اعمل وصفة سيف ياقوت اسمه سيف النار حدة 5 ضرر 10" class="min-h-[44px] flex items-center gap-4 text-textMain hover:text-white active:opacity-70 transition-opacity text-right">
-                    <i class="fa-solid fa-cube text-[19px] text-textMain w-6 text-center"></i>
-                    <span class="text-[16px] font-medium">سيف مخصص بسحر وضرر</span>
+            <div id="quickActions" class="flex flex-col items-start gap-3 pb-5 pt-2">
+                <button type="button" data-prompt="اعمل وصفة سيف الماس باسم سيف النار" class="w-full sm:w-auto flex items-center gap-3 px-4 py-3 rounded-2xl bg-surface/60 hover:bg-surface active:scale-[0.99] text-textMain hover:text-white text-right min-h-[48px] transition">
+                    <i class="fa-solid fa-cube w-6 text-center text-[#9CC0FF]"></i>
+                    <span>اصنع مود جديد</span>
                 </button>
-                <button type="button" data-prompt="اعمل مطرقه ضرر 9 من حديد وعصا" class="min-h-[44px] flex items-center gap-4 text-textMain hover:text-white active:opacity-70 transition-opacity text-right">
-                    <i class="fa-solid fa-wrench text-[18px] text-textMain w-6 text-center"></i>
-                    <span class="text-[16px] font-medium">أداة من الواقع (مطرقة)</span>
+                <button type="button" data-prompt="الزومبي يسقط الماس 2" class="w-full sm:w-auto flex items-center gap-3 px-4 py-3 rounded-2xl bg-surface/60 hover:bg-surface active:scale-[0.99] text-textMain hover:text-white text-right min-h-[48px] transition">
+                    <i class="fa-solid fa-gem w-6 text-center text-emerald-400"></i>
+                    <span>جدول غنائم وحش</span>
                 </button>
-                <button type="button" data-prompt="اعمل بلوك مصباح اسمه مصباح الورشة اضاءة 15" class="min-h-[44px] flex items-center gap-4 text-textMain hover:text-white active:opacity-70 transition-opacity text-right">
-                    <i class="fa-solid fa-pen text-[17px] text-textMain w-6 text-center"></i>
-                    <span class="text-[16px] font-medium">بلوك أو آلة مخصصة</span>
+                <button type="button" data-prompt="عدل ملف manifest.json المرفق وأضف وصفاً جديداً" class="w-full sm:w-auto flex items-center gap-3 px-4 py-3 rounded-2xl bg-surface/60 hover:bg-surface active:scale-[0.99] text-textMain hover:text-white text-right min-h-[48px] transition">
+                    <i class="fa-solid fa-wrench w-6 text-center text-amber-400"></i>
+                    <span>عدّل ملف JSON</span>
                 </button>
             </div>
-
         </div>
     </main>
 
-    <!-- Bottom Floating Pill Input Bar -->
-    <footer class="shrink-0 px-3 sm:px-5 pb-4 pt-1 bg-amoled z-20">
-        <div class="w-full max-w-[700px] mx-auto">
+    <!-- Export Bar -->
+    <div id="exportBar" class="hidden shrink-0 px-4 pb-2">
+        <div class="max-w-[720px] mx-auto flex items-center justify-between gap-3 bg-drawer border border-white/10 rounded-2xl px-4 py-2.5 text-xs">
+            <span id="exportSummary" class="text-textMuted truncate">0 ملفات جاهزة للتصدير</span>
+            <button id="downloadBundleBtn" type="button" class="min-h-[40px] px-4 rounded-xl bg-voiceBlue hover:brightness-110 active:scale-95 text-white font-semibold shrink-0 transition disabled:opacity-50">
+                تحميل الحزمة
+            </button>
+        </div>
+    </div>
 
-            <!-- Attached File Pill -->
-            <div id="attachedFilePreview" class="hidden mb-2 mr-2 px-3 py-1.5 rounded-full bg-surface w-fit flex items-center gap-2 text-xs text-textMuted">
-                <i class="fa-solid fa-paperclip text-[10px]"></i>
-                <span id="attachedFileName" class="max-w-[180px] truncate text-textMain" dir="ltr">file.json</span>
-                <span id="attachedFileStatus" class="text-[10px] text-[#9CC0FF]"></span>
-                <button id="removeFileBtn" type="button" class="w-6 h-6 rounded-full hover:text-white transition-colors mr-1 flex items-center justify-center" aria-label="إزالة الملف">
-                    <i class="fa-solid fa-xmark text-[11px]"></i>
-                </button>
+    <!-- Composer -->
+    <footer class="shrink-0 px-3 sm:px-5 pt-2 bg-amoled z-20 border-t border-white/[0.04]">
+        <div class="w-full max-w-[720px] mx-auto">
+            <div id="attachedFilePreview" class="hidden mb-2 px-3 py-1.5 rounded-full bg-surface w-fit flex items-center gap-2 text-xs">
+                <i class="fa-solid fa-paperclip text-[10px] text-textMuted"></i>
+                <span id="attachedFileName" class="max-w-[200px] truncate selectable" dir="ltr"></span>
+                <button id="removeFileBtn" type="button" class="text-textMuted hover:text-white p-1"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <!-- Capsule Input Bar (#212121, border-radius: 30px) -->
-            <div class="flex items-end gap-2 bg-surface rounded-[30px] px-2.5 py-2 min-h-[54px]">
-                <!-- Right (RTL start): Attach (+) Button -->
-                <input type="file" id="fileInput" accept=".json,.js,.ts,.txt,.mcfunction,.lang,.mcaddon,image/*" class="hidden">
-                <button id="attachBtn" type="button" aria-label="إرفاق صورة أو ملف" class="w-11 h-11 rounded-full flex items-center justify-center text-textMain hover:bg-white/10 transition-colors shrink-0 active:scale-95">
-                    <i class="fa-solid fa-plus text-lg font-light"></i>
+            <div class="flex items-end gap-2 bg-surface rounded-[28px] px-2.5 py-2 min-h-[56px] border border-white/[0.06]">
+                <input type="file" id="fileInput" accept=".json,.js,.ts,.txt,.mcfunction" class="hidden">
+                <button id="attachBtn" type="button" aria-label="إرفاق ملف" class="w-11 h-11 rounded-full flex items-center justify-center text-textMain hover:bg-white/10 active:scale-95 shrink-0 transition">
+                    <i class="fa-solid fa-plus text-lg"></i>
                 </button>
-
-                <!-- Center: Transparent Auto-expanding Input -->
-                <textarea id="chatInput" rows="1" placeholder="صف فكرتك، أو أرفق صورة أداة أو آلة..." class="w-full bg-transparent text-white placeholder-textMuted text-[15px] py-2 px-1 focus:outline-none leading-relaxed"></textarea>
-
-                <!-- Left (RTL end): Circular Action Button -->
-                <button id="actionBtn" type="button" aria-label="إرسال" class="w-11 h-11 rounded-full bg-voiceBlue hover:opacity-90 text-white flex items-center justify-center shrink-0 transition-all active:scale-95">
-                    <svg id="waveformIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M5 10V14M9 6V18M13 8V16M17 4V20M21 10V14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-                    </svg>
-                    <i id="sendIcon" class="fa-solid fa-arrow-up text-sm hidden"></i>
+                <textarea id="chatInput" rows="1" placeholder="اكتب فكرة المود أو التعديل..." class="w-full bg-transparent text-white placeholder-textMuted text-[15px] py-2 px-1 focus:outline-none selectable"></textarea>
+                <button id="actionBtn" type="button" aria-label="إرسال" class="w-11 h-11 rounded-full bg-voiceBlue hover:brightness-110 active:scale-95 text-white flex items-center justify-center shrink-0 transition disabled:opacity-50">
+                    <i class="fa-solid fa-arrow-up text-sm"></i>
                 </button>
             </div>
-
         </div>
     </footer>
 
-    <!-- Slide-over Menu Drawer -->
-    <div id="drawerBackdrop" class="fixed inset-0 bg-black/70 z-40 hidden opacity-0"></div>
-    <aside id="sideDrawer" class="fixed top-0 right-0 h-full w-[320px] max-w-[88vw] bg-drawer border-l border-white/10 z-50 translate-x-full flex flex-col justify-between p-5 overflow-y-auto">
-        <div class="flex flex-col gap-5">
-            <!-- Drawer Header -->
-            <div class="flex items-center justify-between pb-3 border-b border-white/10">
-                <div class="flex items-center gap-2.5">
-                    <i class="fa-solid fa-cube text-voiceBlue text-base"></i>
-                    <span class="font-semibold text-[15px] text-white">ModSmith Studio</span>
-                </div>
-                <button id="closeDrawerBtn" type="button" aria-label="إغلاق" class="w-10 h-10 rounded-full flex items-center justify-center text-textMuted hover:text-white hover:bg-surface transition-colors">
-                    <i class="fa-solid fa-xmark text-sm"></i>
-                </button>
-            </div>
-
-            <!-- Output Mode Switcher -->
-            <div class="flex flex-col gap-2">
-                <span class="text-xs font-medium text-textMuted">نمط الإخراج (Output Mode)</span>
-                <div class="grid grid-cols-3 gap-1.5 bg-amoled p-1 rounded-xl border border-white/10">
-                    <button type="button" data-mode="bedrock" class="mode-btn min-h-[40px] py-2 px-1 rounded-lg text-[12px] font-medium transition-colors bg-surface text-white">Bedrock</button>
-                    <button type="button" data-mode="datapack" class="mode-btn min-h-[40px] py-2 px-1 rounded-lg text-[12px] font-medium transition-colors text-textMuted hover:text-white">Datapack</button>
-                    <button type="button" data-mode="fabric" class="mode-btn min-h-[40px] py-2 px-1 rounded-lg text-[12px] font-medium transition-colors text-textMuted hover:text-white">Fabric</button>
-                </div>
-                <p id="modeNote" class="text-[11px] text-textMuted leading-relaxed">
-                    إضافات Bedrock بصيغة JSON وScript API (Behavior/Resource Packs).
-                </p>
-            </div>
-
-            <!-- Local Engine Settings -->
-            <div class="flex flex-col gap-2">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-textMuted">المحرك المحلي</span>
-                    <span class="text-[10px] text-[#9CC0FF]">بدون إنترنت</span>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <label class="text-[11px] text-textMuted">Namespace<input id="nsInput" dir="ltr" class="w-full h-10 mt-1 px-3 rounded-xl bg-amoled border border-white/10 text-xs font-mono text-textMain"></label>
-                    <label class="text-[11px] text-textMuted">pack_format<input id="pfInput" type="number" dir="ltr" class="w-full h-10 mt-1 px-3 rounded-xl bg-amoled border border-white/10 text-xs font-mono text-textMain"></label>
-                </div>
-                <p class="text-[11px] text-textMuted leading-relaxed">pack_format لنمط Datapack فقط (71 = ‎1.21.5). راجع minecraft.wiki لإصدارك.</p>
-            </div>
-
-            <!-- Export ZIP / .mcaddon -->
-            <div class="flex flex-col gap-2">
-                <span class="text-xs font-medium text-textMuted">تصدير الحزمة (ZIP / .mcaddon)</span>
-                <button id="exportBundleBtn" type="button" class="w-full min-h-[44px] px-3.5 rounded-xl bg-surface hover:bg-surfaceHover text-xs font-medium text-white flex items-center justify-between transition-colors active:scale-95">
-                    <span class="flex items-center gap-2">
-                        <i class="fa-solid fa-file-zipper text-[#9CC0FF]"></i>
-                        <span id="exportBundleLabel">تحميل الكل (.mcaddon)</span>
-                    </span>
-                    <span id="exportFilesCount" class="text-[11px] text-textMuted font-mono" dir="ltr">0 files</span>
-                </button>
-                <div id="validationWarnings" class="hidden bg-amoled border border-amber-500/30 rounded-xl p-2.5 text-[11px] text-amber-300 leading-relaxed"></div>
-            </div>
-
-            <!-- Knowledge Base Manager Trigger -->
-            <div class="flex flex-col gap-2">
-                <span class="text-xs font-medium text-textMuted">قاعدة المعرفة (دليل ماين كرافت)</span>
-                <button id="openKbModalBtn" type="button" class="w-full min-h-[44px] px-3.5 rounded-xl bg-surface hover:bg-surfaceHover text-xs font-medium text-white flex items-center justify-between transition-colors active:scale-95">
-                    <span class="flex items-center gap-2">
-                        <i class="fa-solid fa-book-open text-[#9CC0FF]"></i>
-                        <span>إدارة قاعدة المعرفة</span>
-                    </span>
-                    <span id="kbStatusBadge" class="text-[11px] text-[#9CC0FF]">مفعّلة</span>
-                </button>
-            </div>
-
-            <!-- Client-Side Mod Memory (localStorage) -->
-            <div class="flex flex-col gap-2">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-textMuted">ذاكرة المودات المحللة</span>
-                    <button id="clearMemoryBtn" type="button" class="min-h-[32px] px-2 text-[11px] text-textMuted hover:text-red-400">مسح</button>
-                </div>
-                <div id="memoryList" class="bg-amoled border border-white/10 rounded-xl p-2.5 flex flex-col gap-2 max-h-36 overflow-y-auto text-[11px]">
-                    <span class="text-textMuted text-center py-2">لا توجد مودات محفوظة بعد</span>
-                </div>
-            </div>
-
-            <!-- UUIDv4 Generator -->
-            <div class="flex flex-col gap-2">
-                <span class="text-xs font-medium text-textMuted">مولّد UUIDv4 لملف manifest.json</span>
-                <div class="bg-amoled border border-white/10 rounded-xl p-3 flex flex-col gap-2">
-                    <code id="uuidDisplay" class="text-[11px] text-textMain break-all select-all text-center"></code>
-                    <div class="flex items-center gap-2">
-                        <button id="copyUuidBtn" type="button" class="flex-1 min-h-[40px] rounded-lg bg-surface hover:bg-surfaceHover text-xs font-medium text-white flex items-center justify-center gap-1.5 transition-colors active:scale-95">
-                            <i class="fa-regular fa-copy text-[11px]"></i>
-                            <span>نسخ</span>
-                        </button>
-                        <button id="genUuidBtn" type="button" class="flex-1 min-h-[40px] rounded-lg bg-surface hover:bg-surfaceHover text-xs font-medium text-white flex items-center justify-center gap-1.5 transition-colors active:scale-95">
-                            <i class="fa-solid fa-rotate text-[11px]"></i>
-                            <span>توليد</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Clear Chat -->
-            <button id="drawerNewChatBtn" type="button" class="w-full min-h-[44px] px-3.5 rounded-xl bg-surface hover:bg-surfaceHover text-sm text-white flex items-center gap-3 transition-colors active:scale-95">
-                <i class="fa-regular fa-trash-can text-textMuted"></i>
-                <span>مسح المحادثة الحالية</span>
+    <!-- Side Drawer -->
+    <div id="drawerBackdrop" class="fixed inset-0 bg-black/75 z-40 hidden opacity-0"></div>
+    <aside id="sideDrawer" class="fixed top-0 right-0 h-full w-[308px] max-w-[86vw] bg-drawer border-l border-white/10 z-50 translate-x-full flex flex-col px-4 gap-4 overflow-y-auto">
+        <div class="flex items-center justify-between">
+            <span class="font-bold text-white text-base">ModSmith</span>
+            <button id="closeDrawerBtn" type="button" aria-label="إغلاق القائمة" class="w-10 h-10 rounded-full bg-surface text-textMuted hover:text-white flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
 
-        <div class="pt-4 mt-4 border-t border-white/10 text-[11px] text-textMuted text-center">
-            ModSmith • Bedrock, Datapacks &amp; Fabric
+        <input id="drawerSearch" type="search" placeholder="ابحث في المودات أو المحادثات..." class="w-full min-h-[44px] px-3 rounded-xl bg-amoled border border-white/10 text-xs text-white focus:outline-none selectable">
+
+        <button id="drawerNewChatBtn" type="button" class="w-full min-h-[46px] px-3 rounded-xl bg-surface hover:bg-surfaceHover active:scale-[0.99] text-sm text-white flex items-center gap-2.5 transition">
+            <i class="fa-regular fa-pen-to-square"></i>
+            <span>محادثة جديدة</span>
+        </button>
+
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between text-xs text-textMuted">
+                <span>المودات التي عدّلتها (<span id="modCountLabel">0</span>)</span>
+                <button id="clearModsBtn" type="button" class="hover:text-red-400 min-h-[36px] px-2">مسح</button>
+            </div>
+            <div id="modifiedModsList" class="flex flex-col gap-1.5 max-h-44 overflow-y-auto text-xs"></div>
+        </div>
+
+        <div class="w-full h-[1.5px] bg-white/80 my-0.5 shrink-0"></div>
+
+        <div class="flex flex-col gap-2 flex-1">
+            <span class="text-xs text-textMuted">سجل المحادثات</span>
+            <div id="sessionsList" class="flex flex-col gap-1.5 text-xs"></div>
         </div>
     </aside>
 
-    <!-- Knowledge Base Manager Modal -->
-    <div id="kbModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
-        <div class="w-full max-w-[640px] max-h-[88dvh] bg-drawer border border-white/15 rounded-2xl flex flex-col overflow-hidden">
-            <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
-                <div>
-                    <h2 class="text-sm font-bold text-white">قاعدة بيانات المحرك (Database)</h2>
-                    <p class="text-[11px] text-textMuted">الكلمات المفتاحية والخامات والقوالب بصيغة JSON. تُطبَّق فورًا.</p>
-                </div>
-                <button id="closeKbModalBtn" type="button" class="w-10 h-10 rounded-full bg-surface hover:bg-surfaceHover text-textMuted hover:text-white flex items-center justify-center">
-                    <i class="fa-solid fa-xmark text-sm"></i>
+    <!-- Inline Edit Modal -->
+    <div id="editModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
+        <div class="w-full max-w-[520px] bg-drawer border border-white/15 rounded-2xl p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-white">تعديل الرسالة وإعادة الإرسال</span>
+                <button id="closeEditModalBtn" type="button" class="w-9 h-9 rounded-full bg-surface text-textMuted hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-
-            <div class="p-4 flex-1 overflow-y-auto flex flex-col gap-3">
-                <div class="flex flex-wrap items-center gap-2">
-                    <input type="file" id="kbImportInput" accept=".html,.txt,.json,.md" class="hidden">
-                    <button id="kbImportBtn" type="button" class="min-h-[40px] px-3 rounded-lg bg-surface hover:bg-surfaceHover text-xs text-white flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-import text-[11px]"></i>
-                        <span>استيراد ملف (.html / .txt / .json)</span>
-                    </button>
-                    <button id="kbResetBtn" type="button" class="min-h-[40px] px-3 rounded-lg bg-surface hover:bg-surfaceHover text-xs text-textMuted hover:text-white flex items-center gap-1.5">
-                        <i class="fa-solid fa-rotate-left text-[11px]"></i>
-                        <span>استعادة الدليل الافتراضي</span>
-                    </button>
-                </div>
-                <textarea id="kbEditor" rows="14" dir="rtl" class="w-full bg-amoled border border-white/10 rounded-xl p-3 text-xs text-textMain leading-relaxed focus:outline-none focus:border-white/30"></textarea>
-            </div>
-
-            <div class="px-5 py-3 border-t border-white/10 flex items-center justify-end gap-2">
-                <button id="cancelKbBtn" type="button" class="min-h-[40px] px-4 rounded-xl bg-surface hover:bg-surfaceHover text-xs text-textMuted">إلغاء</button>
-                <button id="saveKbBtn" type="button" class="min-h-[40px] px-5 rounded-xl bg-voiceBlue hover:opacity-90 text-xs font-medium text-white">حفظ قاعدة المعرفة</button>
+            <textarea id="editModalTextarea" rows="4" class="w-full rounded-xl bg-amoled border border-white/10 p-3 text-sm text-white focus:outline-none selectable"></textarea>
+            <div class="flex items-center justify-end gap-2">
+                <button id="cancelEditBtn" type="button" class="min-h-[42px] px-4 rounded-xl bg-surface text-textMuted hover:text-white text-xs">إلغاء</button>
+                <button id="saveEditBtn" type="button" class="min-h-[42px] px-4 rounded-xl bg-voiceBlue text-white font-semibold text-xs">حفظ وإرسال</button>
             </div>
         </div>
     </div>
 
-    <!-- Minimal Toast Notification -->
-    <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-surface text-white text-xs font-medium shadow-xl z-50 hidden">
-        <span id="toastMessage">تم النسخ</span>
+    <!-- File Preview Modal -->
+    <div id="fileModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
+        <div class="w-full max-w-[600px] max-h-[82dvh] bg-drawer border border-white/15 rounded-2xl p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+                <span id="fileModalTitle" class="text-xs font-mono text-white truncate selectable" dir="ltr"></span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="copyFileModalBtn" type="button" class="min-h-[36px] px-3 rounded-lg bg-surface text-xs text-textMain hover:text-white">نسخ</button>
+                    <button id="closeFileModalBtn" type="button" class="w-9 h-9 rounded-full bg-surface text-textMuted hover:text-white flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <pre id="fileModalCode" class="flex-1 overflow-auto p-3 rounded-xl bg-codeBg border border-white/10 text-xs selectable"></pre>
+        </div>
     </div>
 
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-surface border border-white/10 text-white text-xs hidden z-50 shadow-lg"></div>
+
     <script>
-        // ==========================================
-        // 1. Gemini API Configuration (Canvas Direct)
-        // ==========================================
-                        
-        
-
-        
-
         const MODE_META = {
-            bedrock: {
-                label: 'Bedrock Add-on',
-                ext: '.mcaddon',
-                note: 'وصفات وعناصر وبلوكات مخصصة بصور — التصدير ينتج ملف .mcaddon.'
+            bedrock: { label: 'Bedrock Add-on', ext: '.mcaddon' },
+            datapack: { label: 'Datapack', ext: '.zip' },
+            fabric: { label: 'Fabric Mod', ext: '.zip' }
+        };
+
+        const AGENT_CONFIG = {
+            provider: 'auto',
+            endpoint: '/api/chat',
+            timeoutMs: 12000
+        };
+
+        const MOD_TOOLS_DB = {
+            methods: {
+                create_recipe: { name: 'create_recipe', params: ['kind', 'outputItem', 'count', 'material', 'pattern', 'namespace'] },
+                create_loot_table: { name: 'create_loot_table', params: ['mob', 'item', 'count', 'namespace'] },
+                create_manifest: { name: 'create_manifest', params: ['name', 'description'] },
+                create_fabric_item: { name: 'create_fabric_item', params: ['itemId', 'packageName'] },
+                patch_json_file: { name: 'patch_json_file', params: ['fileName', 'updates'] }
             },
-            datapack: {
-                label: 'Datapack',
-                ext: '.zip',
-                note: 'وصفات وغنائم وفرن لـ Java — التصدير ينتج ملف .zip.'
+            materials: {
+                diamond: { id: 'minecraft:diamond', stick: 'minecraft:stick' },
+                iron: { id: 'minecraft:iron_ingot', stick: 'minecraft:stick' },
+                gold: { id: 'minecraft:gold_ingot', stick: 'minecraft:stick' },
+                emerald: { id: 'minecraft:emerald', stick: 'minecraft:stick' },
+                netherite: { id: 'minecraft:netherite_ingot', stick: 'minecraft:stick' }
             },
-            fabric: {
-                label: 'Fabric Mod',
-                ext: '.zip',
-                note: 'يحتاج بناء Gradle على سيرفر أو جهاز؛ غير متاح داخل المتصفح.'
+            patterns: {
+                sword: ['M', 'M', 'S'],
+                pickaxe: ['MMM', ' S ', ' S '],
+                axe: ['MM', 'MS', ' S'],
+                shovel: ['M', 'S', 'S'],
+                hoe: ['MM', ' S', ' S']
             }
         };
 
-
-const J=o=>JSON.stringify(o,null,2);
-const DB0={
-tools:{sword:"سيف,سيوف",pickaxe:"معول,بيكل",axe:"فاس,بلطه",shovel:"مجرفه,رفش",hoe:"معزقه,منجل",helmet:"خوذه",chestplate:"صدريه,درع",leggings:"بنطلون,واقي سيقان",boots:"حذاء,جزمه,بوت"},
-mats:{wooden:{n:"خشب,خشبي",i:"oak_planks",a:"leather",ai:"leather"},stone:{n:"حجر,حجري",i:"cobblestone",a:"chainmail",ai:"iron_ingot"},iron:{n:"حديد,حديدي",i:"iron_ingot"},golden:{n:"ذهب,ذهبي",i:"gold_ingot"},diamond:{n:"الماس,ماس",i:"diamond"},netherite:{n:"نذرايت,نيثرايت",i:"netherite_ingot"}},
-gems:{amethyst_shard:"ياقوت,ياقوته,روبي,جوهره",lapis_lazuli:"سافير,زفير"},
-items:{diamond:"الماس",iron_ingot:"سبيكه حديد,حديد",gold_ingot:"سبيكه ذهب,ذهب",emerald:"زمرد",stick:"عصا,عصي",coal:"فحم",redstone:"ريدستون",string:"خيط",leather:"جلد",bread:"خبز",apple:"تفاحه",golden_apple:"تفاحه ذهبيه",ender_pearl:"لؤلؤه اندر,لؤلؤه",blaze_rod:"قضيب بليز",netherite_ingot:"سبيكه نذرايت",oak_planks:"الواح خشب,خشب",cobblestone:"حجر مكسر,حجر",stone:"حجر ناعم",glass:"زجاج",iron_ore:"خام حديد",gold_ore:"خام ذهب",raw_iron:"حديد خام",sand:"رمل",obsidian:"اوبسيديان",tnt:"متفجرات",torch:"شعله,مشعل",bow:"قوس",arrow:"سهم",shield:"درع واقي",beef:"لحم بقر",cooked_beef:"ستيك",potato:"بطاطس",baked_potato:"بطاطس مشويه",iron_block:"بلوك حديد",diamond_block:"بلوك الماس",chest:"صندوق",crafting_table:"طاوله صناعه",furnace:"فرن حجري",bucket:"دلو",golden_carrot:"جزر ذهبي",carrot:"جزر",wheat:"قمح",sugar:"سكر",paper:"ورق",book:"كتاب"},
-ench:{sharpness:"حده",protection:"حمايه",efficiency:"كفاءه",unbreaking:"متانه",mending:"ترميم,اصلاح",looting:"نهب",fortune:"حظ",fire_aspect:"لهب,حريق",knockback:"ارتداد",power:"قوه",silk_touch:"لمسه حريريه",sweeping_edge:"كاسح"},
-mobs:{zombie:"زومبي",skeleton:"هيكل عظمي,هيكل",creeper:"كريبر",spider:"عنكبوت",enderman:"اندرمان",cow:"بقره",pig:"خنزير",sheep:"خروف",chicken:"دجاجه",blaze:"بليز",witch:"ساحره",villager:"قروي"},
-real:{hammer:{n:"مطرقه,شاكوش",k:"item",dmg:9,dur:400},saw:{n:"منشار",k:"item",dmg:6,dur:300},screwdriver:{n:"مفك",k:"item",dmg:3,dur:250},wrench:{n:"مفتاح ربط,زراديه",k:"item",dmg:5,dur:300},knife:{n:"سكين,خنجر",k:"item",dmg:5,dur:200},scissors:{n:"مقص",k:"item",dmg:2,dur:238},bat:{n:"مضرب",k:"item",dmg:6,dur:250},pizza:{n:"بيتزا",k:"food",nut:8,sat:0.8},burger:{n:"برجر,همبرجر",k:"food",nut:9,sat:0.8},sandwich:{n:"ساندويتش,سندوتش",k:"food",nut:6,sat:0.7},chocolate:{n:"شوكولاته,شيكولاته",k:"food",nut:3,sat:0.4},coffee:{n:"قهوه",k:"food",nut:2,sat:0.3,anim:"drink"},hat:{n:"قبعه,طاقيه",k:"wear",slot:"head",prot:1},sneakers:{n:"حذاء رياضي,كوتشي",k:"wear",slot:"feet",prot:1},lamp:{n:"مصباح,كشاف,لمبه,فانوس,نيون",k:"block",light:15,hard:1},workshop:{n:"ورشه,طاوله عمل,طاوله نجاره,مصنع",k:"block",craft:1,hard:2},ice_block:{n:"جليد,ثلج,زيت",k:"block",fric:0.98,hard:1}},
-colors:{"#d32f2f":"احمر","#1976d2":"ازرق","#388e3c":"اخضر","#fbc02d":"اصفر","#eeeeee":"ابيض","#212121":"اسود","#757575":"رمادي","#f57c00":"برتقالي","#7b1fa2":"بنفسجي","#6d4c41":"بني","#ec407a":"وردي"},
-words:{blk:"بلوك,بلوكه,كتله,مكعب,جهاز,اله,ماكينه",itm:"اداه,سلاح,عنصر,معده",dur:"عمر,تحمل,صمود",light:"اضاءه,نور,انارة,اشعاع",nut:"تغذيه,شبع",hard:"صلابه",make:"وصفه,اصنع,صنع,تصنيع,اعمل,انشي,اضف",smelt:"فرن,اسبك,سبك,اشوي,شوي,اطبخ",drop:"يسقط,تسقط,غنيمه,غنائم",dmg:"ضرر,هجوم",cnt:"عدد,كميه,قطع,حبات,حبه",from:"من,باستخدام",name:"اسمه,اسمها,باسم,سمه",to:"ينتج,يعطي,الي,يصبح"},
-pat:{sword:["M","M","S"],pickaxe:["MMM"," S "," S "],axe:["MM","MS"," S"],shovel:["M","S","S"],hoe:["MM"," S"," S"],helmet:["MMM","M M"],chestplate:["M M","MMM","MMM"],leggings:["MMM","M M","M M"],boots:["M M","M M"]},
-spd:{sword:-2.4,pickaxe:-2.8,axe:-3,shovel:-3,hoe:-1}};
-let DB=DB0,IDX={};
-const N=s=>s.replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
-const tk=s=>s.split(/[\s,،.؛;:!؟?()]+/).filter(Boolean);
-const st=t=>t.length>3&&t.startsWith('ال')?t.slice(2):t;
-function build(){IDX={};const add=(c,k,ns)=>String(ns).split(',').forEach(n=>{n=tk(N(n)).map(st).join(' ');if(n)(IDX[n]=IDX[n]||[]).push({c,k})});
-for(const k in DB.tools)add('tool',k,DB.tools[k]);for(const k in DB.mats)add('mat',k,DB.mats[k].n);
-for(const k in DB.real)add('real',k,DB.real[k].n);for(const k in DB.colors)add('col',k,DB.colors[k]);
-for(const c of [['gems','gem'],['items','item'],['ench','ench'],['mobs','mob'],['words','w']])for(const k in DB[c[0]])add(c[1],k,DB[c[0]][k])}
-function scan(t){const raw=tk(t),nt=raw.map(x=>st(N(x))),o=[];
-for(let i=0;i<nt.length;){let h=null,len=0;
-for(let L=Math.min(3,nt.length-i);L>0&&!h;L--){let v=IDX[nt.slice(i,i+L).join(' ')];
-if(!v&&L==1&&/^[وبلف]/.test(nt[i])&&nt[i].length>3)v=IDX[st(nt[i].slice(1))]||IDX[nt[i].slice(1)];
-if(v){h=v;len=L}}
-if(h){o.push({m:h,w:raw.slice(i,i+len).join(' ')});i+=len}
-else{o.push(/^\d+$/.test(nt[i])?{n:+nt[i]}:{u:raw[i]});i++}}return o}
-const V=S=>{const p=+S.pf;return{p,pl:p<48,str:p>=57,flat:p>=71,na:p>=57}};
-function gen(txt,hasImg){let o=scan(txt);const sum=[];const isW=(x,k)=>x.m&&x.m.some(y=>y.c=='w'&&(!k||y.k==k));
-let nm='';const np=o.findIndex(x=>isW(x,'name'));
-if(np>=0){let e=np+1,ws=[];while(e<o.length&&o[e].n===undefined&&!isW(o[e])&&!(o[e].m&&o[e].m.some(y=>y.c=='ench'))){ws.push(o[e].w||o[e].u);e++}nm=ws.join(' ');o=o.filter((x,i)=>i<np||i>=e)}
-const has=k=>o.some(x=>isW(x,k)),na=p=>o[p+1]&&o[p+1].n,nb=p=>o[p-1]&&o[p-1].n;
-const all=c=>o.map((x,p)=>{const y=x.m&&x.m.find(z=>z.c==c);return y?{k:y.k,w:x.w,p}:null}).filter(Boolean);
-const idOf=p=>{const m=o[p].m,a=m.find(y=>y.c=='item')||m.find(y=>y.c=='gem');return a?a.k:DB.mats[m.find(y=>y.c=='mat').k].i};
-const ids=o.map((x,p)=>({p,x})).filter(z=>z.x.m&&z.x.m.some(y=>['item','gem','mat'].includes(y.c))).map(z=>({p:z.p,w:z.x.w}));
-const cp=o.findIndex(x=>isW(x,'cnt')),cnt=cp>=0?(na(cp)||nb(cp)||1):1;
-const dp=o.findIndex(x=>isW(x,'dmg')),dmg=dp>=0?(na(dp)||0):0;
-const ens={};all('ench').forEach(e=>ens[e.k]=na(e.p)||1);
-const fp=o.findIndex(x=>isW(x,'from')),mobs=all('mob'),tools=all('tool');
-if(mobs.length&&has('drop')){const it=ids[0];if(!it)return{err:'لم أجد العنصر الذي يسقطه الوحش.'};
-const n=na(it.p)||nb(it.p)||cnt;sum.push('غنيمة: '+mobs[0].w+' يسقط '+it.w+' ×'+n);return{s:{k:'drop',mob:mobs[0].k,res:idOf(it.p),n},sum}}
-if(has('smelt')){if(ids.length<2)return{err:'اكتب خامة الدخل والناتج، مثل: اسبك خام الحديد ينتج سبيكة حديد'};
-sum.push('سبك: '+ids[0].w+' ← '+ids[1].w);return{s:{k:'smelt',inp:idOf(ids[0].p),out:idOf(ids[1].p)},sum}}
-const rl=all('real')[0];
-if(hasImg||rl||has('blk')||has('itm')){const R=rl?DB.real[rl.k]:{},col=all('col')[0],nw=k=>{const p=o.findIndex(x=>isW(x,k));return p>=0?(na(p)||nb(p)||0):0};
-const kind=R.k||(has('blk')?'block':'item'),list=[];
-ids.filter(z=>fp>=0&&z.p>fp).forEach(z=>{const c=nb(z.p)||1;for(let i=0;i<c;i++)list.push(idOf(z.p))});
-const s={k:'custom',kind,key:rl?rl.k:'custom',name:nm||(rl?rl.w:'')||(tools[0]?tools[0].w:''),dmg:nw('dmg')||R.dmg||(kind=='item'?4:0),dur:nw('dur')||R.dur||250,light:nw('light')||R.light||0,nut:nw('nut')||R.nut||4,sat:R.sat||0.6,anim:R.anim||'eat',hard:nw('hard')||R.hard||2,craft:R.craft||0,fric:R.fric||0,slot:R.slot||'head',prot:R.prot||1,col:col?col.k:'',ing:list};
-sum.push({block:'بلوك/آلة',food:'طعام',wear:'ملبس',item:'أداة'}[kind]+' مخصص: '+(s.name||'(بدون اسم)'));
-if(kind=='item')sum.push('ضرر '+s.dmg+'، متانة '+s.dur);if(kind=='block'&&s.light)sum.push('إضاءة '+s.light);if(list.length)sum.push('وصفة من: '+list.join(' + '));
-return{s,sum}}
-if(tools.length){const t=tools[0],arm=['helmet','chestplate','leggings','boots'].includes(t.k),gem=all('gem')[0];
-const mats=all('mat'),ex=ids.find(z=>fp>=0&&z.p>fp);let mat=mats.find(m=>fp<0||m.p<fp);
-let ing=ex?idOf(ex.p):gem?gem.k:null;
-if(!mat){const f=Object.keys(DB.mats).find(k=>DB.mats[k].i==ing||DB.mats[k].ai==ing);mat={k:f||'diamond'}}
-const M=DB.mats[mat.k];if(!ing)ing=arm?(M.ai||M.i):M.i;
-const res=(arm?(M.a||mat.k):mat.k)+'_'+t.k;const name=nm||(gem?t.w+' '+gem.w:'');
-const key={M:ing};if(DB.pat[t.k].join('').includes('S'))key.S='stick';
-sum.push('وصفة: '+res+' ('+DB.pat[t.k].length+' صفوف) من '+ing);
-if(ing==(arm?(M.ai||M.i):M.i)&&(name||dmg||Object.keys(ens).length))sum.push('⚠ نفس مكوّنات وصفة اللعبة الأصلية، فقد تتعارض معها. استخدم مكوّنًا مختلفًا (مثل: من ياقوت).');if(name)sum.push('الاسم: '+name);
-for(const e in ens)sum.push('سحر: '+e+' '+ens[e]);if(dmg)sum.push('الضرر الكلي: '+dmg);
-return{s:{k:'shaped',res,n:cnt,pat:DB.pat[t.k],key,name,ens,dmg:DB.spd[t.k]!==undefined?dmg:0,tool:t.k},sum}}
-if(!ids.length)return{err:'ما فهمت المطلوب. جرّب: اعمل وصفة سيف الماس، أو اسبك خام الحديد، أو الزومبي يسقط الماس.'};
-const rs=fp>=0?ids.find(z=>z.p<fp):ids[0],ig=ids.filter(z=>fp>=0?z.p>fp:z!==rs);
-if(!rs||!ig.length)return{err:'حدد المكونات، مثل: وصفة شعلة من فحم وعصا'};
-const list=[];ig.forEach(z=>{const c=nb(z.p)||1;for(let i=0;i<c;i++)list.push(idOf(z.p))});
-if(list.length>9)return{err:'المكونات أكثر من 9.'};
-sum.push('وصفة غير مرتبة: '+rs.w+' ×'+cnt+' من '+ig.map(z=>z.w).join(' + '));
-return{s:{k:'shapeless',res:idOf(rs.p),n:cnt,ing:list,name:nm,ens,dmg:0},sum}}
-function comps(v,a,S){const c={};if(a.name)c.custom_name=a.name;
-const e=Object.entries(a.ens||{});if(e.length){const m={};e.forEach(([k,l])=>m['minecraft:'+k]=l);c['minecraft:enchantments']=v.flat?m:{levels:m}}
-if(a.dmg){const t=v.na?['attack_damage','attack_speed']:['generic.attack_damage','generic.attack_speed'];
-const mk=(ty,am,nm,u)=>{const x={type:'minecraft:'+ty,amount:am,operation:'add_value',slot:'mainhand'};if(v.p<48){x.name=nm;x.uuid=[1,2,3,u]}else x.id=S.ns+':'+nm;return x};
-const L=[mk(t[0],a.dmg-1,'dmg',4),mk(t[1],DB.spd[a.tool],'spd',5)];c['minecraft:attribute_modifiers']=v.flat?L:{modifiers:L}}return c}
-function emit(s,S,F,tex){const v=V(S),ns=S.ns,f={},nt=[],I=id=>v.str?'minecraft:'+id:{item:'minecraft:'+id};
-const u=p=>{let q=p,i=2;while(F[q]||f[q])q=p.replace('.json','_'+i+++'.json');return q};
-if(s.k=='custom'){if(S.mode!='bd')return{f,nt:['العناصر والكتل المخصصة تحتاج نمط Bedrock. بدّل النمط من القائمة الجانبية.'],bad:1};
-let id=s.key,n=2;while(REG.i[id]||REG.b[id])id=s.key+'_'+n++;
-const tk=ns+'_'+id,blk=s.kind=='block',ident=ns+':'+id,c={};
-REG[blk?'b':'i'][id]={name:s.name||id,tk,ns};REG.a['RP/textures/'+(blk?'blocks/':'items/')+tk+'.png']=tex;
-if(blk){Object.assign(c,{'minecraft:geometry':'minecraft:geometry.full_block','minecraft:material_instances':{'*':{texture:tk,render_method:'opaque'}},'minecraft:destructible_by_mining':{seconds_to_destroy:s.hard}});if(s.light)c['minecraft:light_emission']=Math.min(15,s.light);if(s.fric)c['minecraft:friction']=s.fric;if(s.craft)c['minecraft:crafting_table']={grid_size:3,crafting_tags:['crafting_table'],custom_description:s.name||id}}
-else{c['minecraft:icon']={textures:{default:tk}};c['minecraft:max_stack_size']=s.kind=='food'?64:1;
-if(s.kind=='item'){c['minecraft:hand_equipped']=true;if(s.dmg)c['minecraft:damage']=s.dmg;c['minecraft:durability']={max_durability:s.dur}}
-if(s.kind=='food'){c['minecraft:food']={nutrition:s.nut,saturation_modifier:s.sat,can_always_eat:false};c['minecraft:use_modifiers']={use_duration:1.6,movement_modifier:0.35};c['minecraft:use_animation']=s.anim}
-if(s.kind=='wear')c['minecraft:wearable']={slot:'slot.armor.'+s.slot,protection:s.prot}}
-f['BP/'+(blk?'blocks/':'items/')+id+'.json']=J({format_version:'1.21.50',['minecraft:'+(blk?'block':'item')]:{description:{identifier:ident,menu_category:{category:blk?'construction':s.kind=='food'?'items':'equipment'}},components:c}});
-if(s.ing.length)f['BP/recipes/'+id+'.json']=J({format_version:'1.20.10','minecraft:recipe_shapeless':{description:{identifier:ident+'_recipe'},tags:['crafting_table'],ingredients:s.ing.map(i=>({item:'minecraft:'+i})),result:{item:ident,count:1}}});
-nt.push('احصل عليه من وضع الإبداع، أو بالأمر: /give @s '+ident);nt.push('فعّل الـ Behavior Pack والـ Resource Pack معًا في إعدادات العالم.');
-return{f,nt}}
-const base=s.res||s.out;
-if(S.mode=='dp'){const d='data/'+ns+'/'+(v.pl?'recipes/':'recipe/')+base+'.json';
-const R=()=>{const r={id:'minecraft:'+s.res,count:s.n||1},c=comps(v,s,S);if(Object.keys(c).length)r.components=c;return r};
-if(s.k=='drop'){f['data/minecraft/'+(v.pl?'loot_tables':'loot_table')+'/entities/'+s.mob+'.json']=J({type:'minecraft:entity',pools:[{rolls:1,entries:[{type:'minecraft:item',name:'minecraft:'+s.res,functions:[{function:'minecraft:set_count',count:s.n}]}]}]});nt.push('هذا الملف يستبدل غنائم الوحش الأصلية بالكامل.')}
-else if(s.k=='shaped')f[u(d)]=J({type:'minecraft:crafting_shaped',category:'equipment',pattern:s.pat,key:Object.fromEntries(Object.entries(s.key).map(([k,i])=>[k,I(i)])),result:R()});
-else if(s.k=='shapeless')f[u(d)]=J({type:'minecraft:crafting_shapeless',category:'misc',ingredients:s.ing.map(I),result:R()});
-else f[u(d)]=J({type:'minecraft:smelting',category:'misc',ingredient:I(s.inp),result:v.str?{id:'minecraft:'+s.out}:'minecraft:'+s.out,experience:0.7,cookingtime:200});
-if(s.k!='drop')nt.push('للتجربة: /reload ثم /recipe give @s '+ns+':'+base)}
-else{if(s.k=='drop'){return{f,nt:['غنائم الوحوش غير مدعومة في وضع Bedrock هنا. استخدم Datapack.']}}
-if(s.name||s.dmg||(s.ens&&Object.keys(s.ens).length))nt.push('الاسم والسحر والضرر غير مدعومة في وصفات Bedrock؛ تجاهلتها.');
-const t='minecraft:recipe_',m=id=>({item:'minecraft:'+id}),dsc={identifier:ns+':'+base},p='BP/recipes/'+base+'.json';
-if(s.k=='shaped')f[u(p)]=J({format_version:'1.20.10',[t+'shaped']:{description:dsc,tags:['crafting_table'],pattern:s.pat,key:Object.fromEntries(Object.entries(s.key).map(([k,i])=>[k,m(i)])),result:{item:'minecraft:'+s.res,count:s.n||1}}});
-else if(s.k=='shapeless')f[u(p)]=J({format_version:'1.20.10',[t+'shapeless']:{description:dsc,tags:['crafting_table'],ingredients:s.ing.map(m),result:{item:'minecraft:'+s.res,count:s.n||1}}});
-else f[u(p)]=J({format_version:'1.20.10',[t+'furnace']:{description:dsc,tags:['furnace'],input:'minecraft:'+s.inp,output:'minecraft:'+s.out}})}
-return{f,nt}}
-const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-const crc=b=>{let c=-1;for(let i=0;i<b.length;i++)c=CT[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0};
-function zip(fs){const E=new TextEncoder(),ps=[],cd=[];let off=0;const ks=Object.keys(fs);
-for(const n of ks){const nb=E.encode(n),d=typeof fs[n]=='string'?E.encode(fs[n]):fs[n],c=crc(d);
-const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(12,0x5D92,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);
-ps.push(h.buffer,nb,d);
-const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x800,true);e.setUint16(14,0x5D92,true);e.setUint32(16,c,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,nb.length,true);e.setUint32(42,off,true);
-cd.push(e.buffer,nb);off+=30+nb.length+d.length}
-let cs=0;cd.forEach(x=>cs+=x.byteLength);
-const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,ks.length,true);z.setUint16(10,ks.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
-return[...ps,...cd,z.buffer]}
-
-let REG={i:{},b:{},a:{}};
-function bundle(files,S){const f={};files.forEach(x=>f[x.path]=x.content);
-if(S.mode=='dp'){if(!f['pack.mcmeta'])f['pack.mcmeta']=J({pack:{pack_format:+S.pf,description:S.pn}});return f}
-const rp=Object.keys(REG.i).length+Object.keys(REG.b).length>0,hd=(n,u)=>({name:S.pn+n,description:S.pn,uuid:u,version:[1,0,0],min_engine_version:[1,21,50]});
-const bp={format_version:2,header:hd(' BP',S.u1),modules:[{type:'data',uuid:S.u2,version:[1,0,0]}]};if(rp)bp.dependencies=[{uuid:S.u3,version:[1,0,0]}];
-f['BP/manifest.json']=J(bp);
-if(rp){f['RP/manifest.json']=J({format_version:2,header:hd(' RP',S.u3),modules:[{type:'resources',uuid:S.u4,version:[1,0,0]}]});
-const ti={},tb={},lg=[];for(const id in REG.i){const e=REG.i[id];ti[e.tk]={textures:'textures/items/'+e.tk};lg.push('item.'+e.ns+':'+id+'='+e.name)}
-for(const id in REG.b){const e=REG.b[id];tb[e.tk]={textures:'textures/blocks/'+e.tk};lg.push('tile.'+e.ns+':'+id+'.name='+e.name)}
-if(Object.keys(ti).length)f['RP/textures/item_texture.json']=J({resource_pack_name:S.ns,texture_name:'atlas.items',texture_data:ti});
-if(Object.keys(tb).length)f['RP/textures/terrain_texture.json']=J({resource_pack_name:S.ns,texture_name:'atlas.terrain',padding:8,num_mip_levels:4,texture_data:tb});
-f['RP/texts/en_US.lang']=lg.join('\n');f['RP/texts/languages.json']=J(['en_US']);Object.assign(f,REG.a)}
-return f}
-
-// ===== Local engine (UI glue) =====
-function hashStr(s){let x=7;for(const c of s)x=(x*31+c.charCodeAt(0))>>>0;return x}
-async function pngOf(c){const b=await new Promise(r=>c.toBlob(r,'image/png'));return new Uint8Array(await b.arrayBuffer())}
-async function processImage(file){
-    const url=URL.createObjectURL(file);
-    const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('تعذر قراءة الصورة'));i.src=url});
-    const W=64,c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d');
-    const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,W,W);URL.revokeObjectURL(url);
-    const d=x.getImageData(0,0,W,W),p=d.data,px=(i,j)=>(j*W+i)*4,cs=[[0,0],[W-1,0],[0,W-1],[W-1,W-1]].map(([i,j])=>[p[px(i,j)],p[px(i,j)+1],p[px(i,j)+2]]);
-    const dist=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2]);
-    if(cs.every(k=>dist(k,cs[0])<60)){const bg=cs[0],seen=new Uint8Array(W*W),st=[];
-        for(let i=0;i<W;i++)st.push([i,0],[i,W-1],[0,i],[W-1,i]);
-        while(st.length){const [i,j]=st.pop();if(i<0||j<0||i>=W||j>=W||seen[j*W+i])continue;const k=px(i,j);
-            if(dist([p[k],p[k+1],p[k+2]],bg)>90)continue;seen[j*W+i]=1;p[k+3]=0;st.push([i+1,j],[i-1,j],[i,j+1],[i,j-1])}
-        x.putImageData(d,0,0)}
-    const o=document.createElement('canvas');o.width=o.height=16;const y=o.getContext('2d');y.imageSmoothingEnabled=true;y.drawImage(c,0,0,16,16);
-    return{name:file.name,bytes:await pngOf(o),url:o.toDataURL()}}
-async function placeholder(col,name){const o=document.createElement('canvas');o.width=o.height=16;const y=o.getContext('2d');
-    const h=hashStr(name||'x'),base=col||('hsl('+(h%360)+',55%,48%)');y.fillStyle=base;y.fillRect(0,0,16,16);
-    y.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<24;i++){const q=(h>>>(i%20))+i*7;y.fillRect(q%16,(q*3>>2)%16,2,2)}
-    y.strokeStyle='rgba(0,0,0,.45)';y.strokeRect(.5,.5,15,15);return{bytes:await pngOf(o),url:o.toDataURL()}}
-function existingPaths(){const m={};chatHistory.forEach(h=>{if(h.role==='model')extractFilesFromMarkdown(h.parts[0].text).forEach(x=>m[x.path]=1)});return m}
-function bundleAll(){const m={};chatHistory.forEach(h=>{if(h.role==='model')extractFilesFromMarkdown(h.parts[0].text).forEach(x=>m[x.path]=x.content)});
-    if(!Object.keys(m).length)return[];S.mode=currentMode==='datapack'?'dp':'bd';
-    return Object.entries(bundle(Object.entries(m).map(([path,content])=>({path,content})),S)).map(([path,content])=>({path,content}))}
-async function localReply(text,img,file){
-    if(currentMode==='fabric')return '**نمط Fabric** يحتاج بناء Gradle على جهاز أو سيرفر، ولا يمكن إنتاج `.jar` داخل المتصفح.\n\nبدّل إلى **Bedrock** أو **Datapack** من القائمة الجانبية لتوليد الملفات محليًا.';
-    if(!text&&!img&&file)return `**فحص الملف ${file.name}:** ${file.jsonValid?file.jsonValid.message:'تم استلام الملف (غير JSON).'}\n\nاكتب ما تريد تغييره في الملف، أو صف فكرة جديدة.`;
-    S.mode=currentMode==='datapack'?'dp':'bd';
-    const r=gen(text,!!img);if(r.err)return '⚠️ '+r.err;
-    let tex=null,prev='';
-    if(r.s.k==='custom'){
-        if(!r.s.name)r.s.name=img?img.name.replace(/\.[^.]+$/,''):'عنصر مخصص';
-        const t=img||await placeholder(r.s.col,r.s.name);tex=t.bytes;prev=`<img src="${t.url}" alt="texture" style="width:64px;height:64px;image-rendering:pixelated;border-radius:8px;margin:8px 0">`}
-    const e=emit(r.s,S,existingPaths(),tex);
-    if(!Object.keys(e.f).length)return '⚠️ '+e.nt.join(' ');
-    let md='**فهمت:**\n'+r.sum.map(x=>'- '+x).join('\n')+'\n\n'+prev+'\n';
-    for(const p in e.f)md+='\n```json:'+p+'\n'+e.f[p]+'\n```\n';
-    if(r.s.k==='custom')md+='\n_الصورة تُضاف تلقائيًا عند التصدير كـ texture 16×16 داخل الـ Resource Pack._\n';
-    if(e.nt.length)md+='\n> '+e.nt.join('\n> ')+'\n';
-    return md}
+        const TOOL_CALL_SYSTEM_GUIDE = `You are ModSmith's planner & tool router.
+Analyze the user's Minecraft modding request and return ONLY valid JSON:
+{"summary":"short Arabic plan","tool_calls":[{"tool":"create_recipe|create_loot_table|create_manifest|create_fabric_item|patch_json_file","args":{}}]}`;
 
         const STORAGE_KEYS = {
-            kb: 'modsmith_kb_v1',
+            mode: 'modsmith_mode_v1',
             memory: 'modsmith_memory_v1',
-            mode: 'modsmith_mode_v1'
+            sessions: 'modsmith_sessions_v1',
+            files: 'modsmith_files_v1',
+            toolsDb: 'modsmith_tools_db_v1'
         };
 
-        // ==========================================
-        // 2. Application State
-        // ==========================================
-        let chatHistory = [];
-        let lastAssistantMarkdown = '';
-        let isGenerating = false;
-        let attachedFile = null; // { name, content, jsonValid }
-        let attachedImage = null; // { name, bytes, url }
+        const el = id => document.getElementById(id);
+        const loadJson = (k, fb) => {
+            try {
+                const raw = localStorage.getItem(k);
+                return raw ? JSON.parse(raw) : fb;
+            } catch {
+                return fb;
+            }
+        };
+        const saveJson = (k, v) => {
+            try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+        };
+
         let currentMode = localStorage.getItem(STORAGE_KEYS.mode) || 'bedrock';
-        try { const sd = JSON.parse(localStorage.getItem('modsmith_db_v2')); if (sd) DB = Object.assign({}, DB0, sd); } catch (e) {}
-        build();
-        let knowledgeBase = J(DB);
-        let S = Object.assign({ ns: 'mymods', pf: 71, pn: 'Mod Studio', u1: generateUUIDv4(), u2: generateUUIDv4(), u3: generateUUIDv4(), u4: generateUUIDv4() }, JSON.parse(localStorage.getItem('modsmith_s_v2') || 'null') || {});
-        localStorage.setItem('modsmith_s_v2', JSON.stringify(S));
-        let modMemory = loadModMemory();
+        let toolsDb = loadJson(STORAGE_KEYS.toolsDb, MOD_TOOLS_DB);
+        let modMemory = loadJson(STORAGE_KEYS.memory, []);
+        let sessions = loadJson(STORAGE_KEYS.sessions, []);
+        let modFileStore = loadJson(STORAGE_KEYS.files, {});
+        let currentSessionId = 'session_' + Date.now();
+        let chatHistory = [];
+        let attachedFile = null;
+        let isGenerating = false;
+        let isExporting = false;
+        let drawerFilter = '';
+        let editingMessageIndex = null;
+        let drawerOpen = false;
+        let historyPushedForDrawer = false;
 
-        // ==========================================
-        // 3. DOM References
-        // ==========================================
-        const chatContainer = document.getElementById('chatContainer');
-        const emptySpacer = document.getElementById('emptySpacer');
-        const quickActions = document.getElementById('quickActions');
-        const messagesList = document.getElementById('messagesList');
-        const typingIndicator = document.getElementById('typingIndicator');
-
-        const chatInput = document.getElementById('chatInput');
-        const actionBtn = document.getElementById('actionBtn');
-        const waveformIcon = document.getElementById('waveformIcon');
-        const sendIcon = document.getElementById('sendIcon');
-
-        const attachBtn = document.getElementById('attachBtn');
-        const fileInput = document.getElementById('fileInput');
-        const attachedFilePreview = document.getElementById('attachedFilePreview');
-        const attachedFileName = document.getElementById('attachedFileName');
-        const attachedFileStatus = document.getElementById('attachedFileStatus');
-        const removeFileBtn = document.getElementById('removeFileBtn');
-
-        const menuBtn = document.getElementById('menuBtn');
-        const closeDrawerBtn = document.getElementById('closeDrawerBtn');
-        const sideDrawer = document.getElementById('sideDrawer');
-        const drawerBackdrop = document.getElementById('drawerBackdrop');
-        const newChatBtn = document.getElementById('newChatBtn');
-        const drawerNewChatBtn = document.getElementById('drawerNewChatBtn');
-
-        const modeBadgeBtn = document.getElementById('modeBadgeBtn');
-        const activeModeLabel = document.getElementById('activeModeLabel');
-        const modeNote = document.getElementById('modeNote');
-        const modeButtons = document.querySelectorAll('.mode-btn');
-
-        const exportBundleBtn = document.getElementById('exportBundleBtn');
-        const exportBundleLabel = document.getElementById('exportBundleLabel');
-        const exportFilesCount = document.getElementById('exportFilesCount');
-        const validationWarnings = document.getElementById('validationWarnings');
-
-        const openKbModalBtn = document.getElementById('openKbModalBtn');
-        const kbModal = document.getElementById('kbModal');
-        const closeKbModalBtn = document.getElementById('closeKbModalBtn');
-        const cancelKbBtn = document.getElementById('cancelKbBtn');
-        const saveKbBtn = document.getElementById('saveKbBtn');
-        const kbEditor = document.getElementById('kbEditor');
-        const kbImportBtn = document.getElementById('kbImportBtn');
-        const kbImportInput = document.getElementById('kbImportInput');
-        const kbResetBtn = document.getElementById('kbResetBtn');
-        const kbStatusBadge = document.getElementById('kbStatusBadge');
-
-        const memoryList = document.getElementById('memoryList');
-        const clearMemoryBtn = document.getElementById('clearMemoryBtn');
-
-        const uuidDisplay = document.getElementById('uuidDisplay');
-        const genUuidBtn = document.getElementById('genUuidBtn');
-        const copyUuidBtn = document.getElementById('copyUuidBtn');
-
-        const toast = document.getElementById('toast');
-        const toastMessage = document.getElementById('toastMessage');
-
-        // ==========================================
-        // 4. Utilities, Path Sanitizer & Validation
-        // ==========================================
-        function generateUUIDv4() {
-            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        function uuidV4() {
+            if (crypto?.randomUUID) return crypto.randomUUID();
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
                 const r = Math.random() * 16 | 0;
-                const v = c === 'x' ? r : (r & 0x3 | 0x8);
-                return v.toString(16);
+                return (c === 'x' ? r : (r & 3 | 8)).toString(16);
             });
         }
 
-        function refreshUUID() {
-            uuidDisplay.textContent = generateUUIDv4();
-        }
-        refreshUUID();
-
-        function sanitizeArchivePath(rawPath) {
-            if (!rawPath) return null;
-            const trimmed = String(rawPath).trim();
-            if (trimmed.includes('\\')) return null;
-            if (trimmed.startsWith('/') || /^[a-zA-Z]:/.test(trimmed)) return null;
-            const segments = trimmed.split('/').filter(Boolean);
-            if (!segments.length) return null;
-            if (segments.some(seg => seg === '.' || seg === '..')) return null;
-            return segments.join('/');
+        function sanitizePath(rawPath) {
+            const cleaned = String(rawPath || '').replace(/\\/g, '/').replace(/^\/+/, '');
+            if (!cleaned || cleaned.includes('..')) return null;
+            return cleaned;
         }
 
-        function extractFilesFromMarkdown(markdownText) {
-            const files = [];
-            const regex = /```([^\n`]*)\n([\s\S]*?)```/g;
-            let match;
-            while ((match = regex.exec(markdownText)) !== null) {
-                const info = match[1].trim();
-                const content = match[2];
-                if (!info.includes(':')) continue;
-                const colonIdx = info.indexOf(':');
-                const candidatePath = info.slice(colonIdx + 1).trim();
-                const safePath = sanitizeArchivePath(candidatePath);
-                if (safePath) {
-                    files.push({ path: safePath, content });
-                }
-            }
-            return files;
+        function showToast(msg) {
+            const t = el('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => t.classList.add('hidden'), 2200);
         }
 
-        function validateBundleFiles(files, mode) {
-            const warnings = [];
-            for (const f of files) {
-                if (f.path.toLowerCase().endsWith('.json')) {
-                    try {
-                        JSON.parse(f.content);
-                    } catch (err) {
-                        warnings.push(`JSON غير صالح في ${f.path}: ${err.message}`);
-                    }
-                }
-            }
-
-            if (mode === 'datapack') {
-                const packMeta = files.find(f => f.path === 'pack.mcmeta' || f.path.endsWith('/pack.mcmeta'));
-                if (!packMeta) {
-                    warnings.push('تحذير Datapack: ملف pack.mcmeta غير موجود.');
-                } else {
-                    try {
-                        const parsed = JSON.parse(packMeta.content);
-                        if (!parsed || typeof parsed.pack?.pack_format === 'undefined') {
-                            warnings.push('تحذير Datapack: pack.mcmeta يفتقد pack.pack_format.');
-                        }
-                    } catch {}
-                }
-                const hasDataDir = files.some(f => f.path.startsWith('data/') || f.path.includes('/data/'));
-                if (!hasDataDir) {
-                    warnings.push('تحذير Datapack: مجلد data/ غير موجود.');
-                }
-            }
-
-            if (mode === 'bedrock') {
-                const manifests = files.filter(f => f.path === 'manifest.json' || f.path.endsWith('/manifest.json'));
-                if (!manifests.length) {
-                    warnings.push('تحذير Bedrock: ملف manifest.json غير موجود.');
-                } else {
-                    for (const m of manifests) {
-                        try {
-                            const parsed = JSON.parse(m.content);
-                            if (!parsed.format_version || !parsed.header || !Array.isArray(parsed.modules) || !parsed.modules.length) {
-                                warnings.push(`تحذير Bedrock: ${m.path} يفتقد format_version أو header أو modules.`);
-                            }
-                        } catch {}
-                    }
-                }
-            }
-
-            return warnings;
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
         }
 
-        function refreshExportUI() {
-            const meta = MODE_META[currentMode];
-            exportBundleLabel.textContent = `تحميل الكل (${meta.ext})`;
-            const files = bundleAll();
-            exportFilesCount.textContent = `${files.length} files`;
-
-            const warnings = files.length ? validateBundleFiles(files, currentMode) : [];
-            if (warnings.length) {
-                validationWarnings.textContent = warnings.join(' • ');
-                validationWarnings.classList.remove('hidden');
-            } else {
-                validationWarnings.textContent = '';
-                validationWarnings.classList.add('hidden');
-            }
-        }
-
-        function validateJsonContent(filename, content) {
-            if (!filename.toLowerCase().endsWith('.json')) return null;
-            try {
-                JSON.parse(content);
-                return { valid: true, message: 'JSON سليم' };
-            } catch (err) {
-                return { valid: false, message: `خطأ JSON: ${err.message}` };
-            }
-        }
-
-        function loadModMemory() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEYS.memory);
-                const parsed = raw ? JSON.parse(raw) : [];
-                return Array.isArray(parsed) ? parsed : [];
-            } catch {
-                return [];
-            }
-        }
-
-        function saveModMemoryEntry(fileName, content, jsonCheck) {
-            const lines = content.split(/\r?\n/).length;
-            const summary = {
-                name: fileName,
-                lines,
-                jsonStatus: jsonCheck ? (jsonCheck.valid ? 'valid' : 'invalid') : 'text'
-            };
-            modMemory = [summary, ...modMemory.filter(m => m.name !== fileName)].slice(0, 8);
-            try {
-                localStorage.setItem(STORAGE_KEYS.memory, JSON.stringify(modMemory));
-            } catch {}
-            renderModMemory();
-        }
-
-        function renderModMemory() {
-            if (!modMemory.length) {
-                memoryList.innerHTML = '<span class="text-textMuted text-center py-2">لا توجد مودات محفوظة بعد</span>';
-                return;
-            }
-            memoryList.innerHTML = modMemory.map(item => `
-                <div class="flex items-center justify-between gap-2 bg-surface/70 rounded-lg px-2.5 py-1.5">
-                    <span class="font-mono text-white truncate" dir="ltr">${escapeHtml(item.name)}</span>
-                    <span class="text-[10px] shrink-0 ${item.jsonStatus === 'invalid' ? 'text-red-400' : 'text-textMuted'}">${item.lines} سطر</span>
-                </div>
-            `).join('');
-        }
-        renderModMemory();
-
-        function applyModeUI(mode) {
+        function applyMode(mode) {
             currentMode = MODE_META[mode] ? mode : 'bedrock';
             localStorage.setItem(STORAGE_KEYS.mode, currentMode);
-            activeModeLabel.textContent = MODE_META[currentMode].label;
-            modeNote.textContent = MODE_META[currentMode].note;
-            modeButtons.forEach(btn => {
-                const active = btn.dataset.mode === currentMode;
-                btn.classList.toggle('bg-surface', active);
-                btn.classList.toggle('text-white', active);
-                btn.classList.toggle('text-textMuted', !active);
-            });
-            refreshExportUI();
+            el('activeModeLabel').textContent = MODE_META[currentMode].label;
         }
-        applyModeUI(currentMode);
 
-        function updateKbBadge() {
-            const active = knowledgeBase.trim().length > 0;
-            kbStatusBadge.textContent = active ? 'مفعّلة' : 'فارغة';
-            kbStatusBadge.className = active ? 'text-[11px] text-[#9CC0FF]' : 'text-[11px] text-textMuted';
+        function recordModifiedMod(path, content) {
+            const safe = sanitizePath(path);
+            if (!safe) return;
+            modFileStore[safe] = content;
+            saveJson(STORAGE_KEYS.files, modFileStore);
+            const entry = { path: safe, updatedAt: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) };
+            modMemory = [entry, ...modMemory.filter(m => m.path !== safe)].slice(0, 30);
+            saveJson(STORAGE_KEYS.memory, modMemory);
+            renderDrawerLists();
+            refreshExportBar();
         }
-        updateKbBadge();
 
-        function copyText(text, msg = 'تم النسخ') {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.left = '-999999px';
-            document.body.appendChild(ta);
-            ta.focus();
-            ta.select();
+        function executeToolCreateRecipe(args, mode) {
+            const ns = String(args?.namespace || 'modsmith').toLowerCase().replace(/[^a-z0-9_]/g, '_') || 'modsmith';
+            const matKey = toolsDb.materials[args?.material] ? args.material : 'diamond';
+            const mat = toolsDb.materials[matKey];
+            const outId = String(args?.outputItem || `${matKey}_sword`).replace(/^minecraft:/, '');
+            const count = Math.max(1, Math.min(64, Number(args?.count) || 1));
+            const kind = args?.kind || 'shaped';
+
+            if (mode === 'bedrock') {
+                const pattern = Array.isArray(args?.pattern) && args.pattern.length ? args.pattern : toolsDb.patterns.sword;
+                const key = { M: { item: mat.id } };
+                if (pattern.join('').includes('S')) key.S = { item: mat.stick };
+                const json = kind === 'smelting'
+                    ? { format_version: '1.20.10', 'minecraft:recipe_furnace': { description: { identifier: `${ns}:${outId}` }, tags: ['furnace'], input: mat.id, output: `minecraft:${outId}` } }
+                    : { format_version: '1.20.10', 'minecraft:recipe_shaped': { description: { identifier: `${ns}:${outId}` }, tags: ['crafting_table'], pattern, key, result: { item: `minecraft:${outId}`, count } } };
+                const path = `recipes/${outId}.json`;
+                const text = JSON.stringify(json, null, 2);
+                recordModifiedMod(path, text);
+                return { path, text };
+            }
+
+            if (!modFileStore['pack.mcmeta']) {
+                recordModifiedMod('pack.mcmeta', JSON.stringify({ pack: { pack_format: 48, description: 'ModSmith Datapack' } }, null, 2));
+            }
+            const path = `data/${ns}/recipe/${outId}.json`;
+            const json = {
+                type: 'minecraft:crafting_shaped',
+                category: 'equipment',
+                pattern: Array.isArray(args?.pattern) ? args.pattern : toolsDb.patterns.sword,
+                key: { M: mat.id, S: mat.stick },
+                result: { id: `minecraft:${outId}`, count }
+            };
+            const text = JSON.stringify(json, null, 2);
+            recordModifiedMod(path, text);
+            return { path, text };
+        }
+
+        function executeToolCreateLootTable(args) {
+            const mob = String(args?.mob || 'zombie').replace(/^minecraft:/, '');
+            const item = String(args?.item || 'diamond').replace(/^minecraft:/, '');
+            const count = Math.max(1, Math.min(64, Number(args?.count) || 1));
+            const path = `data/minecraft/loot_table/entities/${mob}.json`;
+            const text = JSON.stringify({
+                type: 'minecraft:entity',
+                pools: [{ rolls: 1, entries: [{ type: 'minecraft:item', name: `minecraft:${item}`, functions: [{ function: 'minecraft:set_count', count }] }] }]
+            }, null, 2);
+            recordModifiedMod(path, text);
+            return { path, text };
+        }
+
+        function executeToolCreateManifest(args) {
+            const path = 'manifest.json';
+            const text = JSON.stringify({
+                format_version: 2,
+                header: { name: args?.name || 'ModSmith Add-on', description: args?.description || 'Generated pack', uuid: uuidV4(), version: [1, 0, 0], min_engine_version: [1, 20, 10] },
+                modules: [{ type: 'data', uuid: uuidV4(), version: [1, 0, 0] }]
+            }, null, 2);
+            recordModifiedMod(path, text);
+            return { path, text };
+        }
+
+        function executeToolCreateFabricItem(args) {
+            const pkg = String(args?.packageName || 'com.modsmith');
+            const id = String(args?.itemId || 'custom_item').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            const cls = id.split('_').map(s => s ? s[0].toUpperCase() + s.slice(1) : '').join('') || 'CustomItem';
+            const path = `src/main/java/${pkg.replace(/\./g, '/')}/${cls}.java`;
+            const text = `package ${pkg};\n\npublic final class ${cls} {\n    public static final String ID = "${id}";\n}\n`;
+            recordModifiedMod(path, text);
+            return { path, text };
+        }
+
+        function executeToolPatchJson(args) {
+            const target = String(args?.fileName || '');
+            const key = Object.keys(modFileStore).find(k => k === target || k.endsWith('/' + target));
+            if (!key) return null;
             try {
+                const merged = { ...JSON.parse(modFileStore[key]), ...(args?.updates || {}) };
+                const text = JSON.stringify(merged, null, 2);
+                recordModifiedMod(key, text);
+                return { path: key, text };
+            } catch {
+                return null;
+            }
+        }
+
+        function executeToolPlan(plan, mode) {
+            const calls = Array.isArray(plan?.tool_calls) ? plan.tool_calls : [];
+            const executed = [];
+            for (const c of calls) {
+                const args = c?.args || {};
+                let res = null;
+                if (c?.tool === 'create_recipe') res = executeToolCreateRecipe(args, mode);
+                else if (c?.tool === 'create_loot_table') res = executeToolCreateLootTable(args);
+                else if (c?.tool === 'create_manifest') res = executeToolCreateManifest(args);
+                else if (c?.tool === 'create_fabric_item') res = executeToolCreateFabricItem(args);
+                else if (c?.tool === 'patch_json_file') res = executeToolPatchJson(args);
+                if (res) executed.push({ tool: c.tool, ...res });
+            }
+            if (!executed.length) return plan?.summary || 'تم التحليل.';
+            const blocks = executed.map(x => `\`\`\`${x.path.split('.').pop()}:${x.path}\n${x.text}\n\`\`\``).join('\n\n');
+            const note = mode === 'fabric' ? '\n\nملاحظة: ملفات مصدر فقط؛ بناء `.jar` عبر Gradle يتطلب سيرفر/Docker خارج المتصفح.' : '';
+            return `${plan.summary || 'تم التنفيذ من الأدوات المحلية.'}\n\n${blocks}${note}`;
+        }
+
+        function runLocalAgentRouter(promptText, mode) {
+            const t = String(promptText || '').toLowerCase();
+            const mat = t.includes('ذهب') ? 'gold' : t.includes('حديد') ? 'iron' : t.includes('نذرايت') ? 'netherite' : t.includes('زمرد') ? 'emerald' : 'diamond';
+            const tool = t.includes('معول') ? 'pickaxe' : t.includes('فاس') ? 'axe' : t.includes('مجرف') ? 'shovel' : t.includes('معزق') ? 'hoe' : 'sword';
+            const countMatch = t.match(/\b([1-9]|[1-5][0-9]|64)\b/);
+            const count = countMatch ? Number(countMatch[1]) : 1;
+            const calls = [];
+
+            if (t.includes('manifest') || t.includes('مانيفست') || t.includes('عدل ملف')) {
+                const existingKey = Object.keys(modFileStore).find(k => k.endsWith('manifest.json'));
+                if (existingKey) {
+                    calls.push({ tool: 'patch_json_file', args: { fileName: existingKey, updates: { updated_by_agent: true } } });
+                } else if (mode === 'bedrock') {
+                    calls.push({ tool: 'create_manifest', args: { name: 'ModSmith Add-on', description: 'Updated by local agent' } });
+                }
+            }
+
+            if (t.includes('زومبي') || t.includes('كريبر') || t.includes('غنيم') || t.includes('يسقط')) {
+                const mob = t.includes('كريبر') ? 'creeper' : 'zombie';
+                calls.push({ tool: 'create_loot_table', args: { mob, item: mat, count: Math.max(1, count) } });
+            } else if (mode === 'fabric') {
+                calls.push({ tool: 'create_fabric_item', args: { itemId: `${mat}_${tool}`, packageName: 'com.modsmith' } });
+            } else if (!calls.length) {
+                if (mode === 'bedrock' && !modFileStore['manifest.json']) {
+                    calls.push({ tool: 'create_manifest', args: { name: 'ModSmith Add-on', description: 'Generated by local agent' } });
+                }
+                const kind = (t.includes('فرن') || t.includes('اسبك') || t.includes('سبك')) ? 'smelting' : 'shaped';
+                calls.push({
+                    tool: 'create_recipe',
+                    args: { kind, outputItem: `${mat}_${tool}`, count, material: mat, pattern: toolsDb.patterns[tool] }
+                });
+            }
+
+            return executeToolPlan({ summary: 'الوكيل المحلي حلّل الطلب ونفّذه من قاعدة البيانات.', tool_calls: calls }, mode);
+        }
+
+        function parsePlannerJson(raw) {
+            const clean = String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/i, '').trim();
+            try { return JSON.parse(clean); } catch {
+                const m = clean.match(/\{[\s\S]*\}/);
+                if (!m) return null;
+                try { return JSON.parse(m[0]); } catch { return null; }
+            }
+        }
+
+        function renderMarkdownSafe(mdText) {
+            if (window.marked && typeof window.marked.parse === 'function') {
+                return window.marked.parse(mdText);
+            }
+            return `<pre class="p-3 rounded-xl bg-codeBg border border-white/10 overflow-x-auto text-xs">${escapeHtml(mdText)}</pre>`;
+        }
+
+        if (window.marked && window.marked.Renderer) {
+            const renderer = new marked.Renderer();
+            renderer.code = function(codeOrToken, infostring) {
+                const codeText = typeof codeOrToken === 'object' ? codeOrToken.text : codeOrToken;
+                const info = (typeof codeOrToken === 'object' ? codeOrToken.lang : infostring || '').trim();
+                const label = info || 'code';
+                const id = 'cb_' + Math.random().toString(36).slice(2, 9);
+                return `<div class="my-3 rounded-xl overflow-hidden bg-codeBg border border-white/10" dir="ltr">
+                    <div class="flex items-center justify-between px-3 py-1.5 border-b border-white/10 text-xs text-textMuted">
+                        <span class="truncate">${escapeHtml(label)}</span>
+                        <button type="button" onclick="window.copyBlock('${id}')" class="hover:text-white px-2 py-1">نسخ</button>
+                    </div>
+                    <pre class="p-3 overflow-x-auto text-xs"><code id="${id}">${escapeHtml(codeText)}</code></pre>
+                </div>`;
+            };
+            marked.setOptions({ renderer, breaks: true, gfm: true });
+        }
+
+        window.copyBlock = id => {
+            const node = el(id);
+            if (!node) return;
+            const text = node.textContent;
+            if (navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast('تم النسخ')).catch(() => fallbackCopy(text));
+            } else {
+                fallbackCopy(text);
+            }
+        };
+
+        function fallbackCopy(text) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
                 document.execCommand('copy');
-                showToast(msg);
+                ta.remove();
+                showToast('تم النسخ');
             } catch {
                 showToast('تعذر النسخ');
             }
-            document.body.removeChild(ta);
         }
 
-        function downloadFile(content, filename) {
-            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast(`تم تحميل ${filename}`);
+        function renderChat() {
+            const hasMsgs = chatHistory.length > 0;
+            el('emptySpacer').classList.toggle('hidden', hasMsgs);
+            el('quickActions').classList.toggle('hidden', hasMsgs);
+            el('messagesList').classList.toggle('hidden', !hasMsgs);
+            el('messagesList').classList.toggle('flex', hasMsgs);
+            el('messagesList').innerHTML = '';
+
+            chatHistory.forEach((msg, idx) => {
+                const row = document.createElement('div');
+                if (msg.role === 'user') {
+                    const text = msg.parts?.[0]?.text || '';
+                    row.className = 'flex flex-col items-start gap-1.5';
+                    row.innerHTML = `
+                        <div class="max-w-[88%] bg-surface rounded-2xl px-4 py-2.5 text-sm text-white whitespace-pre-wrap selectable">${escapeHtml(text)}</div>
+                        <button type="button" data-edit="${idx}" class="text-[11px] text-textMuted hover:text-white px-2 py-1">تعديل</button>
+                    `;
+                    row.querySelector('[data-edit]').onclick = () => openEditModal(idx);
+                } else {
+                    row.className = 'w-full text-sm markdown-body';
+                    row.innerHTML = renderMarkdownSafe(msg.parts?.[0]?.text || '');
+                }
+                el('messagesList').appendChild(row);
+            });
+            el('chatContainer').scrollTop = el('chatContainer').scrollHeight;
         }
 
-        async function exportBundleZip() {
-            const files = bundleAll();
-            if (!files.length) { showToast('لا توجد ملفات بعد. ولّد شيئًا أولًا.'); return; }
-            if (validateBundleFiles(files, currentMode).length) showToast('تنبيه: تم التصدير مع ملاحظات تحقق');
-            const blob = new Blob(zip(Object.fromEntries(files.map(f => [f.path, f.content]))), { type: 'application/zip' });
-            const filename = `${S.ns}${MODE_META[currentMode].ext}`;
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = filename;
-            document.body.appendChild(a); a.click(); document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast(`تم تصدير ${filename}`);
+        function openEditModal(idx) {
+            editingMessageIndex = idx;
+            el('editModalTextarea').value = chatHistory[idx]?.parts?.[0]?.text || '';
+            el('editModal').classList.remove('hidden');
+            el('editModal').classList.add('flex');
+            el('editModalTextarea').focus();
         }
 
-        let toastTimer;
-        function showToast(msg) {
-            toastMessage.textContent = msg;
-            toast.classList.remove('hidden');
-            toast.classList.add('toast-active');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.classList.add('hidden');
-                toast.classList.remove('toast-active');
-            }, 2400);
+        function closeEditModal() {
+            editingMessageIndex = null;
+            el('editModal').classList.add('hidden');
+            el('editModal').classList.remove('flex');
         }
 
-        function scrollToBottom() {
-            requestAnimationFrame(() => {
-                chatContainer.scrollTop = chatContainer.scrollHeight;
+        function openFileModal(path) {
+            const content = modFileStore[path];
+            if (typeof content !== 'string') return;
+            el('fileModalTitle').textContent = path;
+            el('fileModalCode').textContent = content;
+            el('fileModal').classList.remove('hidden');
+            el('fileModal').classList.add('flex');
+        }
+
+        function closeFileModal() {
+            el('fileModal').classList.add('hidden');
+            el('fileModal').classList.remove('flex');
+        }
+
+        function saveSession() {
+            if (!chatHistory.length) return;
+            const title = (chatHistory[0]?.parts?.[0]?.text || 'محادثة').slice(0, 36);
+            const record = { id: currentSessionId, title, messages: chatHistory, updatedAt: Date.now() };
+            sessions = [record, ...sessions.filter(s => s.id !== currentSessionId)].slice(0, 30);
+            saveJson(STORAGE_KEYS.sessions, sessions);
+            renderDrawerLists();
+        }
+
+        function renderDrawerLists() {
+            const q = drawerFilter.trim().toLowerCase();
+            const mods = modMemory.filter(m => !q || m.path.toLowerCase().includes(q));
+            el('modCountLabel').textContent = String(modMemory.length);
+            el('modifiedModsList').innerHTML = mods.length
+                ? mods.map(m => `<button type="button" data-modpath="${escapeHtml(m.path)}" class="w-full text-left bg-amoled hover:bg-surface border border-white/10 rounded-lg px-2.5 py-2 flex justify-between gap-2 transition"><span class="font-mono truncate selectable" dir="ltr">${escapeHtml(m.path)}</span><span class="text-textMuted shrink-0">${escapeHtml(m.updatedAt)}</span></button>`).join('')
+                : '<div class="text-textMuted py-1">لا توجد مودات معدّلة بعد</div>';
+
+            el('modifiedModsList').querySelectorAll('[data-modpath]').forEach(btn => {
+                btn.onclick = () => openFileModal(btn.dataset.modpath);
+            });
+
+            const filteredSessions = sessions.filter(s => !q || s.title.toLowerCase().includes(q));
+            el('sessionsList').innerHTML = filteredSessions.length
+                ? filteredSessions.map(s => `<button type="button" data-sid="${s.id}" class="text-right bg-amoled hover:bg-surface border border-white/10 rounded-lg px-3 py-2.5 min-h-[42px] truncate">${escapeHtml(s.title)}</button>`).join('')
+                : '<div class="text-textMuted py-1">لا توجد محادثات سابقة</div>';
+
+            el('sessionsList').querySelectorAll('[data-sid]').forEach(btn => {
+                btn.onclick = () => {
+                    const found = sessions.find(s => s.id === btn.dataset.sid);
+                    if (!found) return;
+                    currentSessionId = found.id;
+                    chatHistory = Array.isArray(found.messages) ? found.messages.slice() : [];
+                    renderChat();
+                    closeDrawer();
+                };
             });
         }
 
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
+        function refreshExportBar() {
+            const files = Object.keys(modFileStore);
+            el('exportBar').classList.toggle('hidden', files.length === 0);
+            el('exportSummary').textContent = `${files.length} ملفات جاهزة للتصدير`;
         }
 
-        function updateActionButton() {
-            const hasText = chatInput.value.trim().length > 0 || attachedFile !== null || attachedImage !== null;
-            if (hasText) {
-                waveformIcon.classList.add('hidden');
-                sendIcon.classList.remove('hidden');
-                actionBtn.classList.remove('bg-voiceBlue', 'text-white');
-                actionBtn.classList.add('bg-white', 'text-black');
-            } else {
-                waveformIcon.classList.remove('hidden');
-                sendIcon.classList.add('hidden');
-                actionBtn.classList.add('bg-voiceBlue', 'text-white');
-                actionBtn.classList.remove('bg-white', 'text-black');
+        async function downloadBundle() {
+            if (isExporting) return;
+            const files = Object.keys(modFileStore);
+            if (!files.length) return;
+            if (!window.JSZip) {
+                showToast('مكتبة الضغط غير متاحة حالياً');
+                return;
+            }
+            isExporting = true;
+            el('downloadBundleBtn').disabled = true;
+            try {
+                const zip = new JSZip();
+                for (const p of files) {
+                    const safe = sanitizePath(p);
+                    if (safe) zip.file(safe, modFileStore[p]);
+                }
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `modsmith_${currentMode}${MODE_META[currentMode].ext}`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('تم تحميل الحزمة');
+            } catch {
+                showToast('تعذر إنشاء الحزمة');
+            } finally {
+                isExporting = false;
+                el('downloadBundleBtn').disabled = false;
             }
         }
 
-        // ==========================================
-        // 5. Markdown Code Renderer (#141414 boxes)
-        // ==========================================
-        const renderer = new marked.Renderer();
-        renderer.code = function(codeOrToken, infostring) {
-            let codeText = typeof codeOrToken === 'object' ? codeOrToken.text : codeOrToken;
-            let rawLang = typeof codeOrToken === 'object' ? (codeOrToken.lang || '') : (infostring || '');
-            rawLang = rawLang.trim();
-
-            let label = rawLang || 'code';
-            let filename = 'mod_file.txt';
-
-            if (rawLang.includes(':')) {
-                const parts = rawLang.split(':');
-                const candidate = parts.slice(1).join(':').trim();
-                const safe = sanitizeArchivePath(candidate);
-                label = candidate || parts[0].trim();
-                filename = safe ? safe.split('/').pop() : 'mod_file.txt';
-            } else if (rawLang.includes('.')) {
-                label = rawLang;
-                filename = rawLang.split('/').pop() || 'mod_file.txt';
-            } else {
-                const extMap = {
-                    json: 'addon.json',
-                    javascript: 'main.js',
-                    js: 'main.js',
-                    typescript: 'main.ts',
-                    ts: 'main.ts',
-                    java: 'Mod.java',
-                    mcfunction: 'function.mcfunction',
-                    txt: 'notes.txt'
-                };
-                filename = extMap[rawLang.toLowerCase()] || 'code.txt';
+        async function fetchAgentWithTimeout(payload) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), AGENT_CONFIG.timeoutMs);
+            try {
+                const res = await fetch(AGENT_CONFIG.endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: controller.signal
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+                return data;
+            } finally {
+                clearTimeout(timer);
             }
-
-            const blockId = 'code-' + Math.random().toString(36).substring(2, 10);
-            return `
-                <div class="my-4 rounded-2xl overflow-hidden bg-codeBg border border-white/10" dir="ltr">
-                    <div class="flex items-center justify-between px-4 py-2.5 border-b border-white/10">
-                        <span class="text-xs font-mono text-textMuted truncate">${escapeHtml(label)}</span>
-                        <div class="flex items-center gap-2 shrink-0" dir="rtl">
-                            <button type="button" onclick="window.copyCodeBlock('${blockId}')" class="min-h-[34px] px-2.5 rounded-lg hover:bg-white/10 flex items-center gap-1.5 text-xs text-textMuted hover:text-white transition-colors">
-                                <i class="fa-regular fa-copy text-[11px]"></i>
-                                <span>نسخ</span>
-                            </button>
-                            <button type="button" onclick="window.downloadCodeBlock('${blockId}', '${escapeHtml(filename)}')" class="min-h-[34px] px-2.5 rounded-lg hover:bg-white/10 flex items-center gap-1.5 text-xs text-textMuted hover:text-white transition-colors">
-                                <i class="fa-solid fa-download text-[11px]"></i>
-                                <span>تحميل</span>
-                            </button>
-                        </div>
-                    </div>
-                    <pre class="p-4 overflow-x-auto text-[13px] leading-relaxed text-[#E5E5E5]"><code id="${blockId}">${escapeHtml(codeText)}</code></pre>
-                </div>
-            `;
-        };
-        marked.setOptions({ renderer, breaks: true, gfm: true });
-
-        window.copyCodeBlock = function(id) {
-            const node = document.getElementById(id);
-            if (node) copyText(node.textContent, 'تم نسخ الكود');
-        };
-        window.downloadCodeBlock = function(id, name) {
-            const node = document.getElementById(id);
-            if (node) downloadFile(node.textContent, name);
-        };
-
-        // ==========================================
-        // 6. Chat View & Direct Gemini API Call
-        // ==========================================
-        function switchToChatView() {
-            quickActions.classList.add('opacity-0', 'pointer-events-none', 'hidden');
-            emptySpacer.classList.add('hidden');
-            messagesList.classList.remove('hidden');
-            messagesList.classList.add('flex');
-        }
-
-        function resetToHomeView() {
-            chatHistory = [];
-            REG = { i: {}, b: {}, a: {} };
-            lastAssistantMarkdown = '';
-            messagesList.innerHTML = '';
-            messagesList.classList.add('hidden');
-            messagesList.classList.remove('flex');
-            emptySpacer.classList.remove('hidden');
-            quickActions.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
-            clearAttachment();
-            chatInput.value = '';
-            chatInput.style.height = 'auto';
-            updateActionButton();
-            refreshExportUI();
-        }
-
-        function appendUserMessage(text, fileName = null) {
-            switchToChatView();
-            const wrap = document.createElement('div');
-            wrap.className = 'flex justify-start';
-            const fileBadge = fileName
-                ? `<div class="mb-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amoled/60 text-xs text-textMuted" dir="ltr">
-                     <i class="fa-solid fa-paperclip text-[10px]"></i>
-                     <span>${escapeHtml(fileName)}</span>
-                   </div>`
-                : '';
-            wrap.innerHTML = `
-                <div class="max-w-[88%] sm:max-w-[78%] bg-surface rounded-[22px] px-4 py-2.5 text-[15px] text-white leading-relaxed">
-                    ${fileBadge}
-                    <div class="whitespace-pre-wrap">${escapeHtml(text)}</div>
-                </div>
-            `;
-            messagesList.appendChild(wrap);
-            scrollToBottom();
-        }
-
-        function appendAIMessage(md) {
-            switchToChatView();
-            const wrap = document.createElement('div');
-            wrap.className = 'w-full text-[15px] markdown-body';
-            wrap.innerHTML = marked.parse(md);
-            messagesList.appendChild(wrap);
-            scrollToBottom();
-        }
-
-        function appendErrorBanner(message) {
-            switchToChatView();
-            const errEl = document.createElement('div');
-            errEl.className = 'rounded-2xl bg-red-950/50 border border-red-500/30 px-4 py-3 text-sm text-red-200 leading-relaxed';
-            errEl.textContent = message;
-            messagesList.appendChild(errEl);
-            scrollToBottom();
         }
 
         async function sendMessage(overrideText = null) {
             if (isGenerating) return;
-            const userText = overrideText !== null ? overrideText.trim() : chatInput.value.trim();
-            if (!userText && !attachedFile && !attachedImage) { showToast('اكتب فكرتك أو أرفق صورة'); return; }
-            const img = attachedImage, file = attachedFile;
-            const displayText = userText || (img ? 'أنشئ إضافة من هذه الصورة.' : 'افحص هذا الملف.');
-            if (file) saveModMemoryEntry(file.name, file.content, file.jsonValid);
-            if (overrideText === null) { chatInput.value = ''; chatInput.style.height = 'auto'; }
-            clearAttachment();
-            updateActionButton();
-            appendUserMessage(displayText, file ? file.name : (img ? img.name : null));
+            const text = overrideText !== null ? overrideText : el('chatInput').value.trim();
+            if (!text && !attachedFile) return;
+
+            let prompt = text || 'حلّل الملف وعدّله.';
+            if (attachedFile) {
+                recordModifiedMod(attachedFile.name, attachedFile.content);
+                prompt += `\n\n[ملف مرفق: ${attachedFile.name}]\n\`\`\`json\n${attachedFile.content.slice(0, 8000)}\n\`\`\``;
+                attachedFile = null;
+                el('fileInput').value = '';
+                el('attachedFilePreview').classList.add('hidden');
+            }
+
+            if (overrideText === null) {
+                el('chatInput').value = '';
+                el('chatInput').style.height = 'auto';
+            }
+
+            chatHistory.push({ role: 'user', parts: [{ text: prompt }] });
+            renderChat();
+
             isGenerating = true;
-            actionBtn.disabled = true;
-            typingIndicator.classList.remove('hidden');
-            typingIndicator.classList.add('flex');
-            scrollToBottom();
+            el('actionBtn').disabled = true;
+            el('typingIndicator').classList.remove('hidden');
+            el('typingIndicator').classList.add('flex');
+
             try {
-                const md = await localReply(userText, img, file);
-                chatHistory.push({ role: 'user', parts: [{ text: displayText }] }, { role: 'model', parts: [{ text: md }] });
-                lastAssistantMarkdown = md;
-                appendAIMessage(md);
-                refreshExportUI();
-            } catch (err) {
-                appendErrorBanner('تعذر إتمام الطلب: ' + (err && err.message || err));
+                if (AGENT_CONFIG.provider === 'local_agent' || !navigator.onLine) {
+                    chatHistory.push({ role: 'model', parts: [{ text: runLocalAgentRouter(text, currentMode) }] });
+                    return;
+                }
+
+                const instruction = [
+                    TOOL_CALL_SYSTEM_GUIDE,
+                    `Mode: ${currentMode}`,
+                    `Available tools: ${Object.keys(toolsDb.methods).join(', ')}`,
+                    `Workspace files: ${Object.keys(modFileStore).join(', ') || 'none'}`
+                ].join('\n');
+
+                const data = await fetchAgentWithTimeout({
+                    contents: chatHistory,
+                    systemInstruction: { parts: [{ text: instruction }] }
+                });
+                const rawReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const plan = parsePlannerJson(rawReply);
+                const reply = plan ? executeToolPlan(plan, currentMode) : (rawReply || runLocalAgentRouter(text, currentMode));
+                chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+            } catch {
+                chatHistory.push({ role: 'model', parts: [{ text: runLocalAgentRouter(text, currentMode) }] });
+                showToast('تم التنفيذ عبر الوكيل المحلي');
             } finally {
                 isGenerating = false;
-                actionBtn.disabled = false;
-                typingIndicator.classList.add('hidden');
-                typingIndicator.classList.remove('flex');
-                scrollToBottom();
+                el('actionBtn').disabled = false;
+                el('typingIndicator').classList.add('hidden');
+                el('typingIndicator').classList.remove('flex');
+                renderChat();
+                saveSession();
             }
         }
 
-        // ==========================================
-        // 7. Drawer, KB Modal & Event Listeners
-        // ==========================================
         function openDrawer() {
-            refreshExportUI();
-            drawerBackdrop.classList.remove('hidden');
+            if (drawerOpen) return;
+            drawerOpen = true;
+            if (history.state?.drawer !== true) {
+                try {
+                    history.pushState({ drawer: true }, '');
+                    historyPushedForDrawer = true;
+                } catch {}
+            }
+            renderDrawerLists();
+            el('drawerBackdrop').classList.remove('hidden');
             requestAnimationFrame(() => {
-                drawerBackdrop.classList.remove('opacity-0');
-                sideDrawer.classList.remove('translate-x-full');
+                el('drawerBackdrop').classList.remove('opacity-0');
+                el('sideDrawer').classList.remove('translate-x-full');
             });
         }
-        function closeDrawer() {
-            drawerBackdrop.classList.add('opacity-0');
-            sideDrawer.classList.add('translate-x-full');
-            setTimeout(() => drawerBackdrop.classList.add('hidden'), 280);
+
+        function closeDrawer(fromPopState = false) {
+            if (!drawerOpen) return;
+            drawerOpen = false;
+            el('drawerBackdrop').classList.add('opacity-0');
+            el('sideDrawer').classList.add('translate-x-full');
+            setTimeout(() => el('drawerBackdrop').classList.add('hidden'), 240);
+            if (!fromPopState && historyPushedForDrawer) {
+                historyPushedForDrawer = false;
+                try { history.back(); } catch {}
+            }
         }
 
-        function openKbModal() {
-            closeDrawer();
-            kbEditor.value = knowledgeBase;
-            kbModal.classList.remove('hidden');
-            kbModal.classList.add('flex');
-        }
-        function closeKbModal() {
-            kbModal.classList.add('hidden');
-            kbModal.classList.remove('flex');
+        function startFreshSession() {
+            currentSessionId = 'session_' + Date.now();
+            chatHistory = [];
+            renderChat();
         }
 
-        function clearAttachment() {
-            attachedFile = null;
-            attachedImage = null;
-            fileInput.value = '';
-            attachedFilePreview.classList.add('hidden');
-            attachedFileStatus.textContent = '';
-            updateActionButton();
-        }
-
-        menuBtn.addEventListener('click', openDrawer);
-        closeDrawerBtn.addEventListener('click', closeDrawer);
-        drawerBackdrop.addEventListener('click', closeDrawer);
-
-        modeBadgeBtn.addEventListener('click', openDrawer);
-        modeButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                applyModeUI(btn.dataset.mode);
-                showToast(`النمط: ${MODE_META[currentMode].label}`);
-            });
-        });
-
-        exportBundleBtn.addEventListener('click', exportBundleZip);
-
-        openKbModalBtn.addEventListener('click', openKbModal);
-        closeKbModalBtn.addEventListener('click', closeKbModal);
-        cancelKbBtn.addEventListener('click', closeKbModal);
-        saveKbBtn.addEventListener('click', () => {
-            try {
-                const d = JSON.parse(kbEditor.value);
-                ['tools','mats','gems','items','ench','mobs','words','pat','spd'].forEach(k => { if (!d[k]) throw Error('ينقص القسم: ' + k); });
-                DB = Object.assign({}, DB0, d); build();
-                localStorage.setItem('modsmith_db_v2', JSON.stringify(DB));
-                knowledgeBase = J(DB); updateKbBadge(); closeKbModal();
-                showToast('تم حفظ قاعدة البيانات');
-            } catch (e) { showToast('خطأ: ' + e.message); }
-        });
-        kbResetBtn.addEventListener('click', () => {
-            kbEditor.value = J(DB0);
-            showToast('تمت استعادة القاعدة الأصلية (اضغط حفظ للتطبيق)');
-        });
-        kbImportBtn.addEventListener('click', () => kbImportInput.click());
-        kbImportInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const raw = String(ev.target.result || '');
-                if (file.name.toLowerCase().endsWith('.html')) {
-                    const doc = new DOMParser().parseFromString(raw, 'text/html');
-                    const text = (doc.body?.textContent || '').replace(/\s+/g, ' ').trim();
-                    kbEditor.value = text.slice(0, 18000);
-                } else {
-                    kbEditor.value = raw.slice(0, 18000);
-                }
-                showToast(`تم استيراد ${file.name}`);
-            };
-            reader.readAsText(file);
-        });
-
-        clearMemoryBtn.addEventListener('click', () => {
-            modMemory = [];
-            localStorage.removeItem(STORAGE_KEYS.memory);
-            renderModMemory();
-            showToast('تم مسح ذاكرة المودات');
-        });
-
-        genUuidBtn.addEventListener('click', () => {
-            refreshUUID();
-            showToast('تم توليد UUID جديد');
-        });
-        copyUuidBtn.addEventListener('click', () => copyText(uuidDisplay.textContent, 'تم نسخ UUID'));
-
-        newChatBtn.addEventListener('click', resetToHomeView);
-        drawerNewChatBtn.addEventListener('click', () => {
-            resetToHomeView();
-            closeDrawer();
-            showToast('تم مسح المحادثة');
-        });
-
-        document.querySelectorAll('#quickActions button').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const prompt = btn.getAttribute('data-prompt');
-                if (prompt) sendMessage(prompt);
-            });
-        });
-
-        attachBtn.addEventListener('click', () => fileInput.click());
-        removeFileBtn.addEventListener('click', clearAttachment);
-        fileInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            if (file.type && file.type.startsWith('image/')) {
-                processImage(file).then(im => {
-                    attachedFile = null; attachedImage = im;
-                    attachedFileName.textContent = file.name;
-                    attachedFileStatus.textContent = '• صورة 16×16';
-                    attachedFileStatus.className = 'text-[10px] text-[#9CC0FF]';
-                    attachedFilePreview.classList.remove('hidden');
-                    updateActionButton();
-                }).catch(err => showToast(err.message));
+        window.addEventListener('popstate', () => {
+            historyPushedForDrawer = false;
+            if (!el('fileModal').classList.contains('hidden')) {
+                closeFileModal();
                 return;
             }
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const content = String(ev.target.result || '');
-                const jsonCheck = validateJsonContent(file.name, content);
-                attachedFile = { name: file.name, content, jsonValid: jsonCheck };
-                attachedFileName.textContent = file.name;
-                attachedFileStatus.textContent = jsonCheck ? (jsonCheck.valid ? '• JSON OK' : '• JSON ERR') : '';
-                attachedFileStatus.className = jsonCheck && !jsonCheck.valid ? 'text-[10px] text-red-400' : 'text-[10px] text-[#9CC0FF]';
-                attachedFilePreview.classList.remove('hidden');
-                updateActionButton();
-                if (jsonCheck && !jsonCheck.valid) showToast(jsonCheck.message);
-            };
-            reader.onerror = () => showToast('تعذر قراءة الملف');
-            reader.readAsText(file);
-        });
-
-        chatInput.addEventListener('input', function() {
-            this.style.height = 'auto';
-            this.style.height = Math.min(this.scrollHeight, 140) + 'px';
-            updateActionButton();
-        });
-        chatInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                sendMessage();
+            if (!el('editModal').classList.contains('hidden')) {
+                closeEditModal();
+                return;
+            }
+            if (drawerOpen) {
+                closeDrawer(true);
             }
         });
-        actionBtn.addEventListener('click', () => sendMessage());
-        const nsInput = document.getElementById('nsInput'), pfInput = document.getElementById('pfInput');
-        nsInput.value = S.ns; pfInput.value = S.pf;
-        nsInput.addEventListener('change', () => { S.ns = nsInput.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') || 'mymods'; nsInput.value = S.ns; localStorage.setItem('modsmith_s_v2', JSON.stringify(S)); });
-        pfInput.addEventListener('change', () => { S.pf = +pfInput.value || 71; localStorage.setItem('modsmith_s_v2', JSON.stringify(S)); });
+
+        window.addEventListener('error', () => {
+            isGenerating = false;
+            isExporting = false;
+            el('actionBtn').disabled = false;
+            el('downloadBundleBtn').disabled = false;
+            el('typingIndicator').classList.add('hidden');
+            showToast('حدث خطأ غير متوقع وتمت حمايته');
+        });
+
+        el('menuBtn').onclick = openDrawer;
+        el('closeDrawerBtn').onclick = () => closeDrawer(false);
+        el('drawerBackdrop').onclick = () => closeDrawer(false);
+        el('newChatBtn').onclick = startFreshSession;
+        el('drawerNewChatBtn').onclick = () => { startFreshSession(); closeDrawer(false); };
+        el('closeEditModalBtn').onclick = closeEditModal;
+        el('cancelEditBtn').onclick = closeEditModal;
+        el('saveEditBtn').onclick = () => {
+            const idx = editingMessageIndex;
+            const nextText = el('editModalTextarea').value.trim();
+            closeEditModal();
+            if (idx === null || !nextText) return;
+            chatHistory = chatHistory.slice(0, idx);
+            renderChat();
+            sendMessage(nextText);
+        };
+
+        el('closeFileModalBtn').onclick = closeFileModal;
+        el('copyFileModalBtn').onclick = () => fallbackCopy(el('fileModalCode').textContent || '');
+
+        el('modeBadgeBtn').onclick = () => {
+            const order = ['bedrock', 'datapack', 'fabric'];
+            applyMode(order[(order.indexOf(currentMode) + 1) % order.length]);
+            showToast(`النمط: ${MODE_META[currentMode].label}`);
+        };
+        el('drawerSearch').oninput = e => { drawerFilter = e.target.value; renderDrawerLists(); };
+        el('clearModsBtn').onclick = () => {
+            modMemory = [];
+            modFileStore = {};
+            localStorage.removeItem(STORAGE_KEYS.memory);
+            localStorage.removeItem(STORAGE_KEYS.files);
+            renderDrawerLists();
+            refreshExportBar();
+            showToast('تم مسح المودات');
+        };
+        el('downloadBundleBtn').onclick = downloadBundle;
+        el('attachBtn').onclick = () => el('fileInput').click();
+        el('removeFileBtn').onclick = () => { attachedFile = null; el('fileInput').value = ''; el('attachedFilePreview').classList.add('hidden'); };
+        el('fileInput').onchange = async e => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            try {
+                attachedFile = { name: f.name, content: await f.text() };
+                el('attachedFileName').textContent = f.name;
+                el('attachedFilePreview').classList.remove('hidden');
+            } catch {
+                showToast('تعذر قراءة الملف');
+            }
+        };
+        document.querySelectorAll('#quickActions button').forEach(b => { b.onclick = () => sendMessage(b.dataset.prompt); });
+        el('actionBtn').onclick = () => sendMessage();
+        el('chatInput').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } };
+        el('chatInput').oninput = function() { this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 140) + 'px'; };
+
+        applyMode(currentMode);
+        startFreshSession();
+        renderDrawerLists();
+        refreshExportBar();
     </script>
 </body>
 </html>
