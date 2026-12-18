@@ -42,6 +42,9 @@ jobs:
           mkdir -p www
           cp ../index.html www/index.html
           npx cap add android
+          if [ -f "../icon.png" ]; then
+            find android/app/src/main/res/mipmap-* -name "ic_launcher*.png" -exec cp ../icon.png {} \;
+          fi
           npx cap sync android
 
       - name: Build Android APK
