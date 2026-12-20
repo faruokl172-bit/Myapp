@@ -1,353 +1,4 @@
-name: Build APK from HTML
 
-on:
-  workflow_dispatch:
-    inputs:
-      app_name:
-        description: 'App Name'
-        required: true
-        default: 'MyWebApp'
-      package_id:
-        description: 'Package ID'
-        required: true
-        default: 'com.app.mywebapp'
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Setup Java JDK
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-
-      - name: Initialize Project & Build Web Assets
-        run: |
-          mkdir myapp
-          cd myapp
-          npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
-          npx cap init "${{ github.event.inputs.app_name }}" "${{ github.event.inputs.package_id }}" --web-dir www
-          mkdir -p www
-          cp ../index.html www/index.html
-          npx cap add android
-          npx cap sync android
-          find node_modules/@capacitor -name "build.gradle" -exec sed -i 's/proguard-android\.txt/proguard-android-optimize.txt/g' {} +
-          if [ -f "../icon.png" ]; then
-            find android/app/src/main/res/mipmap-* -name "ic_launcher*.png" -exec cp ../icon.png {} \;
-          fi
-
-      - name: Configure Native Alarm (Foreground Service + Full-Screen + Max Volume)
-        run: |
-          MANIFEST="myapp/android/app/src/main/AndroidManifest.xml"
-          PKG_PATH=$(echo "${{ github.event.inputs.package_id }}" | tr '.' '/')
-          JAVA_DIR="myapp/android/app/src/main/java/$PKG_PATH"
-          mkdir -p "$JAVA_DIR"
-
-          # ---------- Manifest: الأذونات + المكونات ----------
-          MANIFEST="$MANIFEST" python3 - <<'PY'
-          import os
-          p = os.environ["MANIFEST"]
-          s = open(p, encoding="utf-8").read()
-          perms = ["POST_NOTIFICATIONS", "VIBRATE", "SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM",
-                   "RECEIVE_BOOT_COMPLETED", "WAKE_LOCK", "USE_FULL_SCREEN_INTENT",
-                   "SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-                   "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"]
-          add = "".join('    <uses-permission android:name="android.permission.%s" />\n' % x
-                        for x in perms if ("android.permission.%s\"" % x) not in s)
-          assert "<application" in s
-          s = s.replace("<application", add + "    <application", 1)
-          comps = """
-              <receiver android:name=".AlarmReceiver" android:exported="false" />
-              <receiver android:name=".BootReceiver" android:exported="true">
-                  <intent-filter>
-                      <action android:name="android.intent.action.BOOT_COMPLETED" />
-                      <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-                      <action android:name="android.intent.action.TIME_SET" />
-                      <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-                  </intent-filter>
-              </receiver>
-              <service android:name=".AlarmService" android:exported="false"
-                  android:foregroundServiceType="mediaPlayback" />
-              <activity android:name=".AlarmActivity" android:exported="false"
-                  android:showWhenLocked="true" android:turnScreenOn="true"
-                  android:launchMode="singleInstance" android:taskAffinity=""
-                  android:excludeFromRecents="true" />
-          """
-          assert "</application>" in s
-          s = s.replace("</application>", comps + "    </application>", 1)
-          open(p, "w", encoding="utf-8").write(s)
-          print("manifest patched")
-          PY
-
-          # ---------- AlarmScheduler ----------
-          cat << 'EOF' > "$JAVA_DIR/AlarmScheduler.java"
-          package ${{ github.event.inputs.package_id }};
-
-          import android.app.AlarmManager;
-          import android.app.PendingIntent;
-          import android.content.Context;
-          import android.content.Intent;
-          import org.json.JSONArray;
-          import org.json.JSONObject;
-
-          public class AlarmScheduler {
-              private static final String PREFS = "enjaz_alarms";
-
-              private static PendingIntent pending(Context c, int id, String title, String body) {
-                  Intent i = new Intent(c, AlarmReceiver.class).setAction(c.getPackageName() + ".ALARM_FIRE");
-                  i.putExtra("id", id);
-                  i.putExtra("title", title);
-                  i.putExtra("body", body);
-                  return PendingIntent.getBroadcast(c, id, i,
-                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-              }
-
-              public static void schedule(Context c, int id, long time, String title, String body) {
-                  AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-                  if (am == null) return;
-                  PendingIntent pi = pending(c, id, title, body);
-                  PendingIntent show = PendingIntent.getActivity(c, id,
-                      new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-                  try {
-                      am.setAlarmClock(new AlarmManager.AlarmClockInfo(time, show), pi);
-                  } catch (SecurityException e) {
-                      am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi);
-                  }
-                  save(c, id, time, title, body);
-              }
-
-              public static void cancel(Context c, int id) {
-                  AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-                  if (am != null) am.cancel(pending(c, id, "", ""));
-                  remove(c, id);
-              }
-
-              private static JSONArray load(Context c) {
-                  try {
-                      return new JSONArray(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("list", "[]"));
-                  } catch (Exception e) {
-                      return new JSONArray();
-                  }
-              }
-
-              private static void store(Context c, JSONArray a) {
-                  c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("list", a.toString()).apply();
-              }
-
-              private static JSONArray without(JSONArray old, int id) {
-                  JSONArray out = new JSONArray();
-                  for (int i = 0; i < old.length(); i++) {
-                      JSONObject o = old.optJSONObject(i);
-                      if (o != null && o.optInt("id") != id) out.put(o);
-                  }
-                  return out;
-              }
-
-              private static void save(Context c, int id, long time, String title, String body) {
-                  try {
-                      JSONArray out = without(load(c), id);
-                      out.put(new JSONObject().put("id", id).put("time", time).put("title", title).put("body", body));
-                      store(c, out);
-                  } catch (Exception ignored) {}
-              }
-
-              public static void remove(Context c, int id) {
-                  store(c, without(load(c), id));
-              }
-
-              public static void rescheduleAll(Context c) {
-                  JSONArray a = load(c);
-                  for (int i = 0; i < a.length(); i++) {
-                      JSONObject o = a.optJSONObject(i);
-                      if (o == null) continue;
-                      if (o.optLong("time") > System.currentTimeMillis()) {
-                          schedule(c, o.optInt("id"), o.optLong("time"), o.optString("title"), o.optString("body"));
-                      }
-                  }
-              }
-          }
-          EOF
-
-          # ---------- AlarmReceiver ----------
-          cat << 'EOF' > "$JAVA_DIR/AlarmReceiver.java"
-          package ${{ github.event.inputs.package_id }};
-
-          import android.content.BroadcastReceiver;
-          import android.content.Context;
-          import android.content.Intent;
-          import androidx.core.content.ContextCompat;
-
-          public class AlarmReceiver extends BroadcastReceiver {
-              @Override
-              public void onReceive(Context context, Intent intent) {
-                  int id = intent.getIntExtra("id", 0);
-                  AlarmScheduler.remove(context, id);
-                  Intent svc = new Intent(context, AlarmService.class);
-                  svc.putExtra("id", id);
-                  String t = intent.getStringExtra("title");
-                  String b = intent.getStringExtra("body");
-                  svc.putExtra("title", t != null ? t : "موعد مهمة");
-                  svc.putExtra("body", b != null ? b : "حان الآن وقت المهمة");
-                  ContextCompat.startForegroundService(context, svc);
-              }
-          }
-          EOF
-
-          # ---------- BootReceiver ----------
-          cat << 'EOF' > "$JAVA_DIR/BootReceiver.java"
-          package ${{ github.event.inputs.package_id }};
-
-          import android.content.BroadcastReceiver;
-          import android.content.Context;
-          import android.content.Intent;
-
-          public class BootReceiver extends BroadcastReceiver {
-              @Override
-              public void onReceive(Context context, Intent intent) {
-                  AlarmScheduler.rescheduleAll(context);
-              }
-          }
-          EOF
-
-          # ---------- AlarmService (الصوت + الاهتزاز + الإشعار بملء الشاشة) ----------
-          cat << 'EOF' > "$JAVA_DIR/AlarmService.java"
-          package ${{ github.event.inputs.package_id }};
-
-          import android.app.Notification;
-          import android.app.NotificationChannel;
-          import android.app.NotificationManager;
-          import android.app.PendingIntent;
-          import android.app.Service;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.content.pm.ServiceInfo;
-          import android.media.AudioAttributes;
-          import android.media.AudioManager;
-          import android.media.MediaPlayer;
-          import android.media.RingtoneManager;
-          import android.net.Uri;
-          import android.os.Build;
-          import android.os.Handler;
-          import android.os.IBinder;
-          import android.os.Looper;
-          import android.os.PowerManager;
-          import android.os.VibrationEffect;
-          import android.os.Vibrator;
-          import android.os.VibratorManager;
-          import android.provider.Settings;
-          import androidx.core.app.NotificationCompat;
-          import java.util.ArrayList;
-          import java.util.List;
-
-          public class AlarmService extends Service {
-              public static final String ACTION_STOP = "enjaz.alarm.STOP";
-              public static final String ACTION_SNOOZE = "enjaz.alarm.SNOOZE";
-              public static final String ACTION_STOPPED = "enjaz.alarm.STOPPED";
-              private static final String CHANNEL = "enjaz_alarm_ring";
-              private static final int NOTIF_ID = 4242;
-              private static final long AUTO_STOP_MS = 10 * 60 * 1000L;
-
-              private MediaPlayer player;
-              private PowerManager.WakeLock wakeLock;
-              private int prevVolume = -1;
-              private int curId = 0;
-              private String curTitle = "";
-              private String curBody = "";
-              private final Handler handler = new Handler(Looper.getMainLooper());
-
-              @Override
-              public IBinder onBind(Intent intent) { return null; }
-
-              @Override
-              public int onStartCommand(Intent intent, int flags, int startId) {
-                  String action = intent != null ? intent.getAction() : null;
-                  if (ACTION_STOP.equals(action)) {
-                      stopAll();
-                      return START_NOT_STICKY;
-                  }
-                  if (ACTION_SNOOZE.equals(action)) {
-                      if (curId != 0) {
-                          AlarmScheduler.schedule(this, curId, System.currentTimeMillis() + 5 * 60 * 1000L, curTitle, curBody);
-                      }
-                      stopAll();
-                      return START_NOT_STICKY;
-                  }
-
-                  curId = intent != null ? intent.getIntExtra("id", 0) : 0;
-                  curTitle = intent != null && intent.getStringExtra("title") != null ? intent.getStringExtra("title") : "موعد مهمة";
-                  curBody = intent != null && intent.getStringExtra("body") != null ? intent.getStringExtra("body") : "حان الآن وقت المهمة";
-
-                  Intent ui = new Intent(this, AlarmActivity.class);
-                  ui.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                  ui.putExtra("title", curTitle);
-                  ui.putExtra("body", curBody);
-                  int imm = PendingIntent.FLAG_IMMUTABLE;
-                  PendingIntent fullScreen = PendingIntent.getActivity(this, curId, ui, imm | PendingIntent.FLAG_UPDATE_CURRENT);
-                  PendingIntent stopPi = PendingIntent.getService(this, 1,
-                      new Intent(this, AlarmService.class).setAction(ACTION_STOP), imm);
-                  PendingIntent snoozePi = PendingIntent.getService(this, 2,
-                      new Intent(this, AlarmService.class).setAction(ACTION_SNOOZE), imm);
-
-                  NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                  if (Build.VERSION.SDK_INT >= 26) {
-                      NotificationChannel ch = new NotificationChannel(CHANNEL, "منبه المهام", NotificationManager.IMPORTANCE_HIGH);
-                      ch.setSound(null, null);
-                      ch.enableVibration(false);
-                      ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-                      nm.createNotificationChannel(ch);
-                  }
-                  Notification n = new NotificationCompat.Builder(this, CHANNEL)
-                      .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                      .setContentTitle("⏰ " + curTitle)
-                      .setContentText(curBody)
-                      .setCategory(NotificationCompat.CATEGORY_ALARM)
-                      .setPriority(NotificationCompat.PRIORITY_MAX)
-                      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                      .setOngoing(true)
-                      .setAutoCancel(false)
-                      .setContentIntent(fullScreen)
-                      .setFullScreenIntent(fullScreen, true)
-                      .addAction(0, "إيقاف", stopPi)
-                      .addAction(0, "غفوة 5 د", snoozePi)
-                      .build();
-                  if (Build.VERSION.SDK_INT >= 29) {
-                      startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-                  } else {
-                      startForeground(NOTIF_ID, n);
-                  }
-
-                  PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                  if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
-                  wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "enjaz:alarm");
-                  wakeLock.acquire(AUTO_STOP_MS);
-
-                  startSound();
-                  startVibration();
-
-                  // لو إذن "العرض فوق التطبيقات" مفعّل نفتح شاشة المنبه مباشرة
-                  if (Settings.canDrawOverlays(this)) {
-                      try { startActivity(ui); } catch (Exception ignored) {}
-                  }
-
-                  handler.removeCallbacksAndMessages(null);
-                  handler.postDelayed(new Runnable() {
-                      @Override public void run() { stopAll(); }
-                  }, AUTO_STOP_MS);
-                  return START_NOT_STICKY;
-          }
-          
               private void startSound() {
                   try {
                       AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
@@ -441,9 +92,19 @@ jobs:
           }
           EOF
 
+          sed -i "s/__PKG__/$PKG/g" "$JAVA_DIR"/*.java
+
+      - name: Native Alarm 3/3 - Activity, Bridge, MainActivity
+        env:
+          PKG: ${{ github.event.inputs.package_id }}
+        run: |
+          PKG_PATH=$(echo "$PKG" | tr '.' '/')
+          JAVA_DIR="myapp/android/app/src/main/java/$PKG_PATH"
+          mkdir -p "$JAVA_DIR"
+
           # ---------- AlarmActivity (شاشة المنبه فوق القفل) ----------
           cat << 'EOF' > "$JAVA_DIR/AlarmActivity.java"
-          package ${{ github.event.inputs.package_id }};
+          package __PKG__;
 
           import android.app.Activity;
           import android.app.KeyguardManager;
@@ -545,7 +206,7 @@ jobs:
 
           # ---------- AlarmBridge (window.AndroidAlarm) ----------
           cat << 'EOF' > "$JAVA_DIR/AlarmBridge.java"
-          package ${{ github.event.inputs.package_id }};
+          package __PKG__;
 
           import android.Manifest;
           import android.app.Activity;
@@ -643,7 +304,7 @@ jobs:
 
           # ---------- MainActivity ----------
           cat << 'EOF' > "$JAVA_DIR/MainActivity.java"
-          package ${{ github.event.inputs.package_id }};
+          package __PKG__;
 
           import android.os.Bundle;
           import com.getcapacitor.BridgeActivity;
@@ -656,6 +317,348 @@ jobs:
               }
           }
           EOF
+
+          sed -i "s/__PKG__/$PKG/g" "$JAVA_DIR"/*.java
+
+      - name: Build Debug APK
+        run: |
+          cd myapp/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: myapp/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: ${{ github.event.inputs.app_name }} build ${{ github.run_number }}
+          files: myapp/android/app/build/outputs/apk/debug/app-debug.apk
+          
+              private void startSound() {
+                  try {
+                      AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                      if (prevVolume < 0) prevVolume = am.getStreamVolume(AudioManager.STREAM_ALARM);
+                      am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0);
+                  } catch (Exception ignored) {}
+                  if (player != null) { player.release(); player = null; }
+                  List<Uri> uris = new ArrayList<>();
+                  Uri a = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM);
+                  if (a != null) uris.add(a);
+                  Uri b = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+                  if (b != null) uris.add(b);
+                  Uri c = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                  if (c != null) uris.add(c);
+                  for (Uri u : uris) {
+                      try {
+                          MediaPlayer mp = new MediaPlayer();
+                          mp.setAudioAttributes(new AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_ALARM)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                              .build());
+                          mp.setDataSource(this, u);
+                          mp.setLooping(true);
+                          mp.setVolume(1f, 1f);
+                          mp.prepare();
+                          mp.start();
+                          player = mp;
+                          return;
+                      } catch (Exception e) {
+                          player = null;
+                      }
+                  }
+              }
+
+              private Vibrator getVibrator() {
+                  if (Build.VERSION.SDK_INT >= 31) {
+                      VibratorManager vm = (VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                      return vm != null ? vm.getDefaultVibrator() : null;
+                  }
+                  return (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+              }
+
+              private void startVibration() {
+                  try {
+                      Vibrator v = getVibrator();
+                      if (v == null) return;
+                      long[] pattern = new long[]{0, 700, 400, 700, 400, 1000};
+                      if (Build.VERSION.SDK_INT >= 26) {
+                          v.vibrate(VibrationEffect.createWaveform(pattern, 0));
+                      } else {
+                          v.vibrate(pattern, 0);
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              private void cleanup() {
+                  handler.removeCallbacksAndMessages(null);
+                  if (player != null) {
+                      try { player.stop(); } catch (Exception ignored) {}
+                      player.release();
+                      player = null;
+                  }
+                  try {
+                      Vibrator v = getVibrator();
+                      if (v != null) v.cancel();
+                  } catch (Exception ignored) {}
+                  try {
+                      if (prevVolume >= 0) {
+                          AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                          am.setStreamVolume(AudioManager.STREAM_ALARM, prevVolume, 0);
+                      }
+                  } catch (Exception ignored) {}
+                  prevVolume = -1;
+                  try {
+                      if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+                  } catch (Exception ignored) {}
+                  sendBroadcast(new Intent(ACTION_STOPPED).setPackage(getPackageName()));
+              }
+
+              private void stopAll() {
+                  cleanup();
+                  stopForeground(true);
+                  stopSelf();
+              }
+
+              @Override
+              public void onDestroy() {
+                  cleanup();
+                  super.onDestroy();
+              }
+          }
+          EOF
+
+          sed -i "s/__PKG__/$PKG/g" "$JAVA_DIR"/*.java
+
+      - name: Native Alarm 3/3 - Activity, Bridge, MainActivity
+        env:
+          PKG: ${{ github.event.inputs.package_id }}
+        run: |
+          PKG_PATH=$(echo "$PKG" | tr '.' '/')
+          JAVA_DIR="myapp/android/app/src/main/java/$PKG_PATH"
+          mkdir -p "$JAVA_DIR"
+
+          # ---------- AlarmActivity (شاشة المنبه فوق القفل) ----------
+          cat << 'EOF' > "$JAVA_DIR/AlarmActivity.java"
+          package __PKG__;
+
+          import android.app.Activity;
+          import android.app.KeyguardManager;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.widget.Button;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+          import androidx.core.content.ContextCompat;
+
+          public class AlarmActivity extends Activity {
+              private final BroadcastReceiver stopped = new BroadcastReceiver() {
+                  @Override public void onReceive(Context c, Intent i) { finish(); }
+              };
+
+              @Override
+              protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  if (Build.VERSION.SDK_INT >= 27) {
+                      setShowWhenLocked(true);
+                      setTurnScreenOn(true);
+                  } else {
+                      getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                          | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+                  }
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+                      km.requestDismissKeyguard(this, null);
+                  }
+
+                  float dp = getResources().getDisplayMetrics().density;
+                  LinearLayout root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setGravity(Gravity.CENTER);
+                  root.setBackgroundColor(Color.parseColor("#0B1024"));
+                  root.setPadding((int) (28 * dp), 0, (int) (28 * dp), 0);
+                  root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+                  String title = getIntent().getStringExtra("title");
+                  String body = getIntent().getStringExtra("body");
+                  root.addView(label("⏰", 64f, false, dp));
+                  root.addView(label(title != null ? title : "موعد مهمة", 28f, true, dp));
+                  root.addView(label(body != null ? body : "", 16f, false, dp));
+                  root.addView(button("إيقاف", "#DC2626", AlarmService.ACTION_STOP, dp));
+                  root.addView(button("غفوة 5 دقائق", "#2563EB", AlarmService.ACTION_SNOOZE, dp));
+                  setContentView(root);
+
+                  ContextCompat.registerReceiver(this, stopped, new IntentFilter(AlarmService.ACTION_STOPPED),
+                      ContextCompat.RECEIVER_NOT_EXPORTED);
+              }
+
+              private TextView label(String t, float size, boolean bold, float dp) {
+                  TextView tv = new TextView(this);
+                  tv.setText(t);
+                  tv.setTextSize(size);
+                  tv.setTextColor(Color.WHITE);
+                  tv.setGravity(Gravity.CENTER);
+                  if (bold) tv.setTypeface(null, Typeface.BOLD);
+                  tv.setPadding(0, (int) (8 * dp), 0, (int) (8 * dp));
+                  return tv;
+              }
+
+              private Button button(String t, String color, final String action, float dp) {
+                  Button bt = new Button(this);
+                  bt.setText(t);
+                  bt.setTextSize(18f);
+                  bt.setTextColor(Color.WHITE);
+                  bt.setBackgroundColor(Color.parseColor(color));
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                      LinearLayout.LayoutParams.MATCH_PARENT, (int) (64 * dp));
+                  lp.topMargin = (int) (14 * dp);
+                  bt.setLayoutParams(lp);
+                  bt.setOnClickListener(new View.OnClickListener() {
+                      @Override public void onClick(View v) {
+                          startService(new Intent(AlarmActivity.this, AlarmService.class).setAction(action));
+                          finish();
+                      }
+                  });
+                  return bt;
+              }
+
+              @Override
+              protected void onDestroy() {
+                  try { unregisterReceiver(stopped); } catch (Exception ignored) {}
+                  super.onDestroy();
+              }
+          }
+          EOF
+
+          # ---------- AlarmBridge (window.AndroidAlarm) ----------
+          cat << 'EOF' > "$JAVA_DIR/AlarmBridge.java"
+          package __PKG__;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.app.AlarmManager;
+          import android.app.NotificationManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.PowerManager;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+
+          public class AlarmBridge {
+              private final Activity activity;
+              private final Context ctx;
+
+              public AlarmBridge(Activity activity) {
+                  this.activity = activity;
+                  this.ctx = activity.getApplicationContext();
+              }
+
+              @JavascriptInterface
+              public void scheduleNativeAlarm(int id, double timeMillis, String title, String body) {
+                  AlarmScheduler.schedule(ctx, id, (long) timeMillis, title, body);
+              }
+
+              @JavascriptInterface
+              public void cancelNativeAlarm(int id) {
+                  AlarmScheduler.cancel(ctx, id);
+              }
+
+              @JavascriptInterface
+              public void stopAlarm() {
+                  ctx.stopService(new Intent(ctx, AlarmService.class));
+              }
+
+              @JavascriptInterface
+              public void requestOverlayPermission() {
+                  openSettings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+              }
+
+              // يطلب أول إذن ناقص ويرجّع اسمه، أو all_granted
+              @JavascriptInterface
+              public String requestNextPermission() {
+                  if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx,
+                          Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                      activity.runOnUiThread(new Runnable() {
+                          @Override public void run() {
+                              ActivityCompat.requestPermissions(activity,
+                                  new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7001);
+                          }
+                      });
+                      return "notifications";
+                  }
+                  AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                  if (Build.VERSION.SDK_INT >= 31 && am != null && !am.canScheduleExactAlarms()) {
+                      openSettings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                      return "exact_alarm";
+                  }
+                  NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (Build.VERSION.SDK_INT >= 34 && nm != null && !nm.canUseFullScreenIntent()) {
+                      openSettings("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT");
+                      return "full_screen";
+                  }
+                  if (!Settings.canDrawOverlays(ctx)) {
+                      openSettings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+                      return "overlay";
+                  }
+                  PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                  if (pm != null && !pm.isIgnoringBatteryOptimizations(ctx.getPackageName())) {
+                      openSettings(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                      return "battery";
+                  }
+                  return "all_granted";
+              }
+
+              private void openSettings(final String action) {
+                  activity.runOnUiThread(new Runnable() {
+                      @Override public void run() {
+                          try {
+                              activity.startActivity(new Intent(action, Uri.parse("package:" + ctx.getPackageName())));
+                          } catch (Exception e) {
+                              activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                  Uri.parse("package:" + ctx.getPackageName())));
+                          }
+                      }
+                  });
+              }
+          }
+          EOF
+
+          # ---------- MainActivity ----------
+          cat << 'EOF' > "$JAVA_DIR/MainActivity.java"
+          package __PKG__;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  this.bridge.getWebView().addJavascriptInterface(new AlarmBridge(this), "AndroidAlarm");
+              }
+          }
+          EOF
+
+          sed -i "s/__PKG__/$PKG/g" "$JAVA_DIR"/*.java
 
       - name: Build Debug APK
         run: |
