@@ -50,25 +50,47 @@ jobs:
 
       - name: Configure Native Alarm, Notifications & Permissions
         run: |
-          python3 -c '
+          python3 - << 'PYEOF'
+          import xml.etree.ElementTree as ET
+
           path = "myapp/android/app/src/main/AndroidManifest.xml"
-          with open(path, "r") as f:
-              text = f.read()
-          perms = """    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <uses-permission android:name="android.permission.VIBRATE" />
-              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-              <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-              <uses-permission android:name="android.permission.WAKE_LOCK" />
-              <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-              <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />"""
-          text = text.replace("<uses-permission android:name=\"android.permission.INTERNET\" />", "<uses-permission android:name=\"android.permission.INTERNET\" />\n" + perms)
-          text = text.replace("android:name=\".MainActivity\"", "android:name=\".MainActivity\" android:showWhenLocked=\"true\" android:turnScreenOn=\"true\" android:launchMode=\"singleTask\"")
-          text = text.replace("</application>", "    <receiver android:name=\".AlarmReceiver\" android:enabled=\"true\" android:exported=\"true\" />\n    </application>")
-          with open(path, "w") as f:
-              f.write(text)
-          '
+          ET.register_namespace('android', 'http://android.com')
+          tree = ET.parse(path)
+          root = tree.getroot()
+          ns = '{http://android.com}'
+
+          perms = [
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.VIBRATE",
+              "android.permission.SCHEDULE_EXACT_ALARM",
+              "android.permission.USE_EXACT_ALARM",
+              "android.permission.RECEIVE_BOOT_COMPLETED",
+              "android.permission.WAKE_LOCK",
+              "android.permission.USE_FULL_SCREEN_INTENT",
+              "android.permission.SYSTEM_ALERT_WINDOW",
+              "android.permission.DISABLE_KEYGUARD"
+          ]
+
+          existing = {el.get(ns + 'name') for el in root.findall('uses-permission')}
+          for p in perms:
+              if p not in existing:
+                  el = ET.SubElement(root, 'uses-permission')
+                  el.set(ns + 'name', p)
+
+          app = root.find('application')
+          for act in app.findall('activity'):
+              if act.get(ns + 'name') == '.MainActivity':
+                  act.set(ns + 'showWhenLocked', 'true')
+                  act.set(ns + 'turnScreenOn', 'true')
+                  act.set(ns + 'launchMode', 'singleTask')
+
+          rec = ET.SubElement(app, 'receiver')
+          rec.set(ns + 'name', '.AlarmReceiver')
+          rec.set(ns + 'enabled', 'true')
+          rec.set(ns + 'exported', 'true')
+
+          tree.write(path, encoding='utf-8', xml_declaration=True)
+          PYEOF
 
           PKG_PATH=$(echo "${{ github.event.inputs.package_id }}" | tr '.' '/')
           JAVA_DIR="myapp/android/app/src/main/java/$PKG_PATH"
