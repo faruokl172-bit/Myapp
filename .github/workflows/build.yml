@@ -51,9 +51,9 @@ jobs:
       - name: Configure Native Alarm, Notifications & Permissions
         run: |
           MANIFEST="myapp/android/app/src/main/AndroidManifest.xml"
-          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" \/>\n    <uses-permission android:name="android.permission.VIBRATE" \/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" \/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" \/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" \/>\n    <uses-permission android:name="android.permission.WAKE_LOCK" \/>\n    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" \/>\n    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" \/>/' "$MANIFEST"
+          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" \/>\n    <uses-permission android:name="android.permission.VIBRATE" \/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" \/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" \/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" \/>\n    <uses-permission android:name="android.permission.WAKE_LOCK" \/>\n    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" \/>\n    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" \/>\n    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" \/>/' "$MANIFEST"
           
-          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity"\n            android:showWhenLocked="true"\n            android:turnScreenOn="true"/' "$MANIFEST"
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity"\n            android:showWhenLocked="true"\n            android:turnScreenOn="true"\n            android:launchMode="singleTask"/' "$MANIFEST"
 
           PKG_PATH=$(echo "${{ github.event.inputs.package_id }}" | tr '.' '/')
           JAVA_DIR="myapp/android/app/src/main/java/$PKG_PATH"
@@ -63,11 +63,13 @@ jobs:
           package ${{ github.event.inputs.package_id }};
 
           import android.app.AlarmManager;
+          import android.app.NotificationManager;
           import android.app.PendingIntent;
           import android.content.Context;
           import android.content.Intent;
           import android.net.Uri;
           import android.os.Build;
+          import android.os.Vibrator;
           import android.provider.Settings;
           import android.webkit.JavascriptInterface;
 
@@ -114,8 +116,23 @@ jobs:
 
               @JavascriptInterface
               public void stopAlarmSound() {
-                  if (AlarmReceiver.currentRingtone != null && AlarmReceiver.currentRingtone.isPlaying()) {
-                      AlarmReceiver.currentRingtone.stop();
+                  try {
+                      if (AlarmReceiver.currentRingtone != null) {
+                          if (AlarmReceiver.currentRingtone.isPlaying()) {
+                              AlarmReceiver.currentRingtone.stop();
+                          }
+                          AlarmReceiver.currentRingtone = null;
+                      }
+                      Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+                      if (v != null) {
+                          v.cancel();
+                      }
+                      NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) {
+                          nm.cancelAll();
+                      }
+                  } catch (Exception e) {
+                      e.printStackTrace();
                   }
               }
 
@@ -158,7 +175,7 @@ jobs:
                       PowerManager.FULL_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
                       "MyApp:AlarmWakeLock"
                   );
-                  wl.acquire(15000);
+                  wl.acquire(20000);
 
                   int id = intent.getIntExtra("id", 1);
                   String title = intent.getStringExtra("title");
@@ -177,12 +194,13 @@ jobs:
                   );
 
                   NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-                  String channelId = "injaz_alarm_channel";
+                  String channelId = "injaz_alarm_channel_v2";
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
                       NotificationChannel channel = new NotificationChannel(
-                          channelId, "تنبيهات المهام والمواعيد", NotificationManager.IMPORTANCE_HIGH
+                          channelId, "منبه المهام العاجلة", NotificationManager.IMPORTANCE_HIGH
                       );
                       channel.enableVibration(true);
+                      channel.setBypassDnd(true);
                       nm.createNotificationChannel(channel);
                   }
 
@@ -193,6 +211,7 @@ jobs:
                           .setContentText(body)
                           .setPriority(NotificationCompat.PRIORITY_MAX)
                           .setCategory(NotificationCompat.CATEGORY_ALARM)
+                          .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                           .setAutoCancel(true)
                           .setContentIntent(contentIntent)
                           .setFullScreenIntent(contentIntent, true);
@@ -209,6 +228,9 @@ jobs:
                       }
                       currentRingtone = RingtoneManager.getRingtone(context, alarmUri);
                       if (currentRingtone != null) {
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                              currentRingtone.setLooping(true);
+                          }
                           currentRingtone.setAudioAttributes(new AudioAttributes.Builder()
                               .setUsage(AudioAttributes.USAGE_ALARM)
                               .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -221,10 +243,14 @@ jobs:
 
                   Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
                   if (v != null) {
-                      v.vibrate(new long[]{0, 800, 400, 800, 400, 800}, -1);
+                      v.vibrate(new long[]{0, 800, 400, 800, 400, 800}, 0);
                   }
 
-                  context.startActivity(launchIntent);
+                  try {
+                      context.startActivity(launchIntent);
+                  } catch (Exception e) {
+                      e.printStackTrace();
+                  }
               }
           }
           EOF
@@ -235,6 +261,8 @@ jobs:
           package ${{ github.event.inputs.package_id }};
 
           import android.Manifest;
+          import android.app.KeyguardManager;
+          import android.content.Context;
           import android.content.Intent;
           import android.content.pm.PackageManager;
           import android.os.Build;
@@ -248,11 +276,7 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  getWindow().addFlags(
-                      WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                      WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
-                      WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-                  );
+                  setupLockScreenFlags();
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                       if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                           ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
@@ -262,10 +286,29 @@ jobs:
                   handleAlarmIntent(getIntent());
               }
 
+              private void setupLockScreenFlags() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                      setShowWhenLocked(true);
+                      setTurnScreenOn(true);
+                      KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+                      if (km != null) {
+                          km.requestDismissKeyguard(this, null);
+                      }
+                  } else {
+                      getWindow().addFlags(
+                          WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
+                          WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
+                          WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
+                          WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                      );
+                  }
+              }
+
               @Override
               protected void onNewIntent(Intent intent) {
                   super.onNewIntent(intent);
                   setIntent(intent);
+                  setupLockScreenFlags();
                   handleAlarmIntent(intent);
               }
 
