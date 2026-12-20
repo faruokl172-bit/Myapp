@@ -234,6 +234,10 @@
               <span>🔔</span>
               <span>طلب إذن إشعارات النظام</span>
             </button>
+            <button id="requestCapacitorNotifBtn" type="button" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-blue-500/10 text-right font-bold">
+              <span>📱</span>
+              <span>إذن إشعارات أندرويد (Capacitor)</span>
+            </button>
             <button id="testAlarmBtn" type="button" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-blue-500/10 text-right font-bold">
               <span>⏰</span>
               <span>اختبار إشعار المنبه العائم</span>
@@ -689,34 +693,159 @@
         return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       }
 
+      // ===== تكامل Capacitor Local Notifications للأندرويد =====
+      const ALARM_CHANNEL_ID = 'tasks_alarm_channel';
+
+      function getCapacitorLocalNotifications() {
+        const cap = window.Capacitor;
+        if (!cap || !cap.Plugins || !cap.Plugins.LocalNotifications) return null;
+        return cap.Plugins.LocalNotifications;
+      }
+
+      function generateUniqueNotifId() {
+        return Math.floor(Math.random() * 900000) + 100000;
+      }
+
+      function taskToNotifId(taskId) {
+        let hash = 0;
+        const str = String(taskId || '');
+        for (let i = 0; i < str.length; i++) {
+          hash = ((hash << 5) - hash) + str.charCodeAt(i);
+          hash |= 0;
+        }
+        return (Math.abs(hash) % 900000) + 100000;
+      }
+
+      function buildTaskScheduleDate(dateStr, startTimeStr) {
+        if (!dateStr || !startTimeStr) return null;
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const [hh, mm] = startTimeStr.split(':').map(Number);
+        if ([y, m, d, hh, mm].some(Number.isNaN)) return null;
+        return new Date(y, m - 1, d, hh, mm, 0, 0);
+      }
+
+      async function initCapacitorNotifications(requestPermission = true) {
+        const ln = getCapacitorLocalNotifications();
+        if (!ln) {
+          if (requestPermission && 'Notification' in window) {
+            const p = await Notification.requestPermission();
+            renderAll();
+            showToast(p === 'granted' ? 'تم تفعيل إشعارات المتصفح' : 'تم رفض الإذن');
+            return p === 'granted';
+          }
+          return false;
+        }
+
+        try {
+          if (typeof ln.createChannel === 'function') {
+            await ln.createChannel({
+              id: ALARM_CHANNEL_ID,
+              name: 'تنبيهات المواعيد',
+              description: 'قناة إشعارات منبثقة عالية الأهمية لمواعيد المهام والجداول',
+              importance: 5,
+              visibility: 1,
+              sound: 'default',
+              vibration: true
+            });
+          }
+        } catch {}
+
+        let granted = false;
+        try {
+          if (requestPermission && typeof ln.requestPermissions === 'function') {
+            const res = await ln.requestPermissions();
+            granted = res && res.display === 'granted';
+            document.getElementById('notifDot').classList.toggle('hidden', !granted);
+            showToast(granted ? 'تم تفعيل إشعارات أندرويد عالية الأهمية' : 'لم يتم منح إذن الإشعارات');
+          } else if (typeof ln.checkPermissions === 'function') {
+            const chk = await ln.checkPermissions();
+            granted = chk && chk.display === 'granted';
+            document.getElementById('notifDot').classList.toggle('hidden', !granted);
+          }
+        } catch {
+          if (requestPermission) showToast('تعذر التحقق من إذن إشعارات أندرويد');
+        }
+        return granted;
+      }
+
+      async function scheduleTaskNotification(task) {
+        const ln = getCapacitorLocalNotifications();
+        if (!ln || !task) return;
+
+        if (!task.notifId || typeof task.notifId !== 'number') {
+          task.notifId = generateUniqueNotifId();
+          saveState();
+        }
+
+        await cancelTaskNotification(task);
+
+        if (task.completed || task.notify === false) return;
+
+        const taskDate = buildTaskScheduleDate(task.date, task.startTime);
+        if (!taskDate || taskDate.getTime() <= Date.now()) return;
+
+        const duration = Math.max(1, Number(task.duration || 30));
+
+        try {
+          await ln.schedule({
+            notifications: [
+              {
+                id: task.notifId,
+                channelId: ALARM_CHANNEL_ID,
+                title: 'موعد مهمة: ' + task.title,
+                body: 'حان الآن وقت تنفيذ المهمة (' + duration + ' دقيقة)',
+                schedule: { at: taskDate, allowWhileIdle: true },
+                sound: 'default',
+                smallIcon: 'ic_launcher',
+                extra: { taskId: task.id, scheduleId: state.activeScheduleId }
+              }
+            ]
+          });
+        } catch {}
+      }
+
+      async function cancelTaskNotification(taskOrId) {
+        const ln = getCapacitorLocalNotifications();
+        if (!ln || !taskOrId) return;
+        const notifId = typeof taskOrId === 'object'
+          ? (taskOrId.notifId || taskToNotifId(taskOrId.id))
+          : taskToNotifId(taskOrId);
+        try {
+          await ln.cancel({ notifications: [{ id: notifId }] });
+        } catch {}
+      }
+
+      const syncCapacitorNotificationForTask = scheduleTaskNotification;
+      const cancelCapacitorNotificationForTask = cancelTaskNotification;
+      const requestAndroidNotificationPermission = () => initCapacitorNotifications(true);
+
       function renderHeaderAndHero() {
         const sch = activeSchedule();
-        state.activeScheduleId = sch.id;
-        document.getElementById('schedulesCountBadge').textContent = toArabicDigits(state.schedules.length);
+        const d = parseDateKey(state.selectedDate);
         document.getElementById('activeScheduleChip').textContent = sch.name;
-
-        const sel = parseDateKey(state.selectedDate);
+        document.getElementById('schedulesCountBadge').textContent = toArabicDigits(state.schedules.length);
         document.getElementById('datePickerInput').value = state.selectedDate;
-        document.getElementById('monthYearTitle').textContent = `${MONTHS_AR[sel.getMonth()]} ${toArabicDigits(sel.getFullYear())}`;
-        document.getElementById('gregorianDateLabel').textContent = `🗓️ ${DAYS_AR[sel.getDay()]}، ${toArabicDigits(sel.getDate())} ${MONTHS_AR[sel.getMonth()]} ${toArabicDigits(sel.getFullYear())}`;
-        document.getElementById('hijriDateLabel').textContent = getHijriText(sel);
+        document.getElementById('monthYearTitle').textContent = `${MONTHS_AR[d.getMonth()]} ${toArabicDigits(d.getFullYear())}`;
+        document.getElementById('gregorianDateLabel').textContent = `🗓️ ${DAYS_AR[d.getDay()]}، ${toArabicDigits(d.getDate())} ${MONTHS_AR[d.getMonth()]} ${toArabicDigits(d.getFullYear())}`;
+        document.getElementById('hijriDateLabel').textContent = getHijriText(d);
 
         const dayTasks = sch.tasks.filter(t => t.date === state.selectedDate);
-        const total = dayTasks.length;
         const done = dayTasks.filter(t => t.completed).length;
-        const pct = total ? Math.round((done / total) * 100) : 0;
-        document.getElementById('dayProgressPct').textContent = `${toArabicDigits(pct)}%`;
-        document.getElementById('dayProgressBar').style.width = `${pct}%`;
-        document.getElementById('dayProgressCount').textContent = `${toArabicDigits(done)} من ${toArabicDigits(total)} مهام مكتملة`;
+        const pending = dayTasks.length - done;
+        const pct = dayTasks.length ? Math.round((done / dayTasks.length) * 100) : 0;
 
-        const pending = dayTasks.filter(t => !t.completed).length;
-        const tabs = document.querySelectorAll('.status-tab');
-        const labels = [`الكل (${toArabicDigits(total)})`, `قيد الانتظار (${toArabicDigits(pending)})`, `المكتملة (${toArabicDigits(done)})`];
-        tabs.forEach((tab, idx) => {
-          tab.textContent = labels[idx];
-          const active = tab.dataset.status === state.statusFilter;
-          tab.className = `status-tab py-2.5 rounded-xl text-xs font-extrabold transition ${
-            active ? 'text-white' : 'text-slate-600 dark:text-slate-400'
+        document.getElementById('dayProgressPct').textContent = `${pct}%`;
+        document.getElementById('dayProgressBar').style.width = `${pct}%`;
+        document.getElementById('dayProgressCount').textContent = `${done} من ${dayTasks.length} مهام مكتملة`;
+
+        document.querySelectorAll('.status-tab').forEach(tab => {
+          const st = tab.dataset.status;
+          const count = st === 'all' ? dayTasks.length : st === 'pending' ? pending : done;
+          const label = st === 'all' ? 'الكل' : st === 'pending' ? 'قيد الانتظار' : 'المكتملة';
+          tab.textContent = `${label} (${toArabicDigits(count)})`;
+          const active = state.statusFilter === st;
+          tab.className = `status-tab py-2.5 rounded-xl text-xs transition ${
+            active ? 'text-white font-extrabold' : 'text-slate-600 dark:text-slate-400 font-bold'
           }`;
           tab.style.background = active ? 'var(--blend-grad)' : 'transparent';
         });
@@ -968,7 +1097,16 @@
         container.querySelectorAll('[data-toggle]').forEach(btn => {
           btn.addEventListener('click', () => {
             const t = sch.tasks.find(x => x.id === btn.dataset.toggle);
-            if (t) { t.completed = !t.completed; saveState(); renderAll(); }
+            if (t) {
+              t.completed = !t.completed;
+              saveState();
+              renderAll();
+              if (t.completed) {
+                cancelTaskNotification(t);
+              } else {
+                scheduleTaskNotification(t);
+              }
+            }
           });
         });
         container.querySelectorAll('[data-edit]').forEach(btn => {
@@ -1038,18 +1176,42 @@
           if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
           if (audioCtx.state === 'suspended') audioCtx.resume();
           const now = audioCtx.currentTime;
-          [0, 0.25, 0.5].forEach(off => {
+
+          // ضاغط صوتي لحماية السماعة مع الحفاظ على أعلى مستوى صوت مسموع
+          const compressor = audioCtx.createDynamicsCompressor();
+          compressor.threshold.setValueAtTime(-3, now);
+          compressor.knee.setValueAtTime(0, now);
+          compressor.ratio.setValueAtTime(12, now);
+          compressor.attack.setValueAtTime(0.002, now);
+          compressor.release.setValueAtTime(0.1, now);
+          compressor.connect(audioCtx.destination);
+
+          const masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(1.0, now);
+          masterGain.connect(compressor);
+
+          [0, 0.22, 0.44, 0.72, 0.94].forEach((off, i) => {
             const osc = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(880, now + off);
-            gain.gain.setValueAtTime(0.001, now + off);
-            gain.gain.exponentialRampToValueAtTime(0.18, now + off + 0.04);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + off + 0.22);
+
+            osc.type = 'sawtooth';
+            osc2.type = 'square';
+            const freq = i % 2 === 0 ? 1046.5 : 1318.5;
+            osc.frequency.setValueAtTime(freq, now + off);
+            osc2.frequency.setValueAtTime(freq * 1.5, now + off);
+
+            gain.gain.setValueAtTime(1.0, now + off);
+            gain.gain.exponentialRampToValueAtTime(0.25, now + off + 0.19);
+
             osc.connect(gain);
-            gain.connect(audioCtx.destination);
+            osc2.connect(gain);
+            gain.connect(masterGain);
+
             osc.start(now + off);
-            osc.stop(now + off + 0.24);
+            osc2.start(now + off);
+            osc.stop(now + off + 0.2);
+            osc2.stop(now + off + 0.2);
           });
         } catch {}
       }
@@ -1067,10 +1229,16 @@
         document.getElementById('alarmTime').textContent = `${task.date} • ${task.startTime}`;
         document.getElementById('alarmModal').classList.remove('hidden');
 
+        const vibratePattern = [500, 250, 500, 250, 800];
         playTone();
         clearInterval(alarmTimer);
-        alarmTimer = setInterval(playTone, 2200);
-        if ('vibrate' in navigator) { try { navigator.vibrate([400, 200, 400, 200, 600]); } catch {} }
+        alarmTimer = setInterval(() => {
+          playTone();
+          if ('vibrate' in navigator) {
+            try { navigator.vibrate(vibratePattern); } catch {}
+          }
+        }, 1800);
+        if ('vibrate' in navigator) { try { navigator.vibrate(vibratePattern); } catch {} }
 
         // إشعار النظام (Web Notifications)
         if ('Notification' in window && Notification.permission === 'granted') {
@@ -1102,7 +1270,12 @@
         if (activeAlarm) {
           const sch = state.schedules.find(s => s.id === activeAlarm.scheduleId);
           const t = sch && sch.tasks.find(x => x.id === activeAlarm.taskId);
-          if (t) { t.completed = true; saveState(); renderAll(); }
+          if (t) {
+            t.completed = true;
+            saveState();
+            renderAll();
+            cancelTaskNotification(t);
+          }
         }
         stopAlarm();
       }
@@ -1114,9 +1287,11 @@
           if (t) {
             const now = new Date();
             t.startTime = calcEndTime(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, 5);
+            t.completed = false;
             triggeredAlarms.clear();
             saveState();
             renderAll();
+            scheduleTaskNotification(t);
             showToast(`غفوة حتى ${t.startTime}`);
           }
         }
@@ -1202,6 +1377,8 @@
           showToast(p === 'granted' ? 'تم تفعيل الإشعارات' : 'تم رفض الإذن');
         });
 
+        document.getElementById('requestCapacitorNotifBtn').addEventListener('click', requestAndroidNotificationPermission);
+
         document.getElementById('testAlarmBtn').addEventListener('click', () => {
           triggerAlarm(state.activeScheduleId, { id: 'test', title: 'اختبار إشعار المنبه', date: state.selectedDate, startTime: 'الآن' });
         });
@@ -1271,10 +1448,13 @@
               task.duration = duration;
               task.notify = notify;
               task.desc = `من ${startTime} إلى ${endTime}`;
+              saveState();
+              syncCapacitorNotificationForTask(task);
             }
           } else {
-            sch.tasks.push({
+            const newTask = {
               id: 'slot-' + Date.now(),
+              notifId: generateUniqueNotifId(),
               title,
               desc: `من ${startTime} إلى ${endTime}`,
               category: 'work',
@@ -1286,21 +1466,25 @@
               notify,
               tableRow: rowIdx,
               tableCol: colIdx
-            });
+            };
+            sch.tasks.push(newTask);
+            saveState();
+            scheduleTaskNotification(newTask);
           }
 
-          saveState();
           document.getElementById('slotModal').classList.add('hidden');
           renderAll();
-          showToast(notify ? 'تم الحفظ وتفعيل الإشعار' : 'تم حفظ الخانة');
+          showToast(notify ? 'تم الحفظ وجدولة الإشعار' : 'تم حفظ الخانة');
         });
 
         document.getElementById('slotModalClearBtn').addEventListener('click', () => {
           const editId = document.getElementById('slotModalId').value;
           if (!editId) return;
           const sch = activeSchedule();
+          const target = sch.tasks.find(t => t.id === editId);
           sch.tasks = sch.tasks.filter(t => t.id !== editId);
           saveState();
+          cancelTaskNotification(target || editId);
           document.getElementById('slotModal').classList.add('hidden');
           renderAll();
           showToast('تم تفريغ الخانة');
@@ -1361,23 +1545,33 @@
           if (!payload.title) return;
           if (id) {
             const t = sch.tasks.find(x => x.id === id);
-            if (t) Object.assign(t, payload);
+            if (t) {
+              Object.assign(t, payload);
+              saveState();
+              syncCapacitorNotificationForTask(t);
+            }
           } else {
-            sch.tasks.push({ id: 't-' + Date.now(), ...payload, completed: false });
+            const newId = 't-' + Date.now();
+            const newTask = { id: newId, notifId: generateUniqueNotifId(), ...payload, completed: false };
+            sch.tasks.push(newTask);
+            saveState();
+            scheduleTaskNotification(newTask);
           }
           state.selectedDate = payload.date;
           saveState();
           document.getElementById('taskModal').classList.add('hidden');
           renderAll();
-          showToast('تم حفظ المهمة');
+          showToast('تم حفظ المهمة وجدولة الإشعار');
         });
 
         document.getElementById('deleteTaskBtn').addEventListener('click', () => {
           const id = document.getElementById('taskId').value;
           const sch = activeSchedule();
           openConfirm('حذف المهمة', 'هل تريد حذف هذه المهمة؟', () => {
+            const target = sch.tasks.find(x => x.id === id);
             sch.tasks = sch.tasks.filter(x => x.id !== id);
             saveState();
+            cancelTaskNotification(target || id);
             document.getElementById('taskModal').classList.add('hidden');
             renderAll();
           });
@@ -1403,6 +1597,19 @@
       bindEvents();
       renderAll();
       startClock();
+      // تهيئة Capacitor Local Notifications تلقائياً ومزامنة الإشعارات المجدولة
+      (async () => {
+        if (getCapacitorLocalNotifications()) {
+          await initCapacitorNotifications(true);
+          state.schedules.forEach(sch => {
+            sch.tasks.forEach(task => {
+              if (!task.completed && task.notify !== false) {
+                scheduleTaskNotification(task);
+              }
+            });
+          });
+        }
+      })();
     })();
   </script>
 </body>
