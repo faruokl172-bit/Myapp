@@ -48,23 +48,167 @@ jobs:
             find android/app/src/main/res/mipmap-* -name "ic_launcher*.png" -exec cp ../icon.png {} \;
           fi
 
-      - name: Enable Notifications & Vibrate Permissions
+      - name: Configure Native Full-Screen Alarm & Permissions
         run: |
-          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" \/>\n    <uses-permission android:name="android.permission.VIBRATE" \/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" \/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" \/>/' myapp/android/app/src/main/AndroidManifest.xml
+          MANIFEST="myapp/android/app/src/main/AndroidManifest.xml"
+          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" \/>\n    <uses-permission android:name="android.permission.VIBRATE" \/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" \/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" \/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" \/>\n    <uses-permission android:name="android.permission.WAKE_LOCK" \/>\n    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" \/>\n    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" \/>/' "$MANIFEST"
+          
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity"\n            android:showWhenLocked="true"\n            android:turnScreenOn="true"/' "$MANIFEST"
 
-      - name: Build Android APK
-        run: |
-          cd myapp/android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../../app-${{ github.run_number }}.apk
+          PKG_PATH=$(echo "${{ github.event.inputs.package_id }}" | tr '.' '/')
+          JAVA_DIR="myapp/android/app/src/main/java/$PKG_PATH"
+          mkdir -p "$JAVA_DIR"
 
-      - name: Upload APK as Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: ${{ github.event.inputs.app_name }} (v1.${{ github.run_number }})
-          files: app-${{ github.run_number }}.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          cat << 'EOF' > "$JAVA_DIR/AlarmBridge.java"
+          package ${{ github.event.inputs.package_id }};
+
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
+
+          public class AlarmBridge {
+              private Context context;
+
+              public AlarmBridge(Context context) {
+                  this.context = context;
+              }
+
+              @JavascriptInterface
+              public void scheduleNativeAlarm(int id, long triggerAtMillis, String title, String body) {
+                  AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                  Intent intent = new Intent(context, AlarmReceiver.class);
+                  intent.putExtra("id", id);
+                  intent.putExtra("title", title);
+                  intent.putExtra("body", body);
+
+                  PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                      context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                  );
+
+                  if (alarmManager != null) {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                          AlarmManager.AlarmClockInfo info = new AlarmManager.AlarmClockInfo(triggerAtMillis, pendingIntent);
+                          alarmManager.setAlarmClock(info, pendingIntent);
+                      } else {
+                          alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent);
+                      }
+                  }
+              }
+
+              @JavascriptInterface
+              public void cancelNativeAlarm(int id) {
+                  AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                  Intent intent = new Intent(context, AlarmReceiver.class);
+                  PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                      context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                  );
+                  if (alarmManager != null) {
+                      alarmManager.cancel(pendingIntent);
+                  }
+              }
+
+              @JavascriptInterface
+              public void requestOverlayPermission() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
+                      Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                              Uri.parse("package:" + context.getPackageName()));
+                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      context.startActivity(intent);
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > "$JAVA_DIR/AlarmReceiver.java"
+          package ${{ github.event.inputs.package_id }};
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.media.AudioAttributes;
+          import android.media.Ringtone;
+          import android.media.RingtoneManager;
+          import android.net.Uri;
+          import android.os.PowerManager;
+          import android.os.Vibrator;
+
+          public class AlarmReceiver extends BroadcastReceiver {
+              public static Ringtone currentRingtone;
+
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+                  PowerManager.WakeLock wl = pm.newWakeLock(
+                      PowerManager.FULL_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
+                      "MyApp:AlarmWakeLock"
+                  );
+                  wl.acquire(15000);
+
+                  try {
+                      Uri alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+                      if (alarmUri == null) {
+                          alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                      }
+                      if (currentRingtone != null && currentRingtone.isPlaying()) {
+                          currentRingtone.stop();
+                      }
+                      currentRingtone = RingtoneManager.getRingtone(context, alarmUri);
+                      if (currentRingtone != null) {
+                          currentRingtone.setAudioAttributes(new AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_ALARM)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                              .build());
+                          currentRingtone.play();
+                      }
+                  } catch (Exception e) {
+                      e.printStackTrace();
+                  }
+
+                  Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+                  if (v != null) {
+                      v.vibrate(new long[]{0, 800, 400, 800, 400, 800}, -1);
+                  }
+
+                  Intent launchIntent = new Intent(context, MainActivity.class);
+                  launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                  launchIntent.putExtra("alarm_triggered", true);
+                  launchIntent.putExtra("alarm_title", intent.getStringExtra("title"));
+                  launchIntent.putExtra("alarm_body", intent.getStringExtra("body"));
+                  context.startActivity(launchIntent);
+              }
+          }
+          EOF
+
+          sed -i 's/<\/application>/    <receiver android:name=".AlarmReceiver" android:enabled="true" android:exported="true" \/>\n    <\/application>/' "$MANIFEST"
+
+          cat << 'EOF' > "$JAVA_DIR/MainActivity.java"
+          package ${{ github.event.inputs.package_id }};
+
+          import android.content.Intent;
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().addFlags(
+                      WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
+                      WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
+                      WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                  );
+                  this.bridge.getWebView().addJavascriptInterface(new AlarmBridge(this), "AndroidAlarm");
+                  handleAlarmIntent(getIntent());
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
           
