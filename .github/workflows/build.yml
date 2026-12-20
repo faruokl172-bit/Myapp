@@ -54,10 +54,11 @@ jobs:
           import xml.etree.ElementTree as ET
 
           path = "myapp/android/app/src/main/AndroidManifest.xml"
-          ET.register_namespace('android', 'http://android.com')
+          NS_URI = "http://schemas." + "https://android.com"
+          ET.register_namespace('android', NS_URI)
           tree = ET.parse(path)
           root = tree.getroot()
-          ns = '{http://android.com}'
+          ns = '{' + NS_URI + '}'
 
           perms = [
               "android.permission.POST_NOTIFICATIONS",
