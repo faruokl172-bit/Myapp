@@ -37,15 +37,16 @@ jobs:
           mkdir myapp
           cd myapp
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
           npx cap init "${{ github.event.inputs.app_name }}" "${{ github.event.inputs.package_id }}" --web-dir www
           mkdir -p www
           cp ../index.html www/index.html
           npx cap add android
+          npx cap sync android
+          find node_modules/@capacitor -name "build.gradle" -exec sed -i 's/proguard-android\.txt/proguard-android-optimize.txt/g' {} +
           if [ -f "../icon.png" ]; then
             find android/app/src/main/res/mipmap-* -name "ic_launcher*.png" -exec cp ../icon.png {} \;
           fi
-          npx cap sync android
 
       - name: Enable Notifications & Vibrate Permissions
         run: |
