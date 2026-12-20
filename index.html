@@ -294,7 +294,7 @@
             <button id="requestOverlayBtn" type="button"
               class="w-full py-2.5 px-3 rounded-xl text-white font-extrabold text-[11px] text-center transition hover:brightness-110"
               style="background: var(--blend-grad);">
-              🪟 تفعيل المنبه العائم (فوق التطبيقات)
+              🔔 تفعيل أذونات المنبه (يعمل والتطبيق مغلق)
             </button>
           </div>
         </div>
@@ -699,7 +699,75 @@
       }
 
       // ===== تكامل Capacitor Local Notifications للأندرويد =====
-      const ALARM_CHANNEL_ID = 'tasks_alarm_channel';
+      const ALARM_CHANNEL_ID = 'tasks_alarm_channel_v2';
+      let permWizardActive = false;
+
+      function hasNativeAlarm() {
+        return !!(window.AndroidAlarm && typeof window.AndroidAlarm.scheduleNativeAlarm === 'function');
+      }
+
+      // تهيئة إشعارات Capacitor: الإذن + قناة بأعلى أهمية (تظهر فوق الشاشة وتعمل مع القفل)
+      async function initCapacitorNotifications(showFeedback = false) {
+        const ln = getCapacitorLocalNotifications();
+        if (!ln) {
+          if (showFeedback) showToast(hasNativeAlarm() ? 'المنبه الأصلي مفعّل' : 'هذه الميزة تعمل داخل تطبيق الأندرويد فقط');
+          return false;
+        }
+        try {
+          const perm = await ln.requestPermissions();
+          try {
+            await ln.createChannel({
+              id: ALARM_CHANNEL_ID,
+              name: 'منبه المهام',
+              description: 'تنبيهات مواعيد المهام',
+              importance: 5,
+              visibility: 1,
+              vibration: true,
+              lights: true
+            });
+          } catch {}
+          const ok = perm && perm.display === 'granted';
+          if (showFeedback) showToast(ok ? 'تم تفعيل الإشعارات ✅' : 'الإشعارات مرفوضة، فعّلها من إعدادات التطبيق');
+          return ok;
+        } catch {
+          if (showFeedback) showToast('تعذّر تفعيل الإشعارات');
+          return false;
+        }
+      }
+
+      // معالج الأذونات الخطوة بخطوة (إشعارات ← منبه دقيق ← شاشة كاملة ← فوق التطبيقات ← البطارية)
+      const PERM_LABELS = {
+        notifications: 'اسمح بالإشعارات',
+        exact_alarm: 'فعّل «المنبهات والتذكيرات» للتطبيق ثم ارجع',
+        full_screen: 'فعّل الإشعارات بملء الشاشة ثم ارجع',
+        overlay: 'فعّل «العرض فوق التطبيقات» ثم ارجع',
+        battery: 'اختر «غير مقيّد / السماح» للبطارية ثم ارجع'
+      };
+      function runPermissionWizard() {
+        const a = window.AndroidAlarm;
+        if (a && typeof a.requestNextPermission === 'function') {
+          let r = 'all_granted';
+          try { r = String(a.requestNextPermission()); } catch {}
+          if (r === 'all_granted') {
+            permWizardActive = false;
+            showToast('كل أذونات المنبه مفعّلة ✅');
+          } else {
+            permWizardActive = true;
+            showToast(PERM_LABELS[r] || 'اسمح ثم ارجع للتطبيق');
+          }
+        } else if (a && typeof a.requestOverlayPermission === 'function') {
+          a.requestOverlayPermission();
+        } else {
+          showToast('هذه الميزة تعمل داخل تطبيق الأندرويد فقط');
+        }
+      }
+
+      function resyncAllAlarms() {
+        if (!hasNativeAlarm() && !getCapacitorLocalNotifications()) return;
+        state.schedules.forEach(sch => sch.tasks.forEach(task => {
+          if (!task.completed && task.notify !== false) scheduleTaskNotification(task);
+        }));
+      }
 
       function getCapacitorLocalNotifications() {
         const cap = window.Capacitor;
@@ -775,6 +843,7 @@
 
         // جدولة المنبه الأصلي عبر window.AndroidAlarm
         scheduleNativeAndroidAlarm(task, taskDate);
+        if (hasNativeAlarm()) return; // المنبه الأصلي يتولى الصوت والإشعار
 
         const ln = getCapacitorLocalNotifications();
         if (!ln) return;
@@ -1228,9 +1297,10 @@
         document.getElementById('alarmModal').classList.remove('hidden');
 
         const vibratePattern = [500, 250, 500, 250, 800];
-        playTone();
+        const nativeHandlesSound = hasNativeAlarm();
+        if (!nativeHandlesSound) playTone();
         clearInterval(alarmTimer);
-        alarmTimer = setInterval(() => {
+        alarmTimer = nativeHandlesSound ? null : setInterval(() => {
           playTone();
           if ('vibrate' in navigator) {
             try { navigator.vibrate(vibratePattern); } catch {}
@@ -1239,7 +1309,7 @@
         if ('vibrate' in navigator) { try { navigator.vibrate(vibratePattern); } catch {} }
 
         // إشعار النظام (Web Notifications)
-        if ('Notification' in window && Notification.permission === 'granted') {
+        if (!nativeHandlesSound && 'Notification' in window && Notification.permission === 'granted') {
           try {
             new Notification('⏰ إنجاز: ' + task.title, {
               body: customBody || `حان موعد المهمة (${task.startTime})`,
@@ -1259,6 +1329,9 @@
         clearInterval(alarmTimer);
         alarmTimer = null;
         activeAlarm = null;
+        if (window.AndroidAlarm && typeof window.AndroidAlarm.stopAlarm === 'function') {
+          try { window.AndroidAlarm.stopAlarm(); } catch {}
+        }
         document.getElementById('alarmModal').classList.add('hidden');
         document.getElementById('floatingAlarmBanner').classList.add('hidden');
         if ('vibrate' in navigator) { try { navigator.vibrate(0); } catch {} }
@@ -1371,17 +1444,18 @@
           });
         });
 
-        document.getElementById('requestOverlayBtn').addEventListener('click', () => {
-          if (window.AndroidAlarm && typeof window.AndroidAlarm.requestOverlayPermission === 'function') {
-            window.AndroidAlarm.requestOverlayPermission();
-          } else {
-            showToast('هذه الميزة تعمل داخل تطبيق الأندرويد فقط');
-          }
-        });
+        document.getElementById('requestOverlayBtn').addEventListener('click', runPermissionWizard);
 
         document.getElementById('requestCapacitorNotifBtn').addEventListener('click', requestAndroidNotificationPermission);
 
         document.getElementById('testAlarmBtn').addEventListener('click', () => {
+          if (hasNativeAlarm()) {
+            try {
+              window.AndroidAlarm.scheduleNativeAlarm(999999, Date.now() + 10000, 'اختبار المنبه', 'اختبار: المنبه يعمل ✅');
+              showToast('سيرن المنبه بعد 10 ثواني، اقفل الشاشة أو اخرج من التطبيق');
+              return;
+            } catch {}
+          }
           triggerAlarm(state.activeScheduleId, { id: 'test', title: 'اختبار إشعار المنبه', date: state.selectedDate, startTime: 'الآن' });
         });
 
@@ -1632,19 +1706,18 @@
       bindEvents();
       renderAll();
       startClock();
-      // تهيئة Capacitor Local Notifications تلقائياً ومزامنة الإشعارات المجدولة
+      // مزامنة المنبهات عند الفتح، وعند الرجوع للتطبيق
       (async () => {
-        if (getCapacitorLocalNotifications()) {
-          await initCapacitorNotifications(true);
-          state.schedules.forEach(sch => {
-            sch.tasks.forEach(task => {
-              if (!task.completed && task.notify !== false) {
-                scheduleTaskNotification(task);
-              }
-            });
-          });
+        if (hasNativeAlarm() || getCapacitorLocalNotifications()) {
+          await initCapacitorNotifications(false);
+          resyncAllAlarms();
         }
       })();
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        resyncAllAlarms();
+        if (permWizardActive) setTimeout(runPermissionWizard, 700);
+      });
     })();
   </script>
 </body>
