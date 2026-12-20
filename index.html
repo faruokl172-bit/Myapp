@@ -291,6 +291,11 @@
                 <button data-set-theme="orange" class="theme-swatch h-8 rounded-xl bg-orange-600" title="برتقالي"></button>
               </div>
             </div>
+            <button id="requestOverlayBtn" type="button"
+              class="w-full py-2.5 px-3 rounded-xl text-white font-extrabold text-[11px] text-center transition hover:brightness-110"
+              style="background: var(--blend-grad);">
+              🪟 تفعيل المنبه العائم (فوق التطبيقات)
+            </button>
           </div>
         </div>
       </div>
@@ -703,7 +708,7 @@
       }
 
       function generateUniqueNotifId() {
-        return Math.floor(Math.random() * 900000) + 100000;
+        return Math.floor(Math.random() * 1000000);
       }
 
       function taskToNotifId(taskId) {
@@ -716,6 +721,17 @@
         return (Math.abs(hash) % 900000) + 100000;
       }
 
+      function ensureTaskNumericId(task) {
+        if (!task) return 0;
+        if (typeof task.numericId !== 'number' || !Number.isFinite(task.numericId)) {
+          task.numericId = (typeof task.notifId === 'number' && Number.isFinite(task.notifId))
+            ? task.notifId
+            : generateUniqueNotifId();
+        }
+        task.notifId = task.numericId;
+        return task.numericId;
+      }
+
       function buildTaskScheduleDate(dateStr, startTimeStr) {
         if (!dateStr || !startTimeStr) return null;
         const [y, m, d] = dateStr.split('-').map(Number);
@@ -724,58 +740,31 @@
         return new Date(y, m - 1, d, hh, mm, 0, 0);
       }
 
-      async function initCapacitorNotifications(requestPermission = true) {
-        const ln = getCapacitorLocalNotifications();
-        if (!ln) {
-          if (requestPermission && 'Notification' in window) {
-            const p = await Notification.requestPermission();
-            renderAll();
-            showToast(p === 'granted' ? 'تم تفعيل إشعارات المتصفح' : 'تم رفض الإذن');
-            return p === 'granted';
-          }
-          return false;
-        }
-
+      function scheduleNativeAndroidAlarm(task, overrideDate = null) {
+        if (!task || !window.AndroidAlarm || typeof window.AndroidAlarm.scheduleNativeAlarm !== 'function') return;
+        const numericId = ensureTaskNumericId(task);
+        const taskDate = overrideDate || buildTaskScheduleDate(task.date, task.startTime);
+        if (!taskDate) return;
+        const duration = Math.max(1, Number(task.duration || 30));
+        const body = 'حان الآن موعد المهمة: ' + task.title + ' (المدة: ' + duration + ' دقيقة)';
         try {
-          if (typeof ln.createChannel === 'function') {
-            await ln.createChannel({
-              id: ALARM_CHANNEL_ID,
-              name: 'تنبيهات المواعيد',
-              description: 'قناة إشعارات منبثقة عالية الأهمية لمواعيد المهام والجداول',
-              importance: 5,
-              visibility: 1,
-              sound: 'default',
-              vibration: true
-            });
-          }
+          window.AndroidAlarm.scheduleNativeAlarm(numericId, taskDate.getTime(), task.title, body);
         } catch {}
-
-        let granted = false;
-        try {
-          if (requestPermission && typeof ln.requestPermissions === 'function') {
-            const res = await ln.requestPermissions();
-            granted = res && res.display === 'granted';
-            document.getElementById('notifDot').classList.toggle('hidden', !granted);
-            showToast(granted ? 'تم تفعيل إشعارات أندرويد عالية الأهمية' : 'لم يتم منح إذن الإشعارات');
-          } else if (typeof ln.checkPermissions === 'function') {
-            const chk = await ln.checkPermissions();
-            granted = chk && chk.display === 'granted';
-            document.getElementById('notifDot').classList.toggle('hidden', !granted);
-          }
-        } catch {
-          if (requestPermission) showToast('تعذر التحقق من إذن إشعارات أندرويد');
-        }
-        return granted;
       }
 
+      function cancelNativeAndroidAlarm(taskOrId) {
+        if (!window.AndroidAlarm || typeof window.AndroidAlarm.cancelNativeAlarm !== 'function') return;
+        const numericId = typeof taskOrId === 'object'
+          ? ensureTaskNumericId(taskOrId)
+          : taskToNotifId(taskOrId);
+        try {
+          window.AndroidAlarm.cancelNativeAlarm(numericId);
+        } catch {}
+      }
       async function scheduleTaskNotification(task) {
-        const ln = getCapacitorLocalNotifications();
-        if (!ln || !task) return;
-
-        if (!task.notifId || typeof task.notifId !== 'number') {
-          task.notifId = generateUniqueNotifId();
-          saveState();
-        }
+        if (!task) return;
+        const numericId = ensureTaskNumericId(task);
+        saveState();
 
         await cancelTaskNotification(task);
 
@@ -784,13 +773,19 @@
         const taskDate = buildTaskScheduleDate(task.date, task.startTime);
         if (!taskDate || taskDate.getTime() <= Date.now()) return;
 
+        // جدولة المنبه الأصلي عبر window.AndroidAlarm
+        scheduleNativeAndroidAlarm(task, taskDate);
+
+        const ln = getCapacitorLocalNotifications();
+        if (!ln) return;
+
         const duration = Math.max(1, Number(task.duration || 30));
 
         try {
           await ln.schedule({
             notifications: [
               {
-                id: task.notifId,
+                id: numericId,
                 channelId: ALARM_CHANNEL_ID,
                 title: 'موعد مهمة: ' + task.title,
                 body: 'حان الآن وقت تنفيذ المهمة (' + duration + ' دقيقة)',
@@ -805,10 +800,13 @@
       }
 
       async function cancelTaskNotification(taskOrId) {
+        if (!taskOrId) return;
+        cancelNativeAndroidAlarm(taskOrId);
+
         const ln = getCapacitorLocalNotifications();
-        if (!ln || !taskOrId) return;
+        if (!ln) return;
         const notifId = typeof taskOrId === 'object'
-          ? (taskOrId.notifId || taskToNotifId(taskOrId.id))
+          ? ensureTaskNumericId(taskOrId)
           : taskToNotifId(taskOrId);
         try {
           await ln.cancel({ notifications: [{ id: notifId }] });
@@ -1216,7 +1214,7 @@
         } catch {}
       }
 
-      function triggerAlarm(scheduleId, task) {
+      function triggerAlarm(scheduleId, task, customBody = '') {
         activeAlarm = { scheduleId, taskId: task.id };
 
         // إظهار بانر الإشعار العائم فوراً (مثل إشعار المنبه فوق التطبيقات)
@@ -1226,7 +1224,7 @@
 
         // إظهار نافذة المنبه الكاملة
         document.getElementById('alarmTitle').textContent = task.title;
-        document.getElementById('alarmTime').textContent = `${task.date} • ${task.startTime}`;
+        document.getElementById('alarmTime').textContent = customBody || `${task.date} • ${task.startTime}`;
         document.getElementById('alarmModal').classList.remove('hidden');
 
         const vibratePattern = [500, 250, 500, 250, 800];
@@ -1244,7 +1242,7 @@
         if ('Notification' in window && Notification.permission === 'granted') {
           try {
             new Notification('⏰ إنجاز: ' + task.title, {
-              body: `حان موعد المهمة (${task.startTime})`,
+              body: customBody || `حان موعد المهمة (${task.startTime})`,
               requireInteraction: true,
               tag: 'enjaz-alarm-' + task.id
             });
@@ -1285,14 +1283,17 @@
           const sch = state.schedules.find(s => s.id === activeAlarm.scheduleId);
           const t = sch && sch.tasks.find(x => x.id === activeAlarm.taskId);
           if (t) {
-            const now = new Date();
-            t.startTime = calcEndTime(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, 5);
+            const snoozeDate = new Date(Date.now() + 5 * 60 * 1000);
+            t.startTime = `${String(snoozeDate.getHours()).padStart(2, '0')}:${String(snoozeDate.getMinutes()).padStart(2, '0')}`;
+            t.date = toDateKey(snoozeDate);
             t.completed = false;
+            ensureTaskNumericId(t);
             triggeredAlarms.clear();
             saveState();
             renderAll();
+            scheduleNativeAndroidAlarm(t, snoozeDate);
             scheduleTaskNotification(t);
-            showToast(`غفوة حتى ${t.startTime}`);
+            showToast(`غفوة 5 دقائق حتى ${t.startTime}`);
           }
         }
         stopAlarm();
@@ -1370,11 +1371,12 @@
           });
         });
 
-        document.getElementById('requestNotifBtn').addEventListener('click', async () => {
-          if (!('Notification' in window)) return showToast('المتصفح لا يدعم الإشعارات');
-          const p = await Notification.requestPermission();
-          renderAll();
-          showToast(p === 'granted' ? 'تم تفعيل الإشعارات' : 'تم رفض الإذن');
+        document.getElementById('requestOverlayBtn').addEventListener('click', () => {
+          if (window.AndroidAlarm && typeof window.AndroidAlarm.requestOverlayPermission === 'function') {
+            window.AndroidAlarm.requestOverlayPermission();
+          } else {
+            showToast('هذه الميزة تعمل داخل تطبيق الأندرويد فقط');
+          }
         });
 
         document.getElementById('requestCapacitorNotifBtn').addEventListener('click', requestAndroidNotificationPermission);
@@ -1454,7 +1456,8 @@
           } else {
             const newTask = {
               id: 'slot-' + Date.now(),
-              notifId: generateUniqueNotifId(),
+              numericId: generateUniqueNotifId(),
+              notifId: 0,
               title,
               desc: `من ${startTime} إلى ${endTime}`,
               category: 'work',
@@ -1467,6 +1470,7 @@
               tableRow: rowIdx,
               tableCol: colIdx
             };
+            newTask.notifId = newTask.numericId;
             sch.tasks.push(newTask);
             saveState();
             scheduleTaskNotification(newTask);
@@ -1552,7 +1556,8 @@
             }
           } else {
             const newId = 't-' + Date.now();
-            const newTask = { id: newId, notifId: generateUniqueNotifId(), ...payload, completed: false };
+            const numId = generateUniqueNotifId();
+            const newTask = { id: newId, numericId: numId, notifId: numId, ...payload, completed: false };
             sch.tasks.push(newTask);
             saveState();
             scheduleTaskNotification(newTask);
@@ -1591,6 +1596,36 @@
           document.getElementById('confirmModal').classList.add('hidden');
           if (typeof confirmCb === 'function') confirmCb();
           confirmCb = null;
+        });
+
+        // استقبال المنبه الأصلي من الأندرويد وفتح النافذة العائمة فوراً
+        window.addEventListener('nativeAlarmFired', (e) => {
+          const detail = (e && e.detail) || {};
+          const title = detail.title || 'موعد مهمة';
+          const body = detail.body || 'حان الآن وقت تنفيذ المهمة';
+          const now = new Date();
+          const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+          let matchedScheduleId = state.activeScheduleId;
+          let matchedTask = {
+            id: 'native-' + Date.now(),
+            title,
+            date: toDateKey(now),
+            startTime: hm
+          };
+
+          if (detail.numericId !== undefined) {
+            for (const sch of state.schedules) {
+              const found = sch.tasks.find(t => t.numericId === Number(detail.numericId) || t.notifId === Number(detail.numericId));
+              if (found) {
+                matchedScheduleId = sch.id;
+                matchedTask = found;
+                break;
+              }
+            }
+          }
+
+          triggerAlarm(matchedScheduleId, matchedTask, body);
         });
       }
 
