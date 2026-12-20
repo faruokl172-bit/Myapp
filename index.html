@@ -392,11 +392,20 @@
     }
     .ai-chap b { color: #fbbf24; margin-inline-end: 4px; }
     .ai-chap.on { background: rgba(251,191,36,0.16); border-color: rgba(251,191,36,0.6); color: #fff; }
-    #videoPanel.ai-pseudo-fs { position: fixed; inset: 0; z-index: 9999; border-radius: 0 !important; margin: 0 !important; background: #020617; display: flex; flex-direction: column; justify-content: center; height: 100dvh; overflow: auto; }
-    #videoPanel.ai-pseudo-fs .ai-stage { aspect-ratio: auto; flex: 1; max-height: calc(100dvh - 130px); }
-    body.ai-fs-lock { overflow: hidden; }
-    #videoPanel:fullscreen { background: #020617; display: flex; flex-direction: column; justify-content: center; }
-    #videoPanel:fullscreen .ai-stage { aspect-ratio: auto; flex: 1; max-height: calc(100vh - 130px); }
+    #videoPanel.ai-pseudo-fs { position: fixed !important; inset: 0 !important; z-index: 99999 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important; max-height: none !important; border-radius: 0 !important; margin: 0 !important; background: #020617; display: flex; flex-direction: column; overflow: hidden; }
+    #videoPanel.ai-pseudo-fs .ai-stage { width: 100%; height: auto; min-height: 0; aspect-ratio: auto; flex: 1 1 auto; max-height: none; }
+    #videoPanel.ai-pseudo-fs .ai-controls, #videoPanel.ai-pseudo-fs .ai-chapters { flex: 0 0 auto; }
+    body.ai-fs-lock { overflow: hidden !important; }
+    #videoPanel:fullscreen, #videoPanel:-webkit-full-screen { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; border-radius: 0; background: #020617; display: flex; flex-direction: column; overflow: hidden; }
+    #videoPanel:fullscreen .ai-stage, #videoPanel:-webkit-full-screen .ai-stage { width: 100%; height: auto; min-height: 0; aspect-ratio: auto; flex: 1 1 auto; max-height: none; }
+    #videoPanel.ai-controls-hidden .ai-controls, #videoPanel.ai-controls-hidden .ai-chapters { opacity: 0; transform: translateY(110%); pointer-events: none; }
+    #videoPanel .ai-controls, #videoPanel .ai-chapters { transition: opacity .25s ease, transform .25s ease; }
+    #videoPanel.ai-controls-hidden .ai-controls { visibility: hidden; }
+    #videoPanel.ai-controls-hidden .ai-chapters { visibility: hidden; }
+    @media (prefers-reduced-motion: no-preference) {
+      .ai-points .ai-chip { transition-delay: calc(var(--ai-i, 0) * 90ms); }
+      .ai-scene.enter .ai-title { animation: aiSceneIn .55s ease both; }
+    }
 
     /* Print Rules */
     @media print {
@@ -4127,13 +4136,13 @@
     }
 
     // ---------- Engine ----------
-    const AI_RATES = [1, 1.25, 1.5, 0.8];
+    const AI_RATES = [0.95, 1, 1.15, 1.25, 0.8];
     const AI = {
       scenes: [], si: 0, ci: 0, wi: -1,
       playing: false, started: false, finished: false,
-      rate: 1, voiceOn: true, tts: false,
+      rate: 0.95, voiceOn: true, tts: false,
       gen: 0, utter: null,
-      wordTimer: null, nextTimer: null, startTimer: null, watchdog: null, hard: null
+      wordTimer: null, nextTimer: null, startTimer: null, watchdog: null, hard: null, controlsTimer: null
     };
 
     function aiEsc(s) {
@@ -4185,25 +4194,78 @@
       return words;
     }
 
+    // displayText is kept readable on screen; speechText may carry editorial Arabic tashkeel.
+    // Supply speechText in a scene's data for fully vowelled, teacher-reviewed narration.
     function aiPrepareScenes(lesson) {
-      const raw = AI_VIDEO_SCRIPTS[lesson.id] || lesson.aiVideo || aiAutoScenes(lesson);
+      let raw = AI_VIDEO_SCRIPTS[lesson.id] || lesson.aiVideo || aiAutoScenes(lesson);
       const name = ((state.studentName || '').trim().split(/\s+/)[0]) || 'بطل';
       const bookTable = ((lesson.bookPages || []).find(p => p.comparison) || {}).comparison || null;
+      raw = aiNormalizeSceneCount(raw, lesson);
       return raw.map(s => {
-        const narr = (Array.isArray(s.narration) ? s.narration : [s.narration || s.title || ''])
+        const narr = (Array.isArray(s.displayText) ? s.displayText :
+          Array.isArray(s.narration) ? s.narration : [s.displayText || s.narration || s.title || ''])
+          .map(t => String(t).replace(/\{name\}/g, name));
+        const speech = (Array.isArray(s.speechText) ? s.speechText :
+          (s.speechText ? [s.speechText] : narr))
           .map(t => String(t).replace(/\{name\}/g, name));
         const chunks = aiSplitNarration(narr);
-        chunks.forEach(c => { c.words = aiWords(c.text); });
+        const speechChunks = aiSplitNarration(speech);
+        chunks.forEach((c, i) => {
+          c.displayText = c.text;
+          c.speechText = speechChunks[i] ? speechChunks[i].text : c.text;
+          c.words = aiWords(c.displayText);
+        });
         const chunkStart = [];
         let acc = 0;
-        chunks.forEach(c => { chunkStart.push(acc); acc += c.text.length; });
+        chunks.forEach(c => { chunkStart.push(acc); acc += c.displayText.length; });
         return {
           icon: s.icon || '📘', tag: s.tag || '', title: s.title || '',
+          displayText: narr.join(' '), speechText: speech.join(' '),
           points: s.points || [],
           table: s.table === 'book' ? bookTable : (s.table || null),
           chunks, chunkStart, totalChars: Math.max(acc, 1)
         };
       }).filter(s => s.chunks.length);
+    }
+
+    // Keep every lesson in a compact 5–8 scene teaching sequence.
+    function aiNormalizeSceneCount(input, lesson) {
+      const scenes = Array.isArray(input) ? input.slice(0, 8) : [];
+      const pages = (lesson.bookPages || []).filter(p => p.type === 'content');
+      const slideItems = (lesson.slides || []).filter(Boolean);
+      const add = (icon, tag, title, points, narration) => scenes.push({
+        icon, tag, title, points: (points || []).filter(Boolean).slice(0, 5), narration
+      });
+      if (scenes.length < 5) {
+        const remaining = slideItems.filter(slide => !scenes.some(scene =>
+          scene.title === slide.title || (scene.points || []).includes(slide.title)));
+        remaining.slice(0, 5 - scenes.length).forEach(slide => {
+          add('🧩', slide.tag || 'شرح وتطبيق', slide.title,
+            [slide.title, ...(String(slide.body || '').split(/[،؛.]/).map(x => x.trim()).filter(x => x.length > 12).slice(0, 3))],
+            [slide.title + '.', slide.body || 'راجع الفكرة الأساسية في هذا الجزء ثم اربطها بمثال من الدرس.']);
+        });
+      }
+      if (scenes.length < 5 && pages.length) {
+        pages.slice(0, 5 - scenes.length).forEach(page =>
+          add('📖', 'من الكتاب', page.heading, page.paragraphs || [],
+            [page.heading + '.', ...(page.paragraphs || [])]));
+      }
+      if (scenes.length < 5) {
+        add('🧠', 'تطبيق', 'مثال تطبيقي خطوة بخطوة',
+          ['حدد الفكرة أو القاعدة', 'استخرج الدليل من الدرس', 'طبّق القاعدة ثم راجع النتيجة'],
+          'في التطبيق ابدأ بتحديد الفكرة أو القاعدة المطلوبة، ثم استخرج الدليل المناسب من الدرس، وبعد ذلك طبّق القاعدة خطوة بخطوة، وأخيراً راجع إجابتك وتأكد من دقتها.');
+      }
+      if (scenes.length < 5) {
+        add('🎯', 'مراجعة امتحانية', 'كيف تتعامل مع سؤال الامتحان؟',
+          ['اقرأ المطلوب بدقة', 'انتبه للكلمات المفتاحية', 'علّل إجابتك بدليل واضح'],
+          'في الامتحان اقرأ المطلوب بدقة، وحدد الكلمات المفتاحية، ثم اكتب إجابة مباشرة مدعومة بدليل واضح من الدرس.');
+      }
+      if (scenes.length < 5) {
+        add('🏁', 'الخلاصة', 'أهم ما يجب تذكره',
+          [lesson.title, lesson.summary || 'فهم القاعدة وتطبيقها'],
+          'الخلاصة: افهم الفكرة الأساسية، وميّز بين المصطلحات المتقاربة، ودرّب نفسك على تطبيقها في أمثلة متنوعة.');
+      }
+      return scenes.slice(0, 8);
     }
 
     // ---------- Voices ----------
@@ -4226,8 +4288,9 @@
       if (lang === 'en') {
         return vs.find(v => /^en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
       }
-      return vs.find(v => /^ar[-_]EG/i.test(v.lang)) ||
-             vs.find(v => /^ar[-_]SA/i.test(v.lang)) ||
+      return vs.find(v => /^ar[-_]EG/i.test(v.lang) && v.localService) ||
+             vs.find(v => /^ar[-_]EG/i.test(v.lang)) ||
+             vs.find(v => /^ar/i.test(v.lang) && v.localService) ||
              vs.find(v => /^ar/i.test(v.lang)) || null;
     }
 
@@ -4285,7 +4348,7 @@
       const title = aiEl('aiSceneTitle');
       title.textContent = sc.title;
       title.setAttribute('dir', 'auto');
-      aiEl('aiPoints').innerHTML = sc.points.map(p => `<li class="ai-chip" dir="auto">${aiEsc(p)}</li>`).join('');
+      aiEl('aiPoints').innerHTML = sc.points.map((p, k) => `<li class="ai-chip" style="--ai-i:${k}" dir="auto">${aiEsc(p)}</li>`).join('');
 
       const wrap = aiEl('aiTableWrap');
       if (sc.table) {
@@ -4398,8 +4461,8 @@
         aiSetWordByFraction(ch, Math.min(1, a.currentTime / a.duration));
       };
       a.onended = () => { if (gen === AI.gen) finish(); };
-      const tl = ch.lang === 'en' ? 'en' : 'ar', q = encodeURIComponent(ch.text);
-      const emb = aiEmbedded(ch);
+      const tl = ch.lang === 'en' ? 'en' : 'ar', q = encodeURIComponent(ch.speechText || ch.text);
+      const emb = (ch.speechText && ch.speechText !== ch.text) ? null : aiEmbedded(ch);
       const urls = (emb ? [emb] : []).concat([
         'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + tl + '&q=' + q,
         'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=' + tl + '&q=' + q
@@ -4441,7 +4504,8 @@
 
       const rate = AI.rate;
       const voice = (AI.voiceOn && AI.tts) ? aiPickVoice(ch.lang) : null;
-      const est = Math.max(900, (ch.text.length * 68 + 350) / rate);
+      const speechText = ch.speechText || ch.text;
+      const est = Math.max(900, (speechText.length * 68 + 350) / rate);
       const t0 = performance.now();
       let gotBoundary = false, started = false, ended = false;
 
@@ -4460,7 +4524,7 @@
       }, 90);
 
       if (voice) {
-        const u = new SpeechSynthesisUtterance(ch.text);
+        const u = new SpeechSynthesisUtterance(speechText);
         u.voice = voice;
         u.lang = voice.lang || (ch.lang === 'en' ? 'en-US' : 'ar-SA');
         u.rate = rate;
@@ -4531,6 +4595,7 @@
       AI.playing = true;
       aiUpdateUi();
       aiPlayChunk();
+      aiRevealControls();
     }
 
     function aiPause() {
@@ -4543,7 +4608,9 @@
 
     function aiToggle(ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
+      aiRevealControls();
       if (AI.playing) aiPause(); else aiPlay();
+      aiRevealControls();
     }
 
     function aiGoScene(i, forcePlay) {
@@ -4596,36 +4663,95 @@
       aiRestartChunkIfPlaying();
     }
 
+    function aiRevealControls() {
+      const panel = aiEl('videoPanel');
+      if (!panel) return;
+      panel.classList.remove('ai-controls-hidden');
+      clearTimeout(AI.controlsTimer);
+      if (AI.playing || panel.classList.contains('ai-pseudo-fs') ||
+          document.fullscreenElement === panel || document.webkitFullscreenElement === panel) {
+        AI.controlsTimer = setTimeout(() => panel.classList.add('ai-controls-hidden'), 3000);
+      }
+    }
+
     function aiFullscreen() {
       const el = aiEl('videoPanel');
       const cur = document.fullscreenElement || document.webkitFullscreenElement;
-      const pseudo = el.classList.contains('ai-pseudo-fs');
       const btn = aiEl('aiFsBtn');
-      if (cur) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (_) {} return; }
-      if (pseudo) { el.classList.remove('ai-pseudo-fs'); document.body.classList.remove('ai-fs-lock'); if (btn) btn.textContent = '⛶'; return; }
+      if (cur === el) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) { try { exit.call(document); } catch (_) {} }
+        return;
+      }
+      if (el.classList.contains('ai-pseudo-fs')) {
+        el.classList.remove('ai-pseudo-fs', 'ai-controls-hidden');
+        document.body.classList.remove('ai-fs-lock');
+        clearTimeout(AI.controlsTimer);
+        if (btn) btn.textContent = '⛶';
+        return;
+      }
       const req = el.requestFullscreen || el.webkitRequestFullscreen;
       if (req) {
         try {
-          const r = req.call(el);
-          if (r && r.catch) r.catch(() => aiPseudoFs(el, btn));
+          const result = req.call(el);
+          if (result && result.catch) result.catch(() => aiPseudoFs(el, btn));
           return;
         } catch (_) {}
       }
       aiPseudoFs(el, btn);
     }
+
     function aiPseudoFs(el, btn) {
-      el.classList.add('ai-pseudo-fs'); document.body.classList.add('ai-fs-lock');
+      el.classList.add('ai-pseudo-fs');
+      document.body.classList.add('ai-fs-lock');
       if (btn) btn.textContent = '✕';
+      aiRevealControls();
     }
+
+    document.addEventListener('fullscreenchange', () => {
+      const panel = aiEl('videoPanel');
+      if (!panel) return;
+      const active = document.fullscreenElement === panel || document.webkitFullscreenElement === panel;
+      document.body.classList.toggle('ai-fs-lock', active || panel.classList.contains('ai-pseudo-fs'));
+      if (active) {
+        const btn = aiEl('aiFsBtn');
+        if (btn) btn.textContent = '✕';
+        aiRevealControls();
+      } else if (!panel.classList.contains('ai-pseudo-fs')) {
+        panel.classList.remove('ai-controls-hidden');
+        const btn = aiEl('aiFsBtn');
+        if (btn) btn.textContent = '⛶';
+        clearTimeout(AI.controlsTimer);
+      }
+    });
+    document.addEventListener('webkitfullscreenchange', () => {
+      const panel = aiEl('videoPanel');
+      if (!panel) return;
+      const active = document.webkitFullscreenElement === panel;
+      if (!active && !panel.classList.contains('ai-pseudo-fs')) {
+        panel.classList.remove('ai-controls-hidden');
+        document.body.classList.remove('ai-fs-lock');
+      }
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         const el = aiEl('videoPanel');
-        if (el && el.classList.contains('ai-pseudo-fs')) aiFullscreen();
+        if (el && el.classList.contains('ai-pseudo-fs')) {
+          el.classList.remove('ai-pseudo-fs', 'ai-controls-hidden');
+          document.body.classList.remove('ai-fs-lock');
+          clearTimeout(AI.controlsTimer);
+          const btn = aiEl('aiFsBtn');
+          if (btn) btn.textContent = '⛶';
+        }
       }
     });
 
     function aiLoad(lesson) {
       aiPause();
+      const panel = aiEl('videoPanel');
+      if (panel) panel.classList.remove('ai-controls-hidden', 'ai-pseudo-fs');
+      document.body.classList.remove('ai-fs-lock');
+      clearTimeout(AI.controlsTimer);
       AI.tts = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
       AI.rate = (state.aiPrefs && AI_RATES.includes(state.aiPrefs.rate)) ? state.aiPrefs.rate : 1;
       AI.voiceOn = !(state.aiPrefs && state.aiPrefs.voiceOn === false);
@@ -4640,6 +4766,11 @@
     }
 
     function bindAiPlayer() {
+      const panel = aiEl('videoPanel');
+      if (panel) {
+        ['pointerdown', 'pointermove', 'touchstart', 'mousemove'].forEach(type =>
+          panel.addEventListener(type, () => aiRevealControls(), { passive: true }));
+      }
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.addEventListener('voiceschanged', aiCheckVoices); } catch (_) {
           window.speechSynthesis.onvoiceschanged = aiCheckVoices;
