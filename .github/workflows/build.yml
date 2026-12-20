@@ -52,9 +52,14 @@ jobs:
         run: |
           python3 - << 'PYEOF'
           import xml.etree.ElementTree as ET
+          import re
 
           path = "myapp/android/app/src/main/AndroidManifest.xml"
-          NS_URI = "http://schemas." + "https://android.com"
+          with open(path, "r", encoding="utf-8") as f:
+              raw = f.read()
+
+          m = re.search(r'xmlns:android="([^"]+)"', raw)
+          NS_URI = m.group(1)
           ET.register_namespace('android', NS_URI)
           tree = ET.parse(path)
           root = tree.getroot()
