@@ -1702,8 +1702,8 @@
       <div class="topbar-zone">
         <div class="model-switcher" role="group" aria-label="اختيار نموذج Gemini">
           <button type="button" class="model-seg-btn active" data-model-mode="auto">تلقائي ذكي</button>
-          <button type="button" class="model-seg-btn" data-model-mode="fast">سريع · 3.5 Lite</button>
-          <button type="button" class="model-seg-btn" data-model-mode="pro">متقدم · 3.5 Pro</button>
+          <button type="button" class="model-seg-btn" data-model-mode="fast">3.5 Flash Lite</button>
+          <button type="button" class="model-seg-btn" data-model-mode="pro">الأقوى المتاح</button>
         </div>
       </div>
 
@@ -1838,8 +1838,8 @@
 
             <select id="mobile-model-select" class="mobile-model-select" aria-label="نموذج Gemini">
               <option value="auto">تلقائي ذكي</option>
-              <option value="fast">سريع (3.5 Lite)</option>
-              <option value="pro">متقدم (3.5 Pro)</option>
+              <option value="fast">3.5 Flash Lite</option>
+              <option value="pro">الأقوى المتاح</option>
             </select>
           </div>
 
@@ -1901,8 +1901,8 @@
 
       <p class="modal-desc">
         يُحفظ المفتاح محلياً داخل متصفحك فقط (<span dir="ltr">localStorage</span>) ولا يتم إجراء أي اتصال تلقائي عند فتح الصفحة.
-        يستخدم التطبيق فقط <span dir="ltr">gemini-3.5-flash-lite</span> و <span dir="ltr">gemini-3.5-pro</span> مع بديل تلقائي
-        <span dir="ltr">gemini-3-flash</span> واكتشاف ديناميكي للنماذج المتاحة عند الحاجة.
+        النموذج الأساسي هو <span dir="ltr">gemini-3.5-flash-lite</span> مع إعادة محاولة تلقائية عند الضغط العالي (<span dir="ltr">503</span>)،
+        واكتشاف ديناميكي لأي نموذج Gemini متاح يدعم <span dir="ltr">generateContent</span> كبديل تلقائي.
       </p>
 
       <div>
@@ -1956,9 +1956,9 @@
         chatsBackup: 'murooj_chats_backup_v1'
       };
 
-      const MODEL_FAST = 'gemini-3.5-flash-lite';
-      const MODEL_PRO = 'gemini-3.5-pro';
-      const MODEL_FALLBACK = 'gemini-3-flash';
+      const MODEL_PRIMARY = 'gemini-3.5-flash-lite';
+      const RETRY_MAX_ATTEMPTS = 3;
+      const RETRY_BASE_DELAY_MS = 2000;
 
       const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
@@ -2511,35 +2511,50 @@
       }
 
       /* =====================================================================
-         7. LATEST GEMINI ROUTER & DYNAMIC DISCOVERY (NO 2.5 MODELS)
+         7. GEMINI ROUTER, BACKOFF RETRY & DYNAMIC MODEL DISCOVERY
          ===================================================================== */
-      function isForbiddenLegacyModel(modelName) {
+      function isNonTextGeminiModel(modelName) {
         const lower = String(modelName || '').toLowerCase();
-        return /gemini[-_ ]?(1(\.|0|5)|2(\.|0|5))/.test(lower) ||
-          /embedding|imagen|veo|lyria|tts|transcribe|live|audio|aqa|bison|gecko|robotics|computer-use/.test(lower);
+        return /embedding|imagen|veo|lyria|tts|transcribe|live|audio|aqa|bison|gecko|robotics|computer-use/.test(lower);
       }
 
       function stripModelPrefix(name) {
         return String(name || '').replace(/^models\//, '').trim();
       }
 
-      function autoRouteModel(promptText, hasUpload) {
-        if (state.modelMode === 'fast') return MODEL_FAST;
-        if (state.modelMode === 'pro') return MODEL_PRO;
+      function isRetryableTemporaryError(err) {
+        if (!err) return false;
+        const status = Number(err.status || 0);
+        const msg = String(err.message || '');
+        const apiStatus = String(err.apiStatus || '');
+        return status === 503 ||
+          apiStatus === 'UNAVAILABLE' ||
+          /high demand|overloaded|temporarily unavailable|unavailable|try again/i.test(msg);
+      }
 
-        const text = String(promptText || '').toLowerCase();
-        if (hasUpload) return MODEL_PRO;
-        const complexPatterns = [
-          /mcaddon|mcpack|script api|@minecraft\/server|manifest\.json|behavior pack|resource pack/,
-          /animation|controller|render_controller|geometry|entity|loot_table|biome|custom block|ui/,
-          /اصنع.*(مود|إضافة|اضافة|سيف|كيان|أداة|اداة|نظام|معول|درع|ماب|وحش)/,
-          /طور|تطوير|إصلاح|اصلاح|أخطاء|اخطاء|برمجة|كود كامل|حزمة|باك|سكربت|عدّل|عدل/
-        ];
-        if (text.length > 180) return MODEL_PRO;
-        for (let i = 0; i < complexPatterns.length; i++) {
-          if (complexPatterns[i].test(text)) return MODEL_PRO;
-        }
-        return MODEL_FAST;
+      function sleepWithAbort(ms, signal) {
+        return new Promise(function (resolve, reject) {
+          if (signal && signal.aborted) {
+            reject(new DOMException('Aborted', 'AbortError'));
+            return;
+          }
+          const timer = setTimeout(function () {
+            if (signal) signal.removeEventListener('abort', onAbort);
+            resolve();
+          }, ms);
+          function onAbort() {
+            clearTimeout(timer);
+            reject(new DOMException('Aborted', 'AbortError'));
+          }
+          if (signal) signal.addEventListener('abort', onAbort, { once: true });
+        });
+      }
+
+      function autoRouteModel() {
+        // Primary model is always gemini-3.5-flash-lite; 'pro' mode signals
+        // the router to prefer the best dynamically discovered pro model.
+        if (state.modelMode === 'pro') return '__DISCOVER_PRO__';
+        return MODEL_PRIMARY;
       }
 
       function getCachedDiscoveredModels() {
@@ -2549,7 +2564,7 @@
           const data = JSON.parse(raw);
           if (!data || !Array.isArray(data.models)) return [];
           if (Date.now() - (data.ts || 0) > 24 * 60 * 60 * 1000) return [];
-          return data.models.filter(function (m) { return !isForbiddenLegacyModel(m); });
+          return data.models.filter(function (m) { return !isNonTextGeminiModel(m); });
         } catch (_) {
           return [];
         }
@@ -2576,28 +2591,30 @@
             const id = stripModelPrefix(m.name);
             return methods.indexOf('generateContent') !== -1 &&
               /^gemini-/i.test(id) &&
-              !isForbiddenLegacyModel(id);
+              !isNonTextGeminiModel(id);
           })
           .map(function (m) { return stripModelPrefix(m.name); });
 
-        // Sort: prefer gemini-3.5-pro / 3.5-flash-lite / 3-flash / other gemini-3+
-        usable.sort(function (a, b) {
+        // Keep unique & sort newest/primary Gemini models first
+        const unique = [];
+        usable.forEach(function (id) {
+          if (unique.indexOf(id) === -1) unique.push(id);
+        });
+        unique.sort(function (a, b) {
           function score(id) {
-            if (id === MODEL_PRO) return 100;
-            if (id === MODEL_FAST) return 96;
-            if (id === MODEL_FALLBACK) return 92;
-            if (/^gemini-3\.5/i.test(id)) return 88;
-            if (/^gemini-3/i.test(id)) return 82;
-            if (/^gemini-4/i.test(id)) return 90;
-            return 60;
+            if (id === MODEL_PRIMARY) return 100;
+            if (/flash-lite/i.test(id)) return 92;
+            if (/flash/i.test(id)) return 88;
+            if (/pro/i.test(id)) return 84;
+            return 70;
           }
           return score(b) - score(a);
         });
 
         try {
-          localStorage.setItem(STORAGE_KEYS.discoveredModels, JSON.stringify({ ts: Date.now(), models: usable }));
+          localStorage.setItem(STORAGE_KEYS.discoveredModels, JSON.stringify({ ts: Date.now(), models: unique }));
         } catch (_) {}
-        return usable;
+        return unique;
       }
 
       async function callGenerateContent(modelId, apiKey, contents, signal) {
@@ -2649,67 +2666,99 @@
         return { text: text, modelUsed: cleanModel };
       }
 
-      async function generateWithSmartRouter(apiKey, contents, preferredModel, signal, onStatus) {
-        const queue = [];
-        function addUnique(m) {
-          const clean = stripModelPrefix(m);
-          if (clean && !isForbiddenLegacyModel(clean) && queue.indexOf(clean) === -1) {
-            queue.push(clean);
-          }
-        }
-        addUnique(preferredModel);
-        addUnique(preferredModel === MODEL_PRO ? MODEL_FAST : MODEL_PRO);
-        addUnique(MODEL_FALLBACK);
-
-        const errors = [];
-        for (let i = 0; i < queue.length; i++) {
-          const m = queue[i];
+      async function callWithBackoff(modelId, apiKey, contents, signal, onStatus, maxRetries) {
+        let attempt = 0;
+        while (true) {
           if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
-          if (onStatus) onStatus('جارٍ التوليد عبر ' + m + (i > 0 ? ' (بديل تلقائي)' : '') + '...');
           try {
-            const res = await callGenerateContent(m, apiKey, contents, signal);
-            return { text: res.text, modelUsed: res.modelUsed, fallbackUsed: i > 0 };
+            return await callGenerateContent(modelId, apiKey, contents, signal);
           } catch (err) {
             if (err && err.name === 'AbortError') throw err;
-            // Immediately stop on invalid API key / auth failure
             if (err && (err.status === 403 || /API_KEY_INVALID|API key not valid/i.test(err.message || ''))) {
-              throw new Error('مفتاح Gemini API غير صالح أو لا يملك صلاحية الوصول. يرجى التحقق منه من نافذة مفتاح API.');
+              const authErr = new Error('مفتاح Gemini API غير صالح أو لا يملك صلاحية الوصول. يرجى التحقق منه من نافذة مفتاح API.');
+              authErr.isAuthError = true;
+              throw authErr;
             }
-            errors.push(m + ': ' + (err && err.message ? err.message : 'error'));
+            if (isRetryableTemporaryError(err) && attempt < maxRetries) {
+              attempt++;
+              const delayMs = RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1); // 2s, 4s, 8s
+              const delaySec = Math.round(delayMs / 1000);
+              if (onStatus) {
+                onStatus('ضغط مؤقت على ' + modelId + ' (503) — إعادة المحاولة ' + attempt + '/' + maxRetries + ' خلال ' + delaySec + ' ث...');
+              }
+              await sleepWithAbort(delayMs, signal);
+              continue;
+            }
+            throw err;
+          }
+        }
+      }
+
+      async function generateWithSmartRouter(apiKey, contents, preferredModel, signal, onStatus) {
+        const errors = [];
+        const tried = new Set();
+        const preferBestPro = preferredModel === '__DISCOVER_PRO__';
+
+        // 1. Primary model first (gemini-3.5-flash-lite with up to 3 exponential backoff retries on 503/high demand)
+        if (!preferBestPro) {
+          const primary = stripModelPrefix(preferredModel || MODEL_PRIMARY);
+          tried.add(primary);
+          if (onStatus) onStatus('جارٍ التوليد عبر ' + primary + '...');
+          try {
+            const res = await callWithBackoff(primary, apiKey, contents, signal, onStatus, RETRY_MAX_ATTEMPTS);
+            return { text: res.text, modelUsed: res.modelUsed, fallbackUsed: false };
+          } catch (err) {
+            if (err && (err.name === 'AbortError' || err.isAuthError)) throw err;
+            errors.push(primary + ': ' + (err && err.message ? err.message : 'error'));
           }
         }
 
-        // Dynamic Model Discovery fallback when curated models all fail
-        if (onStatus) onStatus('جارٍ اكتشاف النماذج الحديثة المتاحة لحسابك تلقائياً...');
+        // 2. Dynamic runtime fallback discovery via GET /v1beta/models?key=...
+        if (onStatus) onStatus('جارٍ اكتشاف النماذج المتاحة لحسابك تلقائياً...');
         let discovered = [];
         try {
           discovered = await discoverGeminiModels(apiKey);
         } catch (discErr) {
+          if (discErr && (discErr.status === 403 || /API_KEY_INVALID|API key not valid/i.test(discErr.message || ''))) {
+            throw new Error('مفتاح Gemini API غير صالح أو لا يملك صلاحية الوصول. يرجى التحقق منه من نافذة مفتاح API.');
+          }
           discovered = getCachedDiscoveredModels();
         }
 
-        const preferPro = preferredModel === MODEL_PRO;
-        const candidates = discovered.filter(function (id) { return queue.indexOf(id) === -1; });
-        candidates.sort(function (a, b) {
-          const aPro = /pro/i.test(a) ? 1 : 0;
-          const bPro = /pro/i.test(b) ? 1 : 0;
-          return preferPro ? (bPro - aPro) : (aPro - bPro);
-        });
+        const candidates = discovered.filter(function (id) { return !tried.has(id); });
+        if (preferBestPro) {
+          candidates.sort(function (a, b) {
+            const aPro = /pro/i.test(a) ? 2 : (/flash/i.test(a) ? 1 : 0);
+            const bPro = /pro/i.test(b) ? 2 : (/flash/i.test(b) ? 1 : 0);
+            return bPro - aPro;
+          });
+        }
 
-        for (let j = 0; j < Math.min(candidates.length, 4); j++) {
+        for (let j = 0; j < Math.min(candidates.length, 6); j++) {
           const dm = candidates[j];
+          tried.add(dm);
           if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
-          if (onStatus) onStatus('المحاولة عبر النموذج المكتشف: ' + dm + '...');
+          if (onStatus) {
+            onStatus(preferBestPro && j === 0
+              ? 'جارٍ التوليد عبر أقوى نموذج متاح: ' + dm + '...'
+              : 'المحاولة تلقائياً عبر النموذج المتاح: ' + dm + '...');
+          }
           try {
-            const res = await callGenerateContent(dm, apiKey, contents, signal);
-            return { text: res.text, modelUsed: res.modelUsed, fallbackUsed: true, discovered: true };
+            const maxRetries = (preferBestPro && j === 0) ? RETRY_MAX_ATTEMPTS : 1;
+            const res = await callWithBackoff(dm, apiKey, contents, signal, onStatus, maxRetries);
+            return {
+              text: res.text,
+              modelUsed: res.modelUsed,
+              fallbackUsed: !(preferBestPro && j === 0),
+              discovered: true
+            };
           } catch (err) {
-            if (err && err.name === 'AbortError') throw err;
+            if (err && (err.name === 'AbortError' || err.isAuthError)) throw err;
             errors.push(dm + ': ' + (err && err.message ? err.message : 'error'));
           }
         }
 
-        throw new Error('تعذر إتمام الاتصال بأي نموذج Gemini 3+ متاح. التفاصيل: ' + errors.slice(0, 3).join(' | '));
+        throw new Error('تعذر إتمام الاتصال بأي نموذج Gemini متاح حالياً. التفاصيل: ' + errors.slice(0, 3).join(' | '));
       }
 
       /* =====================================================================
@@ -3216,6 +3265,16 @@
         return { valid: valid, broken: broken };
       }
 
+      function base64ToUint8Array(base64) {
+        const binary = atob(base64);
+        const len = binary.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes;
+      }
+
       async function buildModArchive(mod) {
         if (!window.JSZip) {
           throw new Error('مكتبة JSZip غير محملة حالياً. تأكد من الاتصال بالإنترنت.');
@@ -3251,24 +3310,27 @@
           }
         });
 
+        // Single Base64 generation pass (most compatible with Android APK WebView)
         const base64 = await zip.generateAsync({
           type: 'base64',
           mimeType: 'application/octet-stream',
           compression: 'DEFLATE',
           compressionOptions: { level: 6 }
         });
-        const blob = await zip.generateAsync({
-          type: 'blob',
-          mimeType: 'application/octet-stream',
-          compression: 'DEFLATE',
-          compressionOptions: { level: 6 }
-        });
+        const bytes = base64ToUint8Array(base64);
+        const blob = new Blob([bytes], { type: 'application/octet-stream' });
         const dataUri = 'data:application/octet-stream;base64,' + base64;
         const fileName = slugifyFileName(mod.nameEn || mod.name) + '.mcaddon';
-        return { blob: blob, base64: base64, dataUri: dataUri, fileName: fileName };
+        let fileObj = null;
+        try {
+          if (typeof File === 'function') {
+            fileObj = new File([bytes], fileName, { type: 'application/octet-stream' });
+          }
+        } catch (_) {}
+        return { blob: blob, file: fileObj, base64: base64, dataUri: dataUri, fileName: fileName, size: bytes.byteLength };
       }
 
-      async function triggerModDownload(mod, statusEl, mode) {
+      async function triggerModDownload(mod, statusEl) {
         statusEl.textContent = 'جارٍ تجهيز حزمة ' + mod.nameEn + '.mcaddon ...';
         try {
           const pkg = await buildModArchive(mod);
@@ -3277,49 +3339,82 @@
           if (window.AndroidBridge && typeof window.AndroidBridge.downloadBase64 === 'function') {
             try {
               window.AndroidBridge.downloadBase64(pkg.base64, pkg.fileName, 'application/octet-stream');
-              statusEl.textContent = 'تم إرسال الحزمة إلى تطبيق أندرويد: ' + pkg.fileName;
+              statusEl.textContent = 'تم إرسال الحزمة إلى تطبيق أندرويد: ' + pkg.fileName + ' (' + formatBytes(pkg.size) + ')';
               showToast('تم إرسال ' + pkg.fileName + ' إلى التنزيلات');
               return;
             } catch (_) {}
           }
 
-          const preferDataUri = mode === 'datauri' || isAndroidWebView();
-          if (preferDataUri) {
-            const a = document.createElement('a');
-            a.href = pkg.dataUri;
-            a.download = pkg.fileName;
-            a.rel = 'noopener';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-          } else {
-            const url = URL.createObjectURL(pkg.blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = pkg.fileName;
-            a.rel = 'noopener';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(function () { URL.revokeObjectURL(url); }, 6000);
-          }
+          // Direct Data URI download link (avoids silent Blob failures in Android WebView APK wrappers)
+          const a = document.createElement('a');
+          a.href = pkg.dataUri;
+          a.download = pkg.fileName;
+          a.rel = 'noopener';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
 
-          // Render clean inline Android WebView fallback links (Blob + Data URI)
+          // Keep a visible tappable Data URI link for manual tap/save in strict WebViews
           statusEl.innerHTML = '';
           const okTxt = document.createElement('span');
-          okTxt.textContent = 'جاهز (' + formatBytes(pkg.blob.size) + ') · ';
+          okTxt.textContent = 'جاهز (' + formatBytes(pkg.size) + ') · ';
           statusEl.appendChild(okTxt);
 
           const dataLink = document.createElement('a');
           dataLink.href = pkg.dataUri;
           dataLink.download = pkg.fileName;
-          dataLink.textContent = 'تنزيل مباشر (Data URI لـ WebView)';
+          dataLink.textContent = 'اضغط هنا للتنزيل المباشر (' + pkg.fileName + ')';
           statusEl.appendChild(dataLink);
 
-          showToast('تم تجهيز وتحميل ' + pkg.fileName);
+          showToast('تم تجهيز ' + pkg.fileName + ' — استخدم زر المشاركة إذا لم يبدأ التنزيل');
         } catch (err) {
           statusEl.textContent = 'تعذر إنشاء الحزمة: ' + (err && err.message ? err.message : 'خطأ غير معروف');
           showToast('تعذر تحميل الحزمة');
+        }
+      }
+
+      async function shareOrSaveModFile(mod, statusEl) {
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = 'جارٍ تجهيز الملف للمشاركة والحفظ...';
+        try {
+          const pkg = await buildModArchive(mod);
+
+          // Native Web Share API with File (lets Android save to Downloads or open directly in Minecraft Bedrock)
+          if (pkg.file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [pkg.file] }))) {
+            try {
+              await navigator.share({
+                files: [pkg.file],
+                title: mod.name,
+                text: 'إضافة ماينكرافت بيدروك: ' + pkg.fileName
+              });
+              statusEl.textContent = 'تمت مشاركة الملف: ' + pkg.fileName;
+              showToast('تم فتح قائمة المشاركة بنجاح');
+              return;
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === 'AbortError') {
+                statusEl.textContent = 'تم إلغاء المشاركة.';
+                return;
+              }
+            }
+          }
+
+          // Fallback when Web Share with File is unavailable: copy Data URI & show direct link
+          await copyTextSafe(pkg.dataUri);
+          statusEl.innerHTML = '';
+          const note = document.createElement('span');
+          note.textContent = 'المشاركة المباشرة غير مدعومة في هذا المتصفح، تم نسخ رابط الملف (Data URI) · ';
+          statusEl.appendChild(note);
+
+          const dataLink = document.createElement('a');
+          dataLink.href = pkg.dataUri;
+          dataLink.download = pkg.fileName;
+          dataLink.textContent = 'تنزيل مباشر (' + pkg.fileName + ')';
+          statusEl.appendChild(dataLink);
+
+          showToast('تم نسخ رابط الملف — يمكنك لصقه أو الضغط على التنزيل المباشر');
+        } catch (err) {
+          statusEl.textContent = 'تعذر تجهيز الملف للمشاركة: ' + (err && err.message ? err.message : 'خطأ غير معروف');
+          showToast('تعذر مشاركة الملف');
         }
       }
 
@@ -3731,7 +3826,20 @@
           '<span>تحميل المود (.mcaddon)</span>';
         dlBtn.addEventListener('click', function () {
           statusEl.classList.remove('hidden');
-          triggerModDownload(mod, statusEl, 'auto');
+          triggerModDownload(mod, statusEl);
+        });
+
+        const shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = 'secondary-action-btn';
+        shareBtn.innerHTML =
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>' +
+            '<line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>' +
+          '</svg>' +
+          '<span>نسخ / مشاركة الملف</span>';
+        shareBtn.addEventListener('click', function () {
+          shareOrSaveModFile(mod, statusEl);
         });
 
         const inspectState = state.inspectorState.get(mod.id) || {
@@ -3746,6 +3854,7 @@
         inspectBtn.textContent = inspectState.open ? 'إخفاء الملفات' : 'فحص الملفات (' + mod.files.length + ')';
 
         actions.appendChild(dlBtn);
+        actions.appendChild(shareBtn);
         actions.appendChild(inspectBtn);
 
         const inspectorBox = buildInspectorEl(mod, inspectState);
@@ -4197,7 +4306,7 @@
         }
         el.testApiBtn.disabled = true;
         el.testApiBtn.textContent = 'جارٍ الاختبار...';
-        showApiStatus('جارٍ فحص الاتصال واكتشاف نماذج Gemini 3+ عبر Google API...', '');
+        showApiStatus('جارٍ فحص الاتصال واكتشاف نماذج Gemini المتاحة عبر Google API...', '');
         try {
           const discovered = await discoverGeminiModels(candidate);
           state.apiKey = candidate;
@@ -4206,7 +4315,7 @@
           if (discovered.length) {
             showApiStatus('تم الاتصال بنجاح وحفظ المفتاح تلقائياً!', 'ok', discovered);
           } else {
-            showApiStatus('المفتاح صحيح لكن لم تُكتشف نماذج Gemini 3+ متاحة حالياً لهذا الحساب.', 'err');
+            showApiStatus('المفتاح صحيح لكن لم تُكتشف نماذج Gemini تدعم generateContent لهذا الحساب.', 'err');
           }
         } catch (err) {
           showApiStatus('فشل الاتصال: ' + (err && err.message ? err.message : 'تحقق من المفتاح والشبكة'), 'err');
