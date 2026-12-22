@@ -1708,20 +1708,11 @@
       </div>
 
       <div class="topbar-zone">
-        <button id="new-chat-btn" class="icon-btn" type="button" aria-label="محادثة جديدة" title="محادثة جديدة">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button id="new-chat-btn" class="secondary-action-btn" type="button" aria-label="محادثة جديدة" title="محادثة جديدة">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14"></path>
           </svg>
-          <span class="btn-label-desktop">جديد</span>
-        </button>
-        <button id="open-api-modal-btn" class="secondary-action-btn" type="button" aria-label="إعدادات مفتاح Gemini API">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="8" cy="15" r="4"></circle>
-            <line x1="10.8" y1="12.2" x2="21" y2="2"></line>
-            <line x1="18" y1="5" x2="20" y2="7"></line>
-            <line x1="15" y1="8" x2="17" y2="10"></line>
-          </svg>
-          <span id="api-btn-label" class="btn-label-desktop">مفتاح API</span>
+          <span class="btn-label-desktop">محادثة جديدة</span>
         </button>
       </div>
     </header>
@@ -1778,11 +1769,6 @@
               <h2 class="starter-card-title">إصلاح أو تطوير مود حالي</h2>
               <p class="starter-card-desc">ارفع حزمة .mcaddon أو .mcpack أو .zip لتحليل الأخطاء وإعادة بنائها.</p>
             </button>
-          </div>
-
-          <div id="home-key-hint" class="home-key-hint">
-            <span>لم يُضبط مفتاح Gemini API بعد.</span>
-            <button id="home-open-api-btn" type="button" class="home-key-link">إعداد المفتاح واختبار الاتصال</button>
           </div>
 
           <button id="home-download-html-btn" type="button" class="secondary-action-btn" aria-label="تنزيل التطبيق كملف HTML واحد">
@@ -1889,42 +1875,6 @@
     </div>
   </aside>
 
-  <!-- API Key Setup Modal -->
-  <div id="api-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="api-modal-title" aria-hidden="true">
-    <div class="modal-panel">
-      <div class="modal-header">
-        <h2 id="api-modal-title" class="modal-title">إعداد مفتاح Gemini API</h2>
-        <button id="close-api-modal-btn" type="button" class="icon-btn" aria-label="إغلاق">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-
-      <p class="modal-desc">
-        يُحفظ المفتاح محلياً داخل متصفحك فقط (<span dir="ltr">localStorage</span>) ولا يتم إجراء أي اتصال تلقائي عند فتح الصفحة.
-        النموذج الأساسي هو <span dir="ltr">gemini-3.5-flash-lite</span> مع إعادة محاولة تلقائية عند الضغط العالي (<span dir="ltr">503</span>)،
-        واكتشاف ديناميكي لأي نموذج Gemini متاح يدعم <span dir="ltr">generateContent</span> كبديل تلقائي.
-      </p>
-
-      <div>
-        <label class="field-label" for="api-key-input">مفتاح API</label>
-        <div class="input-row">
-          <input id="api-key-input" type="password" class="text-input" placeholder="AIza..." autocomplete="off" spellcheck="false" />
-          <button id="toggle-key-vis-btn" type="button" class="secondary-action-btn" style="min-height:46px;padding:0 12px;" aria-label="إظهار أو إخفاء المفتاح">إظهار</button>
-        </div>
-      </div>
-
-      <div id="api-test-status" class="status-box hidden" role="status"></div>
-
-      <div class="modal-actions">
-        <div class="modal-actions-group">
-          <button id="test-api-btn" type="button" class="secondary-action-btn">اختبار الاتصال</button>
-          <button id="clear-api-btn" type="button" class="ghost-danger-btn">حذف المفتاح</button>
-        </div>
-        <button id="save-api-btn" type="button" class="primary-action-btn">حفظ المفتاح</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Uploaded Archive Preview Modal -->
   <div id="archive-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="archive-modal-title" aria-hidden="true">
     <div class="modal-panel" style="max-width:680px;">
@@ -1947,20 +1897,16 @@
       'use strict';
 
       /* =====================================================================
-         1. CONSTANTS & CONFIGURATION (Strictly No 2.5 / 2.0 / 1.5 Models)
+         1. CONSTANTS & CONFIGURATION
          ===================================================================== */
       const STORAGE_KEYS = {
-        apiKey: 'murooj_gemini_api_key',
         modelMode: 'murooj_model_mode',
-        discoveredModels: 'murooj_discovered_models_v1',
         chatsBackup: 'murooj_chats_backup_v1'
       };
 
       const MODEL_PRIMARY = 'gemini-3.5-flash-lite';
       const RETRY_MAX_ATTEMPTS = 3;
       const RETRY_BASE_DELAY_MS = 2000;
-
-      const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
       const DB_NAME = 'MuroojMeadowDB';
       const DB_VERSION = 1;
@@ -2025,7 +1971,6 @@
         chats: [],
         activeChat: null, // ALWAYS null on load -> Pure Empty Home Screen
         modelMode: localStorage.getItem(STORAGE_KEYS.modelMode) || 'auto',
-        apiKey: localStorage.getItem(STORAGE_KEYS.apiKey) || '',
         uploadedArchive: null, // { fileName, size, files: [...], binaryAssets: [...], summary, manifests, packTypes }
         isGenerating: false,
         activeAbortController: null,
@@ -2056,8 +2001,6 @@
         historyCountLabel: document.getElementById('history-count-label'),
         clearHistoryBtn: document.getElementById('clear-history-btn'),
         newChatBtn: document.getElementById('new-chat-btn'),
-        openApiModalBtn: document.getElementById('open-api-modal-btn'),
-        apiBtnLabel: document.getElementById('api-btn-label'),
         modelSegBtns: document.querySelectorAll('.model-seg-btn'),
         mobileModelSelect: document.getElementById('mobile-model-select'),
         workspaceScroll: document.getElementById('workspace-scroll'),
@@ -2068,8 +2011,6 @@
         recoveryRetryBtn: document.getElementById('recovery-retry-btn'),
         recoveryDismissBtn: document.getElementById('recovery-dismiss-btn'),
         emptyHome: document.getElementById('empty-home'),
-        homeKeyHint: document.getElementById('home-key-hint'),
-        homeOpenApiBtn: document.getElementById('home-open-api-btn'),
         homeDownloadHtmlBtn: document.getElementById('home-download-html-btn'),
         drawerDownloadHtmlBtn: document.getElementById('drawer-download-html-btn'),
         messageList: document.getElementById('message-list'),
@@ -2084,14 +2025,6 @@
         sendBtn: document.getElementById('send-btn'),
         sendBtnText: document.getElementById('send-btn-text'),
         sendBtnIcon: document.getElementById('send-btn-icon'),
-        apiModalBackdrop: document.getElementById('api-modal-backdrop'),
-        closeApiModalBtn: document.getElementById('close-api-modal-btn'),
-        apiKeyInput: document.getElementById('api-key-input'),
-        toggleKeyVisBtn: document.getElementById('toggle-key-vis-btn'),
-        apiTestStatus: document.getElementById('api-test-status'),
-        testApiBtn: document.getElementById('test-api-btn'),
-        clearApiBtn: document.getElementById('clear-api-btn'),
-        saveApiBtn: document.getElementById('save-api-btn'),
         archiveModalBackdrop: document.getElementById('archive-modal-backdrop'),
         closeArchiveModalBtn: document.getElementById('close-archive-modal-btn'),
         archiveModalSummary: document.getElementById('archive-modal-summary'),
@@ -2511,27 +2444,8 @@
       }
 
       /* =====================================================================
-         7. GEMINI ROUTER, BACKOFF RETRY & DYNAMIC MODEL DISCOVERY
+         7. SERVER-SIDE GEMINI PROXY CLIENT (Backoff & Fallback Managed Server-Side)
          ===================================================================== */
-      function isNonTextGeminiModel(modelName) {
-        const lower = String(modelName || '').toLowerCase();
-        return /embedding|imagen|veo|lyria|tts|transcribe|live|audio|aqa|bison|gecko|robotics|computer-use/.test(lower);
-      }
-
-      function stripModelPrefix(name) {
-        return String(name || '').replace(/^models\//, '').trim();
-      }
-
-      function isRetryableTemporaryError(err) {
-        if (!err) return false;
-        const status = Number(err.status || 0);
-        const msg = String(err.message || '');
-        const apiStatus = String(err.apiStatus || '');
-        return status === 503 ||
-          apiStatus === 'UNAVAILABLE' ||
-          /high demand|overloaded|temporarily unavailable|unavailable|try again/i.test(msg);
-      }
-
       function sleepWithAbort(ms, signal) {
         return new Promise(function (resolve, reject) {
           if (signal && signal.aborted) {
@@ -2550,215 +2464,55 @@
         });
       }
 
-      function autoRouteModel() {
-        // Primary model is always gemini-3.5-flash-lite; 'pro' mode signals
-        // the router to prefer the best dynamically discovered pro model.
-        if (state.modelMode === 'pro') return '__DISCOVER_PRO__';
-        return MODEL_PRIMARY;
-      }
-
-      function getCachedDiscoveredModels() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEYS.discoveredModels);
-          if (!raw) return [];
-          const data = JSON.parse(raw);
-          if (!data || !Array.isArray(data.models)) return [];
-          if (Date.now() - (data.ts || 0) > 24 * 60 * 60 * 1000) return [];
-          return data.models.filter(function (m) { return !isNonTextGeminiModel(m); });
-        } catch (_) {
-          return [];
-        }
-      }
-
-      async function discoverGeminiModels(apiKey) {
-        const url = API_BASE + '/models?key=' + encodeURIComponent(apiKey);
-        const res = await fetch(url, { method: 'GET' });
-        if (!res.ok) {
-          let errMsg = 'HTTP ' + res.status;
-          try {
-            const errJson = await res.json();
-            if (errJson && errJson.error && errJson.error.message) errMsg = errJson.error.message;
-          } catch (_) {}
-          const err = new Error(errMsg);
-          err.status = res.status;
-          throw err;
-        }
-        const data = await res.json();
-        const rawList = Array.isArray(data.models) ? data.models : [];
-        const usable = rawList
-          .filter(function (m) {
-            const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
-            const id = stripModelPrefix(m.name);
-            return methods.indexOf('generateContent') !== -1 &&
-              /^gemini-/i.test(id) &&
-              !isNonTextGeminiModel(id);
-          })
-          .map(function (m) { return stripModelPrefix(m.name); });
-
-        // Keep unique & sort newest/primary Gemini models first
-        const unique = [];
-        usable.forEach(function (id) {
-          if (unique.indexOf(id) === -1) unique.push(id);
-        });
-        unique.sort(function (a, b) {
-          function score(id) {
-            if (id === MODEL_PRIMARY) return 100;
-            if (/flash-lite/i.test(id)) return 92;
-            if (/flash/i.test(id)) return 88;
-            if (/pro/i.test(id)) return 84;
-            return 70;
-          }
-          return score(b) - score(a);
-        });
-
-        try {
-          localStorage.setItem(STORAGE_KEYS.discoveredModels, JSON.stringify({ ts: Date.now(), models: unique }));
-        } catch (_) {}
-        return unique;
-      }
-
-      async function callGenerateContent(modelId, apiKey, contents, signal) {
-        const cleanModel = stripModelPrefix(modelId);
-        const url = API_BASE + '/models/' + encodeURIComponent(cleanModel) + ':generateContent?key=' + encodeURIComponent(apiKey);
-        const payload = {
-          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-          contents: contents,
-          generationConfig: {
-            temperature: 0.55,
-            maxOutputTokens: 16384
-          }
-        };
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          signal: signal
-        });
-
-        if (!res.ok) {
-          let errMsg = 'فشل الطلب (HTTP ' + res.status + ')';
-          let errStatusText = '';
-          try {
-            const j = await res.json();
-            if (j && j.error) {
-              errMsg = j.error.message || errMsg;
-              errStatusText = j.error.status || '';
-            }
-          } catch (_) {}
-          const e = new Error(errMsg);
-          e.status = res.status;
-          e.apiStatus = errStatusText;
-          throw e;
-        }
-
-        const data = await res.json();
-        const cand = data && Array.isArray(data.candidates) && data.candidates[0];
-        if (!cand || !cand.content || !Array.isArray(cand.content.parts)) {
-          throw new Error('لم يُرجع النموذج نصاً صالحاً.');
-        }
-        const text = cand.content.parts
-          .filter(function (p) { return typeof p.text === 'string'; })
-          .map(function (p) { return p.text; })
-          .join('');
-        if (!text.trim()) {
-          throw new Error('عاد الرد فارغاً من النموذج.');
-        }
-        return { text: text, modelUsed: cleanModel };
-      }
-
-      async function callWithBackoff(modelId, apiKey, contents, signal, onStatus, maxRetries) {
+      async function generateViaServer(messages, mode, signal, onStatus) {
         let attempt = 0;
         while (true) {
           if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
-          try {
-            return await callGenerateContent(modelId, apiKey, contents, signal);
-          } catch (err) {
-            if (err && err.name === 'AbortError') throw err;
-            if (err && (err.status === 403 || /API_KEY_INVALID|API key not valid/i.test(err.message || ''))) {
-              const authErr = new Error('مفتاح Gemini API غير صالح أو لا يملك صلاحية الوصول. يرجى التحقق منه من نافذة مفتاح API.');
-              authErr.isAuthError = true;
-              throw authErr;
-            }
-            if (isRetryableTemporaryError(err) && attempt < maxRetries) {
-              attempt++;
-              const delayMs = RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1); // 2s, 4s, 8s
-              const delaySec = Math.round(delayMs / 1000);
-              if (onStatus) {
-                onStatus('ضغط مؤقت على ' + modelId + ' (503) — إعادة المحاولة ' + attempt + '/' + maxRetries + ' خلال ' + delaySec + ' ث...');
-              }
-              await sleepWithAbort(delayMs, signal);
-              continue;
-            }
-            throw err;
-          }
-        }
-      }
-
-      async function generateWithSmartRouter(apiKey, contents, preferredModel, signal, onStatus) {
-        const errors = [];
-        const tried = new Set();
-        const preferBestPro = preferredModel === '__DISCOVER_PRO__';
-
-        // 1. Primary model first (gemini-3.5-flash-lite with up to 3 exponential backoff retries on 503/high demand)
-        if (!preferBestPro) {
-          const primary = stripModelPrefix(preferredModel || MODEL_PRIMARY);
-          tried.add(primary);
-          if (onStatus) onStatus('جارٍ التوليد عبر ' + primary + '...');
-          try {
-            const res = await callWithBackoff(primary, apiKey, contents, signal, onStatus, RETRY_MAX_ATTEMPTS);
-            return { text: res.text, modelUsed: res.modelUsed, fallbackUsed: false };
-          } catch (err) {
-            if (err && (err.name === 'AbortError' || err.isAuthError)) throw err;
-            errors.push(primary + ': ' + (err && err.message ? err.message : 'error'));
-          }
-        }
-
-        // 2. Dynamic runtime fallback discovery via GET /v1beta/models?key=...
-        if (onStatus) onStatus('جارٍ اكتشاف النماذج المتاحة لحسابك تلقائياً...');
-        let discovered = [];
-        try {
-          discovered = await discoverGeminiModels(apiKey);
-        } catch (discErr) {
-          if (discErr && (discErr.status === 403 || /API_KEY_INVALID|API key not valid/i.test(discErr.message || ''))) {
-            throw new Error('مفتاح Gemini API غير صالح أو لا يملك صلاحية الوصول. يرجى التحقق منه من نافذة مفتاح API.');
-          }
-          discovered = getCachedDiscoveredModels();
-        }
-
-        const candidates = discovered.filter(function (id) { return !tried.has(id); });
-        if (preferBestPro) {
-          candidates.sort(function (a, b) {
-            const aPro = /pro/i.test(a) ? 2 : (/flash/i.test(a) ? 1 : 0);
-            const bPro = /pro/i.test(b) ? 2 : (/flash/i.test(b) ? 1 : 0);
-            return bPro - aPro;
-          });
-        }
-
-        for (let j = 0; j < Math.min(candidates.length, 6); j++) {
-          const dm = candidates[j];
-          tried.add(dm);
-          if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
           if (onStatus) {
-            onStatus(preferBestPro && j === 0
-              ? 'جارٍ التوليد عبر أقوى نموذج متاح: ' + dm + '...'
-              : 'المحاولة تلقائياً عبر النموذج المتاح: ' + dm + '...');
+            onStatus(
+              mode === 'pro'
+                ? 'جارٍ التوليد عبر الخادم (الأقوى المتاح)...'
+                : 'جارٍ التوليد عبر الخادم (' + MODEL_PRIMARY + ')...'
+            );
           }
-          try {
-            const maxRetries = (preferBestPro && j === 0) ? RETRY_MAX_ATTEMPTS : 1;
-            const res = await callWithBackoff(dm, apiKey, contents, signal, onStatus, maxRetries);
-            return {
-              text: res.text,
-              modelUsed: res.modelUsed,
-              fallbackUsed: !(preferBestPro && j === 0),
-              discovered: true
-            };
-          } catch (err) {
-            if (err && (err.name === 'AbortError' || err.isAuthError)) throw err;
-            errors.push(dm + ': ' + (err && err.message ? err.message : 'error'));
-          }
-        }
 
-        throw new Error('تعذر إتمام الاتصال بأي نموذج Gemini متاح حالياً. التفاصيل: ' + errors.slice(0, 3).join(' | '));
+          const res = await fetch('/api/gemini/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              mode: mode,
+              systemInstruction: SYSTEM_INSTRUCTION,
+              messages: messages
+            }),
+            signal: signal
+          });
+
+          let data = null;
+          try {
+            data = await res.json();
+          } catch (_) {}
+
+          if (res.ok && data && typeof data.text === 'string' && data.text.trim()) {
+            return {
+              text: data.text,
+              modelUsed: data.modelUsed || MODEL_PRIMARY,
+              fallbackUsed: Boolean(data.fallbackUsed)
+            };
+          }
+
+          const errMsg = (data && data.error) ? data.error : ('فشل الاتصال بالخادم (HTTP ' + res.status + ')');
+          if (res.status === 503 && /503|high demand|overloaded|unavailable/i.test(errMsg) && attempt < RETRY_MAX_ATTEMPTS) {
+            attempt++;
+            const delayMs = RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1);
+            if (onStatus) {
+              onStatus('ضغط مؤقت على الخادم — إعادة المحاولة ' + attempt + '/' + RETRY_MAX_ATTEMPTS + '...');
+            }
+            await sleepWithAbort(delayMs, signal);
+            continue;
+          }
+
+          throw new Error(errMsg);
+        }
       }
 
       /* =====================================================================
@@ -3265,16 +3019,6 @@
         return { valid: valid, broken: broken };
       }
 
-      function base64ToUint8Array(base64) {
-        const binary = atob(base64);
-        const len = binary.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-        return bytes;
-      }
-
       async function buildModArchive(mod) {
         if (!window.JSZip) {
           throw new Error('مكتبة JSZip غير محملة حالياً. تأكد من الاتصال بالإنترنت.');
@@ -3310,111 +3054,73 @@
           }
         });
 
-        // Single Base64 generation pass (most compatible with Android APK WebView)
-        const base64 = await zip.generateAsync({
+        // Generate via JSZip with type: "base64" for Android WebView APK compatibility
+        const base64Data = await zip.generateAsync({
           type: 'base64',
-          mimeType: 'application/octet-stream',
           compression: 'DEFLATE',
           compressionOptions: { level: 6 }
         });
-        const bytes = base64ToUint8Array(base64);
-        const blob = new Blob([bytes], { type: 'application/octet-stream' });
-        const dataUri = 'data:application/octet-stream;base64,' + base64;
-        const fileName = slugifyFileName(mod.nameEn || mod.name) + '.mcaddon';
-        let fileObj = null;
-        try {
-          if (typeof File === 'function') {
-            fileObj = new File([bytes], fileName, { type: 'application/octet-stream' });
-          }
-        } catch (_) {}
-        return { blob: blob, file: fileObj, base64: base64, dataUri: dataUri, fileName: fileName, size: bytes.byteLength };
+        const modFileName = slugifyFileName(mod.nameEn || mod.name);
+        const approxBytes = Math.floor(base64Data.length * 0.75);
+        return {
+          base64Data: base64Data,
+          modFileName: modFileName,
+          mcaddonDataUri: 'data:application/octet-stream;base64,' + base64Data,
+          zipDataUri: 'data:application/zip;base64,' + base64Data,
+          size: approxBytes
+        };
       }
 
-      async function triggerModDownload(mod, statusEl) {
-        statusEl.textContent = 'جارٍ تجهيز حزمة ' + mod.nameEn + '.mcaddon ...';
+      function triggerBase64DataDownload(dataUri, fullFileName) {
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = dataUri;
+        a.download = fullFileName;
+        a.setAttribute('download', fullFileName);
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      async function triggerModDownload(mod, statusEl, format) {
+        const isZip = format === 'zip';
+        const ext = isZip ? '.zip' : '.mcaddon';
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = 'جارٍ تجهيز الحزمة (' + ext + ') ...';
         try {
           const pkg = await buildModArchive(mod);
+          const fullFileName = pkg.modFileName + ext;
+          const mimeType = isZip ? 'application/zip' : 'application/octet-stream';
+          const dataUri = isZip ? pkg.zipDataUri : pkg.mcaddonDataUri;
 
-          // Optional native Android APK bridge hook
+          // Optional native Android APK WebView DownloadManager bridge
           if (window.AndroidBridge && typeof window.AndroidBridge.downloadBase64 === 'function') {
             try {
-              window.AndroidBridge.downloadBase64(pkg.base64, pkg.fileName, 'application/octet-stream');
-              statusEl.textContent = 'تم إرسال الحزمة إلى تطبيق أندرويد: ' + pkg.fileName + ' (' + formatBytes(pkg.size) + ')';
-              showToast('تم إرسال ' + pkg.fileName + ' إلى التنزيلات');
+              window.AndroidBridge.downloadBase64(pkg.base64Data, fullFileName, mimeType);
+              statusEl.textContent = 'تم إرسال الحزمة إلى تنزيلات أندرويد: ' + fullFileName + ' (' + formatBytes(pkg.size) + ')';
+              showToast('تم إرسال ' + fullFileName + ' إلى التنزيلات');
               return;
             } catch (_) {}
           }
 
-          // Direct Data URI download link (avoids silent Blob failures in Android WebView APK wrappers)
-          const a = document.createElement('a');
-          a.href = pkg.dataUri;
-          a.download = pkg.fileName;
-          a.rel = 'noopener';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
+          // Multi-method WebView trigger: invisible <a href="data:...;base64,..." download="...">
+          triggerBase64DataDownload(dataUri, fullFileName);
 
-          // Keep a visible tappable Data URI link for manual tap/save in strict WebViews
           statusEl.innerHTML = '';
           const okTxt = document.createElement('span');
-          okTxt.textContent = 'جاهز (' + formatBytes(pkg.size) + ') · ';
+          okTxt.textContent = 'بدأ تنزيل ' + fullFileName + ' (' + formatBytes(pkg.size) + ') · ';
           statusEl.appendChild(okTxt);
 
-          const dataLink = document.createElement('a');
-          dataLink.href = pkg.dataUri;
-          dataLink.download = pkg.fileName;
-          dataLink.textContent = 'اضغط هنا للتنزيل المباشر (' + pkg.fileName + ')';
-          statusEl.appendChild(dataLink);
+          const directLink = document.createElement('a');
+          directLink.href = dataUri;
+          directLink.download = fullFileName;
+          directLink.textContent = 'اضغط هنا لإعادة التنزيل (' + fullFileName + ')';
+          statusEl.appendChild(directLink);
 
-          showToast('تم تجهيز ' + pkg.fileName + ' — استخدم زر المشاركة إذا لم يبدأ التنزيل');
+          showToast('تم بدء تنزيل ' + fullFileName);
         } catch (err) {
           statusEl.textContent = 'تعذر إنشاء الحزمة: ' + (err && err.message ? err.message : 'خطأ غير معروف');
           showToast('تعذر تحميل الحزمة');
-        }
-      }
-
-      async function shareOrSaveModFile(mod, statusEl) {
-        statusEl.classList.remove('hidden');
-        statusEl.textContent = 'جارٍ تجهيز الملف للمشاركة والحفظ...';
-        try {
-          const pkg = await buildModArchive(mod);
-
-          // Native Web Share API with File (lets Android save to Downloads or open directly in Minecraft Bedrock)
-          if (pkg.file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [pkg.file] }))) {
-            try {
-              await navigator.share({
-                files: [pkg.file],
-                title: mod.name,
-                text: 'إضافة ماينكرافت بيدروك: ' + pkg.fileName
-              });
-              statusEl.textContent = 'تمت مشاركة الملف: ' + pkg.fileName;
-              showToast('تم فتح قائمة المشاركة بنجاح');
-              return;
-            } catch (shareErr) {
-              if (shareErr && shareErr.name === 'AbortError') {
-                statusEl.textContent = 'تم إلغاء المشاركة.';
-                return;
-              }
-            }
-          }
-
-          // Fallback when Web Share with File is unavailable: copy Data URI & show direct link
-          await copyTextSafe(pkg.dataUri);
-          statusEl.innerHTML = '';
-          const note = document.createElement('span');
-          note.textContent = 'المشاركة المباشرة غير مدعومة في هذا المتصفح، تم نسخ رابط الملف (Data URI) · ';
-          statusEl.appendChild(note);
-
-          const dataLink = document.createElement('a');
-          dataLink.href = pkg.dataUri;
-          dataLink.download = pkg.fileName;
-          dataLink.textContent = 'تنزيل مباشر (' + pkg.fileName + ')';
-          statusEl.appendChild(dataLink);
-
-          showToast('تم نسخ رابط الملف — يمكنك لصقه أو الضغط على التنزيل المباشر');
-        } catch (err) {
-          statusEl.textContent = 'تعذر تجهيز الملف للمشاركة: ' + (err && err.message ? err.message : 'خطأ غير معروف');
-          showToast('تعذر مشاركة الملف');
         }
       }
 
@@ -3576,12 +3282,6 @@
       /* =====================================================================
          12. RENDERING (Home, Messages, Glassmorphic Mod Card, Drawer)
          ===================================================================== */
-      function updateApiUiState() {
-        const hasKey = Boolean(state.apiKey && state.apiKey.trim());
-        el.apiBtnLabel.textContent = hasKey ? 'مفتاح API ✓' : 'مفتاح API';
-        el.homeKeyHint.classList.toggle('hidden', hasKey);
-      }
-
       function syncModelUi() {
         el.modelSegBtns.forEach(function (btn) {
           btn.classList.toggle('active', btn.getAttribute('data-model-mode') === state.modelMode);
@@ -3668,13 +3368,6 @@
 
         const actions = document.createElement('div');
         actions.className = 'msg-error-actions';
-        const openKeyBtn = document.createElement('button');
-        openKeyBtn.type = 'button';
-        openKeyBtn.className = 'secondary-action-btn';
-        openKeyBtn.textContent = 'إعداد مفتاح API';
-        openKeyBtn.addEventListener('click', openApiModal);
-        actions.appendChild(openKeyBtn);
-
         if (msg.retryPrompt) {
           const retryBtn = document.createElement('button');
           retryBtn.type = 'button';
@@ -3825,21 +3518,19 @@
           '</svg>' +
           '<span>تحميل المود (.mcaddon)</span>';
         dlBtn.addEventListener('click', function () {
-          statusEl.classList.remove('hidden');
-          triggerModDownload(mod, statusEl);
+          triggerModDownload(mod, statusEl, 'mcaddon');
         });
 
-        const shareBtn = document.createElement('button');
-        shareBtn.type = 'button';
-        shareBtn.className = 'secondary-action-btn';
-        shareBtn.innerHTML =
+        const zipBtn = document.createElement('button');
+        zipBtn.type = 'button';
+        zipBtn.className = 'secondary-action-btn';
+        zipBtn.innerHTML =
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-            '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>' +
-            '<line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>' +
+            '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>' +
           '</svg>' +
-          '<span>نسخ / مشاركة الملف</span>';
-        shareBtn.addEventListener('click', function () {
-          shareOrSaveModFile(mod, statusEl);
+          '<span>تحميل بصيغة ZIP (.zip)</span>';
+        zipBtn.addEventListener('click', function () {
+          triggerModDownload(mod, statusEl, 'zip');
         });
 
         const inspectState = state.inspectorState.get(mod.id) || {
@@ -3854,8 +3545,15 @@
         inspectBtn.textContent = inspectState.open ? 'إخفاء الملفات' : 'فحص الملفات (' + mod.files.length + ')';
 
         actions.appendChild(dlBtn);
-        actions.appendChild(shareBtn);
+        actions.appendChild(zipBtn);
         actions.appendChild(inspectBtn);
+
+        const downloadHint = document.createElement('p');
+        downloadHint.style.margin = '0';
+        downloadHint.style.fontSize = '0.8rem';
+        downloadHint.style.lineHeight = '1.55';
+        downloadHint.style.color = 'var(--ink-muted)';
+        downloadHint.textContent = 'إذا نزل الملف بصيغة .zip، أعد تسميته إلى .mcaddon من مدير الملفات ليفتح في ماين كرافت تلقائياً.';
 
         const inspectorBox = buildInspectorEl(mod, inspectState);
         if (!inspectState.open) inspectorBox.classList.add('hidden');
@@ -3867,6 +3565,7 @@
         });
 
         inner.appendChild(actions);
+        inner.appendChild(downloadHint);
         inner.appendChild(statusEl);
         inner.appendChild(inspectorBox);
         wrap.appendChild(inner);
@@ -4089,11 +3788,10 @@
         }
       }
 
-      function buildGeminiContents(chat, attachedArchive) {
+      function buildServerMessages(chat, attachedArchive) {
         const msgs = (chat.messages || []).filter(function (m) {
           return m.role === 'user' || m.role === 'assistant';
         });
-        // Keep last 12 turns for fast, focused context
         const recent = msgs.slice(-12);
         return recent.map(function (m, idx) {
           let txt = m.text || '';
@@ -4102,7 +3800,7 @@
           }
           return {
             role: m.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: txt }]
+            text: txt
           };
         });
       }
@@ -4116,12 +3814,6 @@
         const promptText = (el.chatInput.value || '').trim();
         if (!promptText && !state.uploadedArchive) {
           el.chatInput.focus();
-          return;
-        }
-
-        if (!state.apiKey || !state.apiKey.trim()) {
-          openApiModal();
-          showApiStatus('يرجى إدخال وحفظ مفتاح Gemini API أولاً ثم اضغط "اختبار الاتصال".', 'err');
           return;
         }
 
@@ -4156,13 +3848,13 @@
         autoGrowTextarea();
         clearAttachment();
 
-        const selectedModel = autoRouteModel(finalPrompt, Boolean(archiveSnap));
+        const selectedMode = state.modelMode;
         const taskId = 'task_' + generateUUID().slice(0, 10);
         const taskRecord = {
           taskId: taskId,
           chatId: targetChat.id,
           status: 'running',
-          model: selectedModel,
+          model: selectedMode === 'pro' ? 'pro' : MODEL_PRIMARY,
           prompt: finalPrompt,
           promptPreview: finalPrompt.slice(0, 48),
           startedAt: Date.now(),
@@ -4177,13 +3869,12 @@
         renderActiveView();
         renderDrawerList();
 
-        const contents = buildGeminiContents(targetChat, archiveSnap);
+        const serverMessages = buildServerMessages(targetChat, archiveSnap);
 
         try {
-          const res = await generateWithSmartRouter(
-            state.apiKey.trim(),
-            contents,
-            selectedModel,
+          const res = await generateViaServer(
+            serverMessages,
+            selectedMode,
             state.activeAbortController.signal,
             function (statusText) {
               const titleEl = document.getElementById('thinking-status-title');
@@ -4268,61 +3959,6 @@
         el.historyDrawer.classList.remove('open');
         el.drawerBackdrop.setAttribute('aria-hidden', 'true');
         el.historyDrawer.setAttribute('aria-hidden', 'true');
-      }
-
-      function openApiModal() {
-        el.apiKeyInput.value = state.apiKey || '';
-        el.apiTestStatus.classList.add('hidden');
-        el.apiModalBackdrop.classList.add('open');
-        el.apiModalBackdrop.setAttribute('aria-hidden', 'false');
-        setTimeout(function () { el.apiKeyInput.focus(); }, 60);
-      }
-
-      function closeApiModal() {
-        el.apiModalBackdrop.classList.remove('open');
-        el.apiModalBackdrop.setAttribute('aria-hidden', 'true');
-      }
-
-      function showApiStatus(message, type, models) {
-        el.apiTestStatus.className = 'status-box ' + (type === 'ok' ? 'ok' : type === 'err' ? 'err' : '');
-        el.apiTestStatus.innerHTML = '';
-        const msgDiv = document.createElement('div');
-        msgDiv.textContent = message;
-        el.apiTestStatus.appendChild(msgDiv);
-        if (Array.isArray(models) && models.length) {
-          const list = document.createElement('div');
-          list.className = 'model-list-preview';
-          list.textContent = 'النماذج المتوافقة المكتشفة (' + models.length + '):\n' + models.slice(0, 10).join('\n');
-          el.apiTestStatus.appendChild(list);
-        }
-        el.apiTestStatus.classList.remove('hidden');
-      }
-
-      async function handleTestApiKey() {
-        const candidate = (el.apiKeyInput.value || '').trim();
-        if (!candidate) {
-          showApiStatus('أدخل مفتاح Gemini API أولاً لاختبار الاتصال.', 'err');
-          return;
-        }
-        el.testApiBtn.disabled = true;
-        el.testApiBtn.textContent = 'جارٍ الاختبار...';
-        showApiStatus('جارٍ فحص الاتصال واكتشاف نماذج Gemini المتاحة عبر Google API...', '');
-        try {
-          const discovered = await discoverGeminiModels(candidate);
-          state.apiKey = candidate;
-          localStorage.setItem(STORAGE_KEYS.apiKey, candidate);
-          updateApiUiState();
-          if (discovered.length) {
-            showApiStatus('تم الاتصال بنجاح وحفظ المفتاح تلقائياً!', 'ok', discovered);
-          } else {
-            showApiStatus('المفتاح صحيح لكن لم تُكتشف نماذج Gemini تدعم generateContent لهذا الحساب.', 'err');
-          }
-        } catch (err) {
-          showApiStatus('فشل الاتصال: ' + (err && err.message ? err.message : 'تحقق من المفتاح والشبكة'), 'err');
-        } finally {
-          el.testApiBtn.disabled = false;
-          el.testApiBtn.textContent = 'اختبار الاتصال';
-        }
       }
 
       function clearAttachment() {
@@ -4421,44 +4057,6 @@
           setModelMode(el.mobileModelSelect.value);
         });
 
-        el.openApiModalBtn.addEventListener('click', openApiModal);
-        el.homeOpenApiBtn.addEventListener('click', openApiModal);
-        el.closeApiModalBtn.addEventListener('click', closeApiModal);
-        el.apiModalBackdrop.addEventListener('click', function (e) {
-          if (e.target === el.apiModalBackdrop) closeApiModal();
-        });
-
-        el.toggleKeyVisBtn.addEventListener('click', function () {
-          const isPwd = el.apiKeyInput.type === 'password';
-          el.apiKeyInput.type = isPwd ? 'text' : 'password';
-          el.toggleKeyVisBtn.textContent = isPwd ? 'إخفاء' : 'إظهار';
-        });
-
-        el.saveApiBtn.addEventListener('click', function () {
-          const val = (el.apiKeyInput.value || '').trim();
-          state.apiKey = val;
-          if (val) {
-            localStorage.setItem(STORAGE_KEYS.apiKey, val);
-            showApiStatus('تم حفظ المفتاح محلياً بنجاح. يمكنك الآن اختبار الاتصال أو البدء مباشرة.', 'ok');
-            showToast('تم حفظ مفتاح Gemini API');
-          } else {
-            localStorage.removeItem(STORAGE_KEYS.apiKey);
-            showApiStatus('تم مسح المفتاح.', '');
-          }
-          updateApiUiState();
-        });
-
-        el.clearApiBtn.addEventListener('click', function () {
-          state.apiKey = '';
-          el.apiKeyInput.value = '';
-          localStorage.removeItem(STORAGE_KEYS.apiKey);
-          localStorage.removeItem(STORAGE_KEYS.discoveredModels);
-          updateApiUiState();
-          showApiStatus('تم حذف المفتاح من هذا المتصفح.', '');
-        });
-
-        el.testApiBtn.addEventListener('click', handleTestApiKey);
-
         // Upload & Archive Preview
         el.uploadBtn.addEventListener('click', function () { el.addonFileInput.click(); });
         el.addonFileInput.addEventListener('change', function () {
@@ -4522,7 +4120,6 @@
         document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') {
             closeDrawer();
-            closeApiModal();
             closeArchivePreviewModal();
           }
         });
@@ -4559,10 +4156,7 @@
         } catch (_) {}
 
         if (!htmlText) {
-          // Fallback snapshot for file:// or restricted WebView contexts (never bake in key values)
           const clone = document.documentElement.cloneNode(true);
-          const keyEl = clone.querySelector('#api-key-input');
-          if (keyEl) keyEl.setAttribute('value', '');
           htmlText = '<!doctype html>\n' + clone.outerHTML;
         }
 
@@ -4612,7 +4206,6 @@
       // Initialize app — Pure Home Screen ALWAYS, ZERO automatic API calls on load
       function init() {
         syncModelUi();
-        updateApiUiState();
         bindEvents();
         initFallingLeaves();
         loadPersistedData();
