@@ -1,387 +1,226 @@
-name: Build APK from HTML
+name: Build SPRIX Bot APK
 
 on:
   workflow_dispatch:
     inputs:
       app_name:
         description: 'App Name'
-        required: true
-        default: 'MyWebApp'
-      package_id:
+        required: false
+        default: 'بوت الثقافة المالية'
+      package_name:
         description: 'Package ID'
-        required: true
-        default: 'com.app.mywebapp'
+        required: false
+        default: 'com.sprix.bot'
+  push:
+    branches: [ main ]
+    paths:
+      - 'index.html'
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Setup Java JDK
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
           java-version: '21'
+          distribution: 'temurin'
 
-      - name: Initialize Project & Build Web Assets
+      - name: Setup Android Project Structure
         run: |
-          mkdir myapp
-          cd myapp
-          npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
-          npx cap init "${{ github.event.inputs.app_name }}" "${{ github.event.inputs.package_id }}" --web-dir www
-          mkdir -p www
-          cp ../index.html www/index.html
-          npx cap add android
-          npx cap sync android
-          find node_modules/@capacitor -name "build.gradle" -exec sed -i 's/proguard-android\.txt/proguard-android-optimize.txt/g' {} +
-          if [ -f "../icon.png" ]; then
-            find android/app/src/main/res/mipmap-* -name "ic_launcher*.png" -exec cp ../icon.png {} \;
-          fi
+          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/java/com/sprix/bot
+          mkdir -p app/src/main/res/values
+          cp index.html app/src/main/assets/index.html
 
-      - name: Configure Native Alarm, Notifications & Permissions
+          cat << 'EOF' > settings.gradle
+          rootProject.name = "SprixBot"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > build.gradle
+          buildscript {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath 'com.android.tools.build:gradle:8.2.2'
+                  classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22'
+              }
+          }
+          allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+          android {
+              namespace 'com.sprix.bot'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "${{ github.event.inputs.package_name || 'com.sprix.bot' }}"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          }
+          dependencies {
+              implementation 'androidx.core:core-ktx:1.12.0'
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application
+                  android:allowBackup="true"
+                  android:label="${{ github.event.inputs.app_name || 'بوت الثقافة المالية' }}"
+                  android:theme="@style/Theme.AppCompat.NoActionBar"
+                  android:usesCleartextTraffic="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+                - name: Generate Native Bot Engine (MainActivity.kt)
         run: |
-          python3 - << 'PYEOF'
-          import xml.etree.ElementTree as ET
-          import re
+          cat << 'EOF' > app/src/main/java/com/sprix/bot/MainActivity.kt
+          package com.sprix.bot
 
-          path = "myapp/android/app/src/main/AndroidManifest.xml"
-          with open(path, "r", encoding="utf-8") as f:
-              raw = f.read()
+          import android.annotation.SuppressLint
+          import android.os.Bundle
+          import android.view.View
+          import android.webkit.*
+          import android.widget.FrameLayout
+          import androidx.appcompat.app.AppCompatActivity
 
-          m = re.search(r'xmlns:android="([^"]+)"', raw)
-          NS_URI = m.group(1)
-          ET.register_namespace('android', NS_URI)
-          tree = ET.parse(path)
-          root = tree.getroot()
-          ns = '{' + NS_URI + '}'
+          class MainActivity : AppCompatActivity() {
+              private lateinit var uiWebView: WebView
+              private lateinit var botWebView: WebView
+              private var isBotRunning = false
+              private var studentUser = ""
+              private var studentPass = ""
 
-          perms = [
-              "android.permission.POST_NOTIFICATIONS",
-              "android.permission.VIBRATE",
-              "android.permission.SCHEDULE_EXACT_ALARM",
-              "android.permission.USE_EXACT_ALARM",
-              "android.permission.RECEIVE_BOOT_COMPLETED",
-              "android.permission.WAKE_LOCK",
-              "android.permission.USE_FULL_SCREEN_INTENT",
-              "android.permission.SYSTEM_ALERT_WINDOW",
-              "android.permission.DISABLE_KEYGUARD"
-          ]
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  val root = FrameLayout(this)
 
-          existing = {el.get(ns + 'name') for el in root.findall('uses-permission')}
-          for p in perms:
-              if p not in existing:
-                  el = ET.SubElement(root, 'uses-permission')
-                  el.set(ns + 'name', p)
-
-          app = root.find('application')
-          for act in app.findall('activity'):
-              if act.get(ns + 'name') == '.MainActivity':
-                  act.set(ns + 'showWhenLocked', 'true')
-                  act.set(ns + 'turnScreenOn', 'true')
-                  act.set(ns + 'launchMode', 'singleTask')
-
-          rec = ET.SubElement(app, 'receiver')
-          rec.set(ns + 'name', '.AlarmReceiver')
-          rec.set(ns + 'enabled', 'true')
-          rec.set(ns + 'exported', 'true')
-
-          tree.write(path, encoding='utf-8', xml_declaration=True)
-          PYEOF
-
-          PKG_PATH=$(echo "${{ github.event.inputs.package_id }}" | tr '.' '/')
-          JAVA_DIR="myapp/android/app/src/main/java/$PKG_PATH"
-          mkdir -p "$JAVA_DIR"
-
-          cat << 'EOF' > "$JAVA_DIR/AlarmBridge.java"
-          package ${{ github.event.inputs.package_id }};
-
-          import android.app.AlarmManager;
-          import android.app.NotificationManager;
-          import android.app.PendingIntent;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.net.Uri;
-          import android.os.Build;
-          import android.os.Vibrator;
-          import android.provider.Settings;
-          import android.webkit.JavascriptInterface;
-
-          public class AlarmBridge {
-              private Context context;
-
-              public AlarmBridge(Context context) {
-                  this.context = context;
-              }
-
-              @JavascriptInterface
-              public void scheduleNativeAlarm(int id, long triggerAtMillis, String title, String body) {
-                  AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-                  Intent intent = new Intent(context, AlarmReceiver.class);
-                  intent.putExtra("id", id);
-                  intent.putExtra("title", title);
-                  intent.putExtra("body", body);
-
-                  PendingIntent pendingIntent = PendingIntent.getBroadcast(
-                      context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                  );
-
-                  if (alarmManager != null) {
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                          AlarmManager.AlarmClockInfo info = new AlarmManager.AlarmClockInfo(triggerAtMillis, pendingIntent);
-                          alarmManager.setAlarmClock(info, pendingIntent);
-                      } else {
-                          alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent);
-                      }
-                  }
-              }
-
-              @JavascriptInterface
-              public void cancelNativeAlarm(int id) {
-                  AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-                  Intent intent = new Intent(context, AlarmReceiver.class);
-                  PendingIntent pendingIntent = PendingIntent.getBroadcast(
-                      context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                  );
-                  if (alarmManager != null) {
-                      alarmManager.cancel(pendingIntent);
-                  }
-              }
-
-              @JavascriptInterface
-              public void stopAlarmSound() {
-                  try {
-                      if (AlarmReceiver.currentRingtone != null) {
-                          if (AlarmReceiver.currentRingtone.isPlaying()) {
-                              AlarmReceiver.currentRingtone.stop();
+                  botWebView = WebView(this).apply {
+                      settings.javaScriptEnabled = true
+                      settings.domStorageEnabled = true
+                      settings.userAgentString = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36"
+                      visibility = View.GONE
+                      webViewClient = object : WebViewClient() {
+                          override fun onPageFinished(view: WebView?, url: String?) {
+                              super.onPageFinished(view, url)
+                              if (isBotRunning) injectSolver()
                           }
-                          AlarmReceiver.currentRingtone = null;
                       }
-                      Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
-                      if (v != null) {
-                          v.cancel();
+                  }
+
+                  uiWebView = WebView(this).apply {
+                      settings.javaScriptEnabled = true
+                      settings.domStorageEnabled = true
+                      setBackgroundColor(0x00000000)
+                      addJavascriptInterface(BotBridge(), "AndroidBot")
+                      loadUrl("file:///android_asset/index.html")
+                  }
+
+                  root.addView(botWebView)
+                  root.addView(uiWebView)
+                  setContentView(root)
+              }
+
+              inner class BotBridge {
+                  @JavascriptInterface
+                  fun start(user: String, pass: String) {
+                      studentUser = user
+                      studentPass = pass
+                      isBotRunning = true
+                      runOnUiThread {
+                          botWebView.visibility = View.VISIBLE
+                          uiWebView.alpha = 0.85f
+                          botWebView.loadUrl("https://spx-learning-square.com")
                       }
-                      NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-                      if (nm != null) {
-                          nm.cancelAll();
+                  }
+
+                  @JavascriptInterface
+                  fun stop() {
+                      isBotRunning = false
+                      runOnUiThread {
+                          botWebView.visibility = View.GONE
+                          uiWebView.alpha = 1.0f
                       }
-                  } catch (Exception e) {
-                      e.printStackTrace();
                   }
               }
 
-              @JavascriptInterface
-              public void requestOverlayPermission() {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
-                      Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                              Uri.parse("package:" + context.getPackageName()));
-                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                      context.startActivity(intent);
-                  }
-              }
-          }
-          EOF
-                    cat << 'EOF' > "$JAVA_DIR/AlarmReceiver.java"
-          package ${{ github.event.inputs.package_id }};
-
-          import android.app.NotificationChannel;
-          import android.app.NotificationManager;
-          import android.app.PendingIntent;
-          import android.content.BroadcastReceiver;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.media.AudioAttributes;
-          import android.media.Ringtone;
-          import android.media.RingtoneManager;
-          import android.net.Uri;
-          import android.os.Build;
-          import android.os.PowerManager;
-          import android.os.Vibrator;
-          import androidx.core.app.NotificationCompat;
-
-          public class AlarmReceiver extends BroadcastReceiver {
-              public static Ringtone currentRingtone;
-
-              @Override
-              public void onReceive(Context context, Intent intent) {
-                  PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-                  PowerManager.WakeLock wl = pm.newWakeLock(
-                      PowerManager.FULL_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
-                      "MyApp:AlarmWakeLock"
-                  );
-                  wl.acquire(20000);
-
-                  int id = intent.getIntExtra("id", 1);
-                  String title = intent.getStringExtra("title");
-                  String body = intent.getStringExtra("body");
-                  if (title == null) title = "تنبيه موعد مهمة";
-                  if (body == null) body = "حان الآن موعد تنفيذ المهمة";
-
-                  Intent launchIntent = new Intent(context, MainActivity.class);
-                  launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                  launchIntent.putExtra("alarm_triggered", true);
-                  launchIntent.putExtra("alarm_title", title);
-                  launchIntent.putExtra("alarm_body", body);
-
-                  PendingIntent contentIntent = PendingIntent.getActivity(
-                      context, id, launchIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                  );
-
-                  NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-                  String channelId = "injaz_alarm_channel_v2";
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
-                      NotificationChannel channel = new NotificationChannel(
-                          channelId, "منبه المهام العاجلة", NotificationManager.IMPORTANCE_HIGH
-                      );
-                      channel.enableVibration(true);
-                      channel.setBypassDnd(true);
-                      nm.createNotificationChannel(channel);
-                  }
-
-                  if (nm != null) {
-                      NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
-                          .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                          .setContentTitle(title)
-                          .setContentText(body)
-                          .setPriority(NotificationCompat.PRIORITY_MAX)
-                          .setCategory(NotificationCompat.CATEGORY_ALARM)
-                          .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                          .setAutoCancel(true)
-                          .setContentIntent(contentIntent)
-                          .setFullScreenIntent(contentIntent, true);
-                      nm.notify(id, builder.build());
-                  }
-
-                  try {
-                      Uri alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-                      if (alarmUri == null) {
-                          alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-                      }
-                      if (currentRingtone != null && currentRingtone.isPlaying()) {
-                          currentRingtone.stop();
-                      }
-                      currentRingtone = RingtoneManager.getRingtone(context, alarmUri);
-                      if (currentRingtone != null) {
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                              currentRingtone.setLooping(true);
-                          }
-                          currentRingtone.setAudioAttributes(new AudioAttributes.Builder()
-                              .setUsage(AudioAttributes.USAGE_ALARM)
-                              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                              .build());
-                          currentRingtone.play();
-                      }
-                  } catch (Exception e) {
-                      e.printStackTrace();
-                  }
-
-                  Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
-                  if (v != null) {
-                      v.vibrate(new long[]{0, 800, 400, 800, 400, 800}, 0);
-                  }
-
-                  try {
-                      context.startActivity(launchIntent);
-                  } catch (Exception e) {
-                      e.printStackTrace();
-                  }
+              private fun injectSolver() {
+                  val js = """
+                      (function() {
+                          if (window.botLoop) return;
+                          window.botLoop = setInterval(function() {
+                              const inputs = document.querySelectorAll('input');
+                              const submitBtn = document.querySelector('button[type="submit"], button');
+                              if (inputs.length >= 2 && submitBtn && location.href.includes('login')) {
+                                  inputs[0].value = '$studentUser';
+                                  inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+                                  inputs[1].value = '$studentPass';
+                                  inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+                                  setTimeout(() => submitBtn.click(), 700);
+                                  return;
+                              }
+                              const btns = Array.from(document.querySelectorAll('button, a, [role="button"]'));
+                              const target = btns.find(b => b.innerText && /التالي|ابدأ|تأكيد|استمرار|Next|Start/i.test(b.innerText));
+                              if (target) target.click();
+                          }, 2500);
+                      })();
+                  """.trimIndent()
+                  botWebView.evaluateJavascript(js, null)
               }
           }
           EOF
 
-          cat << 'EOF' > "$JAVA_DIR/MainActivity.java"
-          package ${{ github.event.inputs.package_id }};
-
-          import android.Manifest;
-          import android.app.KeyguardManager;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.content.pm.PackageManager;
-          import android.os.Build;
-          import android.os.Bundle;
-          import android.view.WindowManager;
-          import androidx.core.app.ActivityCompat;
-          import androidx.core.content.ContextCompat;
-          import com.getcapacitor.BridgeActivity;
-
-          public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  setupLockScreenFlags();
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                          ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
-                      }
-                  }
-                  this.bridge.getWebView().addJavascriptInterface(new AlarmBridge(this), "AndroidAlarm");
-                  handleAlarmIntent(getIntent());
-              }
-
-              private void setupLockScreenFlags() {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                      setShowWhenLocked(true);
-                      setTurnScreenOn(true);
-                      KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-                      if (km != null) {
-                          km.requestDismissKeyguard(this, null);
-                      }
-                  } else {
-                      getWindow().addFlags(
-                          WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                          WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
-                          WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
-                          WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-                      );
-                  }
-              }
-
-              @Override
-              protected void onNewIntent(Intent intent) {
-                  super.onNewIntent(intent);
-                  setIntent(intent);
-                  setupLockScreenFlags();
-                  handleAlarmIntent(intent);
-              }
-
-              private void handleAlarmIntent(Intent intent) {
-                  if (intent != null && intent.getBooleanExtra("alarm_triggered", false)) {
-                      String title = intent.getStringExtra("alarm_title");
-                      String body = intent.getStringExtra("alarm_body");
-                      if (title == null) title = "تنبيه مهمة";
-                      if (body == null) body = "حان موعد المهمة الآن";
-                      final String js = "window.dispatchEvent(new CustomEvent('nativeAlarmFired', { detail: { title: " +
-                          org.json.JSONObject.quote(title) + ", body: " + org.json.JSONObject.quote(body) + " } }));";
-                      this.bridge.getWebView().postDelayed(() -> {
-                          this.bridge.getWebView().evaluateJavascript(js, null);
-                      }, 800);
-                  }
-              }
-          }
-          EOF
-
-      - name: Build Android APK
+      - name: Build Debug APK
         run: |
-          cd myapp/android
+          gradle wrapper --gradle-version 8.5
           chmod +x gradlew
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../../app-${{ github.run_number }}.apk
 
-      - name: Upload APK as Release
-        uses: softprops/action-gh-release@v2
+      - name: Upload APK Artifact & Release
+        uses: softprops/action-gh-release@v1
+        if: startsWith(github.ref, 'refs/heads/')
         with:
-          tag_name: build-${{ github.run_number }}
-          name: ${{ github.event.inputs.app_name }} (v1.${{ github.run_number }})
-          files: app-${{ github.run_number }}.apk
+          tag_name: v1.0.${{ github.run_number }}
+          name: Release v1.0.${{ github.run_number }}
+          files: app/build/outputs/apk/debug/app-debug.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           
