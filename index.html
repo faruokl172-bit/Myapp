@@ -1,4222 +1,679 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <script type="module" src="/@vite/client"></script>
-
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>مروج الإضافات — Minecraft Bedrock Mod Architect</title>
-  <meta name="description" content="استوديو ذكي بواجهة المرج الأخضر لصناعة وتعديل إضافات ماينكرافت بيدروك (.mcaddon) باستخدام نماذج Gemini الحديثة وتصدير متوافق مع أندرويد WebView." />
-  <meta property="og:title" content="مروج الإضافات — Minecraft Bedrock Mod Architect" />
-  <meta property="og:description" content="استوديو ذكي بواجهة المرج الأخضر لصناعة وتعديل إضافات ماينكرافت بيدروك (.mcaddon) باستخدام نماذج Gemini الحديثة وتصدير متوافق مع أندرويد WebView." />
-  <meta property="og:type" content="website" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="theme-color" content="#f0fdf4" />
-
-  <!-- Fonts: Tajawal (Display), IBM Plex Sans Arabic (Body), JetBrains Mono (Code LTR) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بوت منصة الثقافة المالية (SPRIX Learning Square)</title>
+  <!-- خط Cairo من Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
-
-  <!-- JSZip CDN for reading and building .mcaddon / .mcpack / .zip archives -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+          },
+          colors: {
+            navyBg: '#0A0F1D',
+            navyCard: '#121A2F',
+            goldAccent: '#F59E0B',
+            skyAccent: '#38BDF8',
+          },
+        },
+      },
+    };
+  </script>
   <style>
-    :root {
-      /* Living Green Meadow Palette (60-30-10) */
-      --meadow-zenith: #f0fdf4;
-      --meadow-mid: #e6f9ed;
-      --meadow-horizon: #dcfce7;
-      --meadow-deep: #bbf7d0;
-
-      /* Structural Glass & Ink Surfaces */
-      --surface-glass: rgba(255, 255, 255, 0.80);
-      --surface-glass-strong: rgba(255, 255, 255, 0.92);
-      --surface-glass-soft: rgba(240, 253, 244, 0.72);
-      --surface-user: #14532d;
-      --surface-user-ink: #f0fdf4;
-      --surface-code: #0f2419;
-      --surface-code-header: #163324;
-
-      /* Hairline Borders */
-      --border-sage: rgba(22, 101, 52, 0.14);
-      --border-sage-strong: rgba(22, 101, 52, 0.26);
-
-      /* High-Contrast Botanical Inks */
-      --ink-primary: #112a1b;
-      --ink-secondary: #345440;
-      --ink-muted: #52735f;
-
-      /* 10% Accent Budget */
-      --accent: #15803d;
-      --accent-hover: #166534;
-      --accent-active: #14532d;
-      --accent-soft: rgba(21, 128, 61, 0.10);
-      --accent-sun: #65a30d;
-      --danger: #b91c1c;
-      --danger-soft: rgba(185, 28, 28, 0.09);
-      --warn: #a16207;
-      --warn-soft: rgba(161, 98, 7, 0.10);
-
-      /* Elevation & Radius */
-      --shadow-card: 0 8px 28px -12px rgba(20, 83, 45, 0.14), 0 2px 6px rgba(20, 83, 45, 0.05);
-      --shadow-dock: 0 12px 36px -10px rgba(20, 83, 45, 0.20), 0 2px 8px rgba(20, 83, 45, 0.07);
-      --shadow-modal: 0 24px 60px -16px rgba(17, 42, 27, 0.30);
-      --r-card: 20px;
-      --r-inner: 12px;
-      --r-sm: 10px;
-
-      /* Typography */
-      --font-display: 'Tajawal', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
-      --font-body: 'IBM Plex Sans Arabic', 'Tajawal', 'Segoe UI', Tahoma, system-ui, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-      /* Layout Heights */
-      --topbar-h: 58px;
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    /* تنسيقات إضافية مريحة للعين ومتوافقة مع الهاتف */
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #0A0F1D;
+      color: #F8FAFC;
+      overflow-x: hidden;
     }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
+    .glass-card {
+      background: linear-gradient(145deg, rgba(18, 26, 47, 0.96), rgba(13, 20, 38, 0.98));
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
     }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      width: 100%;
-      overflow: hidden;
-      font-family: var(--font-body);
-      color: var(--ink-primary);
-      background:
-        radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255, 255, 255, 0.92), rgba(240, 253, 244, 0) 68%),
-        radial-gradient(ellipse 65% 45% at 15% 25%, rgba(187, 247, 208, 0.38), rgba(240, 253, 244, 0) 70%),
-        linear-gradient(180deg, var(--meadow-zenith) 0%, var(--meadow-mid) 52%, var(--meadow-horizon) 100%);
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-      touch-action: manipulation;
+    .gold-btn {
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+      color: #0A0F1D;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.3);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
     }
 
-    /* Ambient Falling Leaves Canvas (60fps, zero DOM reflow) */
-    #leaf-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-      opacity: 0.78;
+    .gold-btn:hover {
+      filter: brightness(1.06);
+      box-shadow: 0 12px 28px rgba(245, 158, 11, 0.42);
     }
 
-    /* Sunlit Grass Horizon Layers at Bottom */
-    .meadow-floor {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 120px;
-      pointer-events: none;
-      z-index: 2;
-      overflow: hidden;
-    }
-
-    .grass-layer {
-      position: absolute;
-      bottom: -8px;
-      left: -4%;
-      width: 108%;
-      height: 100%;
-      transform-origin: bottom center;
-      will-change: transform;
-    }
-
-    .grass-back {
-      opacity: 0.50;
-      animation: swayBack 7.8s ease-in-out infinite;
-    }
-
-    .grass-mid {
-      opacity: 0.72;
-      animation: swayMid 5.9s ease-in-out infinite;
-    }
-
-    .grass-front {
-      opacity: 0.92;
-      animation: swayFront 4.4s ease-in-out infinite;
-    }
-
-    @keyframes swayBack {
-      0%, 100% { transform: translateX(0) skewX(-1.4deg) rotate(-0.3deg); }
-      50% { transform: translateX(1.2%) skewX(1.8deg) rotate(0.4deg); }
-    }
-
-    @keyframes swayMid {
-      0%, 100% { transform: translateX(0.4%) skewX(1.6deg); }
-      50% { transform: translateX(-0.9%) skewX(-2.1deg); }
-    }
-
-    @keyframes swayFront {
-      0%, 100% { transform: translateX(-0.3%) skewX(-2.2deg); }
-      50% { transform: translateX(0.7%) skewX(2.4deg); }
-    }
-
-    /* App Shell */
-    .app-shell {
-      position: relative;
-      z-index: 10;
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      height: 100dvh;
-      width: 100%;
-    }
-
-    /* Top Bar — Single Row, 3 Balanced Zones */
-    .topbar {
-      flex: 0 0 auto;
-      height: var(--topbar-h);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 0 16px;
-      background: rgba(240, 253, 244, 0.78);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border-sage);
-      z-index: 30;
-    }
-
-    .topbar-zone {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .brand-title {
-      font-family: var(--font-display);
-      font-size: 1.18rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-      color: var(--ink-primary);
-      white-space: nowrap;
-      flex-shrink: 0;
-      margin: 0;
-      text-decoration: none;
-      cursor: pointer;
-    }
-
-    /* Segmented Interactive Model Selector */
-    .model-switcher {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      padding: 3px;
-      background: rgba(22, 101, 52, 0.08);
-      border-radius: 11px;
-      border: 1px solid rgba(22, 101, 52, 0.09);
-    }
-
-    .model-seg-btn {
-      appearance: none;
-      border: none;
-      background: transparent;
-      color: var(--ink-secondary);
-      font-family: var(--font-body);
-      font-size: 0.78rem;
-      font-weight: 500;
-      padding: 6px 12px;
-      min-height: 32px;
-      border-radius: 8px;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
-    }
-
-    .model-seg-btn:hover {
-      color: var(--ink-primary);
-    }
-
-    .model-seg-btn.active {
-      background: #ffffff;
-      color: var(--accent-active);
-      font-weight: 600;
-      box-shadow: 0 1px 4px rgba(20, 83, 45, 0.14);
-    }
-
-    /* Buttons (Minimum 44x44 touch hitboxes on icon buttons) */
-    .icon-btn {
-      appearance: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 10px;
-      border-radius: 12px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink-primary);
-      font-family: var(--font-body);
-      font-size: 0.85rem;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
-    }
-
-    .icon-btn:hover {
-      background: rgba(21, 128, 61, 0.08);
-      border-color: var(--border-sage);
-    }
-
-    .icon-btn:active {
-      transform: scale(0.97);
-    }
-
-    .icon-btn svg {
-      width: 20px;
-      height: 20px;
-      flex-shrink: 0;
-    }
-
-    .primary-action-btn {
-      appearance: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 44px;
-      padding: 0 16px;
-      border-radius: 12px;
-      border: 1px solid rgba(20, 83, 45, 0.25);
-      background: var(--accent);
-      color: #ffffff;
-      font-family: var(--font-body);
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      box-shadow: 0 4px 12px -4px rgba(21, 128, 61, 0.42);
-      transition: background-color 160ms ease, transform 140ms ease, box-shadow 160ms ease;
-    }
-
-    .primary-action-btn:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    .primary-action-btn:active:not(:disabled) {
+    .gold-btn:active {
       transform: scale(0.98);
     }
 
-    .primary-action-btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
+    .pulse-dot {
+      animation: pulseGlow 2s infinite;
     }
 
-    .secondary-action-btn {
-      appearance: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      min-height: 42px;
-      padding: 0 14px;
-      border-radius: 11px;
-      border: 1px solid var(--border-sage-strong);
-      background: rgba(255, 255, 255, 0.85);
-      color: var(--ink-primary);
-      font-family: var(--font-body);
-      font-size: 0.84rem;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background-color 160ms ease, border-color 160ms ease;
-    }
-
-    .secondary-action-btn:hover:not(:disabled) {
-      background: #ffffff;
-      border-color: var(--accent);
-      color: var(--accent-active);
-    }
-
-    .ghost-danger-btn {
-      appearance: none;
-      border: 1px solid rgba(185, 28, 28, 0.22);
-      background: var(--danger-soft);
-      color: var(--danger);
-      min-height: 38px;
-      padding: 0 12px;
-      border-radius: 10px;
-      font-family: var(--font-body);
-      font-size: 0.82rem;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background-color 160ms ease;
-    }
-
-    .ghost-danger-btn:hover {
-      background: rgba(185, 28, 28, 0.16);
-    }
-
-    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    /* Main Scrollable Conversation Area */
-    .workspace-scroll {
-      flex: 1 1 auto;
-      overflow-y: auto;
-      overflow-x: hidden;
-      -webkit-overflow-scrolling: touch;
-      scroll-behavior: smooth;
-      padding: 20px 16px 28px;
-    }
-
-    .workspace-inner {
-      max-width: 920px;
-      margin: 0 auto;
-      min-height: 100%;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Background Recovery Banner */
-    .recovery-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 12px 16px;
-      margin-bottom: 18px;
-      border-radius: 16px;
-      background: var(--surface-glass-strong);
-      border: 1px solid var(--border-sage-strong);
-      box-shadow: var(--shadow-card);
-    }
-
-    .recovery-text {
-      font-size: 0.88rem;
-      color: var(--ink-primary);
-      line-height: 1.5;
-    }
-
-    .recovery-meta {
-      font-size: 0.78rem;
-      color: var(--ink-muted);
-      margin-top: 2px;
-    }
-
-    .recovery-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* Pure Home Empty Screen */
-    .empty-home {
-      flex: 1 1 auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px 8px 40px;
-      gap: 28px;
-    }
-
-    .home-emblem {
-      width: 68px;
-      height: 68px;
-      border-radius: 20px;
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(220, 252, 231, 0.88));
-      border: 1px solid var(--border-sage-strong);
-      box-shadow: var(--shadow-card);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .home-title {
-      font-family: var(--font-display);
-      font-size: clamp(1.75rem, 3.8vw, 2.7rem);
-      font-weight: 800;
-      line-height: 1.25;
-      color: var(--ink-primary);
-      text-wrap: balance;
-      max-width: 18ch;
-      margin: 0 auto 10px;
-    }
-
-    .home-subtitle {
-      font-size: 1rem;
-      line-height: 1.65;
-      color: var(--ink-secondary);
-      max-width: 54ch;
-      margin: 0 auto;
-    }
-
-    .starter-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-      width: 100%;
-      max-width: 740px;
-    }
-
-    .starter-card {
-      position: relative;
-      appearance: none;
-      text-align: right;
-      background: var(--surface-glass);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border-sage);
-      border-radius: var(--r-card);
-      padding: 18px 20px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      box-shadow: 0 4px 16px -8px rgba(20, 83, 45, 0.10);
-      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
-    }
-
-    .starter-card:hover {
-      transform: translateY(-2px);
-      background: var(--surface-glass-strong);
-      border-color: var(--border-sage-strong);
-      box-shadow: var(--shadow-card);
-    }
-
-    .starter-card:active {
-      transform: translateY(0);
-    }
-
-    .starter-card-title {
-      font-family: var(--font-display);
-      font-size: 1.02rem;
-      font-weight: 700;
-      color: var(--ink-primary);
-      margin: 0;
-    }
-
-    .starter-card-desc {
-      font-size: 0.86rem;
-      line-height: 1.5;
-      color: var(--ink-muted);
-      margin: 0;
-    }
-
-    .home-key-hint {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
-      font-size: 0.85rem;
-      color: var(--ink-secondary);
-    }
-
-    .home-key-link {
-      appearance: none;
-      border: none;
-      background: transparent;
-      color: var(--accent);
-      font-family: var(--font-body);
-      font-size: 0.85rem;
-      font-weight: 600;
-      text-decoration: underline;
-      text-underline-offset: 4px;
-      cursor: pointer;
-      padding: 4px 6px;
-      min-height: 36px;
-    }
-
-    /* Message Feed */
-    .message-list {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      padding-bottom: 16px;
-    }
-
-    .msg-row {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .msg-row.user {
-      align-items: flex-start; /* Start = Right in RTL */
-    }
-
-    .msg-row.assistant {
-      align-items: stretch;
-    }
-
-    .msg-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.76rem;
-      color: var(--ink-muted);
-      padding: 0 6px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .msg-meta-sep {
-      opacity: 0.55;
-      user-select: none;
-    }
-
-    .msg-bubble-user {
-      max-width: min(85%, 640px);
-      background: var(--surface-user);
-      color: var(--surface-user-ink);
-      padding: 14px 18px;
-      border-radius: 18px 4px 18px 18px;
-      font-size: 0.96rem;
-      line-height: 1.65;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-      box-shadow: 0 6px 20px -10px rgba(20, 83, 45, 0.36);
-    }
-
-    .msg-attachment-note {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(240, 253, 244, 0.18);
-      font-size: 0.8rem;
-      color: rgba(240, 253, 244, 0.88);
-      font-family: var(--font-mono);
-      direction: ltr;
-      text-align: left;
-    }
-
-    /* Assistant Message Card with Climbing Ivy Corners */
-    .msg-card-assistant {
-      position: relative;
-      background: var(--surface-glass);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border-sage);
-      border-radius: var(--r-card);
-      padding: 20px 22px;
-      box-shadow: var(--shadow-card);
-      overflow: hidden;
-    }
-
-    .ivy-corner {
-      position: absolute;
-      pointer-events: none;
-      user-select: none;
-      z-index: 2;
-    }
-
-    .ivy-tr { top: -2px; right: -2px; width: 68px; height: 68px; }
-    .ivy-bl { bottom: -2px; left: -2px; width: 64px; height: 64px; transform: rotate(180deg); }
-    .ivy-tl { top: -2px; left: -2px; width: 62px; height: 62px; transform: scaleX(-1); }
-    .ivy-br { bottom: -2px; right: -2px; width: 62px; height: 62px; transform: scaleY(-1); }
-
-    .msg-card-body {
-      position: relative;
-      z-index: 3;
-      font-size: 0.96rem;
-      line-height: 1.72;
-      color: var(--ink-primary);
-      word-wrap: break-word;
-    }
-
-    .msg-card-body > :first-child { margin-top: 0; }
-    .msg-card-body > :last-child { margin-bottom: 0; }
-
-    .msg-card-body h1,
-    .msg-card-body h2,
-    .msg-card-body h3,
-    .msg-card-body h4 {
-      font-family: var(--font-display);
-      font-weight: 700;
-      color: var(--ink-primary);
-      line-height: 1.35;
-      margin: 18px 0 8px;
-    }
-
-    .msg-card-body h1 { font-size: 1.3rem; }
-    .msg-card-body h2 { font-size: 1.16rem; }
-    .msg-card-body h3 { font-size: 1.04rem; }
-
-    .msg-card-body p {
-      margin: 0 0 12px;
-    }
-
-    .msg-card-body ul, .msg-card-body ol {
-      margin: 8px 0 14px;
-      padding-right: 22px;
-      padding-left: 0;
-    }
-
-    .msg-card-body li {
-      margin-bottom: 5px;
-    }
-
-    .msg-card-body code.inline-code {
-      font-family: var(--font-mono);
-      font-size: 0.84em;
-      direction: ltr;
-      unicode-bidi: isolate;
-      display: inline-block;
-      background: rgba(21, 128, 61, 0.09);
-      color: #14532d;
-      padding: 1px 6px;
-      border-radius: 6px;
-      border: 1px solid rgba(21, 128, 61, 0.14);
-    }
-
-    .msg-card-body a {
-      color: var(--accent);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-
-    .msg-card-body hr {
-      border: none;
-      border-top: 1px solid var(--border-sage);
-      margin: 16px 0;
-    }
-
-    .msg-table-wrap {
-      overflow-x: auto;
-      margin: 12px 0;
-      border: 1px solid var(--border-sage);
-      border-radius: 12px;
-    }
-
-    .msg-card-body table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-
-    .msg-card-body th,
-    .msg-card-body td {
-      padding: 9px 12px;
-      border-bottom: 1px solid var(--border-sage);
-      text-align: right;
-    }
-
-    .msg-card-body th {
-      background: rgba(220, 252, 231, 0.55);
-      font-weight: 600;
-    }
-
-    .msg-card-body tr:last-child td {
-      border-bottom: none;
-    }
-
-    /* Strictly LTR Code Blocks */
-    .code-block {
-      margin: 14px 0;
-      border-radius: var(--r-inner);
-      overflow: hidden;
-      background: var(--surface-code);
-      border: 1px solid rgba(22, 101, 52, 0.25);
-      direction: ltr;
-      text-align: left;
-    }
-
-    .code-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 14px;
-      background: var(--surface-code-header);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .code-lang {
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      color: #a7f3d0;
-    }
-
-    .code-copy-btn {
-      appearance: none;
-      border: 1px solid rgba(167, 243, 208, 0.28);
-      background: rgba(255, 255, 255, 0.06);
-      color: #ecfdf5;
-      font-family: var(--font-body);
-      font-size: 0.75rem;
-      padding: 4px 10px;
-      min-height: 28px;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: background-color 150ms ease;
-    }
-
-    .code-copy-btn:hover {
-      background: rgba(167, 243, 208, 0.16);
-    }
-
-    .code-block pre {
-      margin: 0;
-      padding: 14px 16px;
-      overflow-x: auto;
-      font-family: var(--font-mono);
-      font-size: 0.83rem;
-      line-height: 1.62;
-      color: #ecfdf5;
-      direction: ltr;
-      text-align: left;
-      tab-size: 2;
-    }
-
-    /* Thinking / Generation State */
-    .thinking-card {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 16px 20px;
-      border-radius: var(--r-card);
-      background: var(--surface-glass);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border-sage);
-      box-shadow: var(--shadow-card);
-    }
-
-    .thinking-leaf {
-      width: 28px;
-      height: 28px;
-      flex-shrink: 0;
-      animation: leafFloat 2.2s ease-in-out infinite;
-    }
-
-    @keyframes leafFloat {
-      0%, 100% { transform: translateY(0) rotate(-6deg); }
-      50% { transform: translateY(-4px) rotate(8deg); }
-    }
-
-    .thinking-title {
-      font-weight: 600;
-      font-size: 0.92rem;
-      color: var(--ink-primary);
-    }
-
-    .thinking-sub {
-      font-size: 0.8rem;
-      color: var(--ink-muted);
-      margin-top: 2px;
-    }
-
-    /* Error Message Card */
-    .msg-error-card {
-      padding: 16px 18px;
-      border-radius: 16px;
-      background: rgba(254, 242, 242, 0.92);
-      border: 1px solid rgba(185, 28, 28, 0.24);
-      color: #7f1d1d;
-      font-size: 0.9rem;
-      line-height: 1.6;
-    }
-
-    .msg-error-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-      flex-wrap: wrap;
-    }
-
-    /* Glassmorphic Meadow Mod Card */
-    .mod-card {
-      position: relative;
-      margin-top: 16px;
-      border-radius: 22px;
-      background: linear-gradient(150deg, rgba(255, 255, 255, 0.86), rgba(230, 249, 237, 0.82));
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(22, 101, 52, 0.22);
-      box-shadow: 0 14px 36px -14px rgba(20, 83, 45, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-      overflow: hidden;
-      padding: 20px;
-    }
-
-    .mod-card-inner {
-      position: relative;
-      z-index: 3;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .mod-header {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .mod-icon-wrap {
-      position: relative;
-      width: 68px;
-      height: 68px;
-      flex-shrink: 0;
-      border-radius: 16px;
-      overflow: hidden;
-      border: 2px solid rgba(22, 101, 52, 0.22);
-      background: #14532d;
-      box-shadow: 0 6px 16px -6px rgba(20, 83, 45, 0.35);
-      cursor: pointer;
-      padding: 0;
-    }
-
-    .mod-icon-wrap img {
-      width: 100%;
-      height: 100%;
-      display: block;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-    }
-
-    .mod-title-group {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .mod-kicker {
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: var(--accent);
-      margin-bottom: 2px;
-    }
-
-    .mod-title {
-      font-family: var(--font-display);
-      font-size: 1.24rem;
-      font-weight: 800;
-      color: var(--ink-primary);
-      margin: 0;
-      line-height: 1.25;
-      word-wrap: break-word;
-    }
-
-    .mod-meta-line {
-      margin-top: 4px;
-      font-size: 0.8rem;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .mod-desc {
-      margin: 0;
-      font-size: 0.91rem;
-      line-height: 1.62;
-      color: var(--ink-secondary);
-    }
-
-    .mod-features {
-      margin: 0;
-      padding-right: 18px;
-      padding-left: 0;
-      font-size: 0.86rem;
-      line-height: 1.6;
-      color: var(--ink-primary);
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 4px 16px;
-    }
-
-    .mod-actions {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-top: 4px;
-      border-top: 1px solid var(--border-sage);
-    }
-
-    .mod-download-status {
-      width: 100%;
-      font-size: 0.8rem;
-      color: var(--ink-secondary);
-      line-height: 1.5;
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .mod-download-status a {
-      color: var(--accent);
-      font-weight: 600;
-      text-decoration: underline;
-    }
-
-    /* Expandable File Inspector inside Mod Card */
-    .mod-inspector {
-      margin-top: 4px;
-      border: 1px solid var(--border-sage);
-      border-radius: 14px;
-      overflow: hidden;
-      background: rgba(255, 255, 255, 0.72);
-    }
-
-    .inspector-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border-sage);
-      font-size: 0.8rem;
-      color: var(--ink-secondary);
-    }
-
-    .inspector-grid {
-      display: grid;
-      grid-template-columns: minmax(210px, 270px) minmax(0, 1fr);
-      min-height: 240px;
-      max-height: 390px;
-    }
-
-    .inspector-files {
-      overflow-y: auto;
-      border-left: 1px solid var(--border-sage);
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      direction: ltr;
-      text-align: left;
-    }
-
-    .inspector-file-btn {
-      appearance: none;
-      width: 100%;
-      border: none;
-      background: transparent;
-      color: var(--ink-primary);
-      padding: 8px 10px;
-      min-height: 38px;
-      border-radius: 9px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      text-align: left;
-      transition: background-color 140ms ease;
-    }
-
-    .inspector-file-btn:hover {
-      background: rgba(21, 128, 61, 0.08);
-    }
-
-    .inspector-file-btn.active {
-      background: var(--accent);
-      color: #ffffff;
-    }
-
-    .inspector-file-btn .file-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .inspector-file-btn .file-size {
-      opacity: 0.7;
-      font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
-      font-size: 0.68rem;
-    }
-
-    .inspector-viewer {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      overflow: hidden;
-      background: var(--surface-code);
-      color: #ecfdf5;
-      direction: ltr;
-      text-align: left;
-    }
-
-    .inspector-viewer-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      background: var(--surface-code-header);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      color: #a7f3d0;
-    }
-
-    .inspector-viewer-head span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .inspector-viewer pre {
-      margin: 0;
-      padding: 12px 14px;
-      overflow: auto;
-      flex: 1;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      line-height: 1.58;
-      color: #ecfdf5;
-      tab-size: 2;
-    }
-
-    .json-ok { color: #166534; font-weight: 600; }
-    .json-warn { color: #a16207; font-weight: 600; }
-
-    /* Spacious Bottom Chat Input Dock */
-    .composer-dock {
-      flex: 0 0 auto;
-      padding: 8px 14px calc(12px + var(--safe-bottom));
-      z-index: 25;
-      position: relative;
-    }
-
-    .composer-shell {
-      max-width: 920px;
-      margin: 0 auto;
-      background: rgba(255, 255, 255, 0.90);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--border-sage-strong);
-      border-radius: 22px;
-      box-shadow: var(--shadow-dock);
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      transition: border-color 160ms ease, box-shadow 160ms ease;
-    }
-
-    .composer-shell:focus-within {
-      border-color: var(--accent);
-      box-shadow: 0 14px 40px -10px rgba(21, 128, 61, 0.25), 0 0 0 3px rgba(21, 128, 61, 0.10);
-    }
-
-    .attachment-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 12px;
-      border-radius: 14px;
-      background: rgba(220, 252, 231, 0.72);
-      border: 1px solid var(--border-sage);
-      font-size: 0.82rem;
-    }
-
-    .attachment-info {
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .attachment-name {
-      font-weight: 600;
-      color: var(--ink-primary);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      direction: ltr;
-      text-align: right;
-    }
-
-    .attachment-meta {
-      font-size: 0.75rem;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Roomy Mobile-First Textarea (min-height 58px, generous padding, zero clipping) */
-    .composer-textarea {
-      width: 100%;
-      min-height: 58px;
-      max-height: 168px;
-      padding: 15px 18px;
-      margin: 0;
-      border: none;
-      background: transparent;
-      resize: none;
-      outline: none;
-      font-family: var(--font-body);
-      font-size: 1rem; /* 16px prevents mobile WebView auto-zoom */
-      line-height: 1.6;
-      color: var(--ink-primary);
-      overflow-y: auto;
-    }
-
-    .composer-textarea::placeholder {
-      color: #6b8a77;
-    }
-
-    .composer-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 2px 6px 4px;
-    }
-
-    .composer-tools-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-    }
-
-    .mobile-model-select {
-      display: none;
-      appearance: none;
-      -webkit-appearance: none;
-      background: rgba(22, 101, 52, 0.08);
-      border: 1px solid var(--border-sage);
-      border-radius: 10px;
-      color: var(--ink-primary);
-      font-family: var(--font-body);
-      font-size: 0.8rem;
-      font-weight: 500;
-      padding: 0 12px;
-      min-height: 40px;
-      cursor: pointer;
-    }
-
-    .send-btn {
-      appearance: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      min-width: 48px;
-      min-height: 44px;
-      padding: 0 18px;
-      border-radius: 14px;
-      border: none;
-      background: var(--accent);
-      color: #ffffff;
-      font-family: var(--font-body);
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background-color 160ms ease, transform 140ms ease;
-    }
-
-    .send-btn:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    .send-btn:active:not(:disabled) {
-      transform: scale(0.97);
-    }
-
-    .send-btn:disabled {
-      background: rgba(22, 101, 52, 0.25);
-      color: rgba(255, 255, 255, 0.8);
-      cursor: not-allowed;
-    }
-
-    .send-btn.stop-mode {
-      background: var(--danger);
-    }
-
-    /* Collapsible Side Drawer (السجل) */
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(17, 42, 27, 0.28);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      z-index: 60;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 220ms ease;
-    }
-
-    .drawer-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .history-drawer {
-      position: fixed;
-      top: 0;
-      bottom: 0;
-      right: 0; /* Start edge in RTL */
-      width: min(340px, 88vw);
-      background: rgba(248, 254, 250, 0.96);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-left: 1px solid var(--border-sage-strong);
-      box-shadow: -12px 0 40px -10px rgba(17, 42, 27, 0.22);
-      z-index: 70;
-      display: flex;
-      flex-direction: column;
-      transform: translateX(102%);
-      transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .history-drawer.open {
-      transform: translateX(0);
-    }
-
-    .drawer-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border-sage);
-    }
-
-    .drawer-title {
-      font-family: var(--font-display);
-      font-size: 1.15rem;
-      font-weight: 800;
-      margin: 0;
-      color: var(--ink-primary);
-    }
-
-    .drawer-controls {
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      border-bottom: 1px solid var(--border-sage);
-    }
-
-    .drawer-search {
-      width: 100%;
-      min-height: 42px;
-      padding: 0 14px;
-      border-radius: 11px;
-      border: 1px solid var(--border-sage-strong);
-      background: #ffffff;
-      color: var(--ink-primary);
-      font-family: var(--font-body);
-      font-size: 0.88rem;
-      outline: none;
-    }
-
-    .drawer-list {
-      flex: 1 1 auto;
-      overflow-y: auto;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .history-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 4px;
-      border-radius: 13px;
-      transition: background-color 150ms ease;
-    }
-
-    .history-item:hover {
-      background: rgba(21, 128, 61, 0.08);
-    }
-
-    .history-item.active {
-      background: rgba(21, 128, 61, 0.14);
-    }
-
-    .history-item-main {
-      flex: 1;
-      min-width: 0;
-      appearance: none;
-      border: none;
-      background: transparent;
-      text-align: right;
-      padding: 9px 10px;
-      min-height: 48px;
-      cursor: pointer;
-      color: var(--ink-primary);
-      font-family: var(--font-body);
-    }
-
-    .history-item-title {
-      font-size: 0.89rem;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .history-item-meta {
-      margin-top: 2px;
-      font-size: 0.74rem;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .history-empty {
-      text-align: center;
-      padding: 40px 16px;
-      font-size: 0.88rem;
-      color: var(--ink-muted);
-      line-height: 1.6;
-    }
-
-    .drawer-footer {
-      padding: 12px 14px calc(12px + var(--safe-bottom));
-      border-top: 1px solid var(--border-sage);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    /* Modals (API Key Setup & Archive Preview) */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(17, 42, 27, 0.36);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      z-index: 90;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 200ms ease;
-    }
-
-    .modal-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .modal-panel {
-      width: 100%;
-      max-width: 500px;
-      max-height: 90dvh;
-      overflow-y: auto;
-      background: #f8fefa;
-      border: 1px solid var(--border-sage-strong);
-      border-radius: 24px;
-      box-shadow: var(--shadow-modal);
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      transform: translateY(10px) scale(0.98);
-      transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .modal-backdrop.open .modal-panel {
-      transform: translateY(0) scale(1);
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .modal-title {
-      font-family: var(--font-display);
-      font-size: 1.24rem;
-      font-weight: 800;
-      margin: 0;
-      color: var(--ink-primary);
-    }
-
-    .modal-desc {
-      margin: 0;
-      font-size: 0.88rem;
-      line-height: 1.65;
-      color: var(--ink-secondary);
-    }
-
-    .field-label {
-      display: block;
-      font-size: 0.83rem;
-      font-weight: 600;
-      color: var(--ink-primary);
-      margin-bottom: 6px;
-    }
-
-    .input-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .text-input {
-      width: 100%;
-      min-height: 46px;
-      padding: 0 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border-sage-strong);
-      background: #ffffff;
-      color: var(--ink-primary);
-      font-family: var(--font-mono);
-      font-size: 0.88rem;
-      direction: ltr;
-      text-align: left;
-      outline: none;
-    }
-
-    .text-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.12);
-    }
-
-    .status-box {
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-size: 0.84rem;
-      line-height: 1.55;
-      border: 1px solid var(--border-sage);
-      background: rgba(240, 253, 244, 0.9);
-      color: var(--ink-primary);
-    }
-
-    .status-box.ok {
-      border-color: rgba(21, 128, 61, 0.35);
-      background: rgba(220, 252, 231, 0.8);
-      color: #14532d;
-    }
-
-    .status-box.err {
-      border-color: rgba(185, 28, 28, 0.30);
-      background: rgba(254, 242, 242, 0.92);
-      color: #991b1b;
-    }
-
-    .model-list-preview {
-      margin-top: 8px;
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      direction: ltr;
-      text-align: left;
-      color: #14532d;
-      line-height: 1.6;
-      max-height: 110px;
-      overflow-y: auto;
-    }
-
-    .modal-actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-top: 6px;
-      border-top: 1px solid var(--border-sage);
-    }
-
-    .modal-actions-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* Toast */
-    .toast-region {
-      position: fixed;
-      top: calc(var(--topbar-h) + 12px);
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 100;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      pointer-events: none;
-      width: min(92vw, 440px);
-    }
-
-    .toast {
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px;
-      border-radius: 14px;
-      background: #14291c;
-      color: #f0fdf4;
-      font-size: 0.86rem;
-      box-shadow: 0 12px 28px -8px rgba(17, 42, 27, 0.4);
-      animation: toastIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .toast button {
-      appearance: none;
-      border: 1px solid rgba(167, 243, 208, 0.35);
-      background: transparent;
-      color: #bbf7d0;
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-family: var(--font-body);
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    @keyframes toastIn {
-      from { opacity: 0; transform: translateY(-8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .hidden { display: none !important; }
-
-    /* Responsive Breakpoints */
-    @media (max-width: 760px) {
-      .topbar {
-        padding: 0 10px;
-        gap: 8px;
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
       }
-      .model-switcher {
-        display: none;
-      }
-      .mobile-model-select {
-        display: block;
-      }
-      .starter-grid {
-        grid-template-columns: 1fr;
-      }
-      .inspector-grid {
-        grid-template-columns: 1fr;
-        max-height: 460px;
-      }
-      .inspector-files {
-        border-left: none;
-        border-bottom: 1px solid var(--border-sage);
-        max-height: 165px;
-      }
-      .btn-label-desktop {
-        display: none;
-      }
-      .msg-card-assistant {
-        padding: 16px 16px;
-      }
-      .mod-card {
-        padding: 16px;
-      }
-      .workspace-scroll {
-        padding: 14px 12px 24px;
-      }
-      .composer-dock {
-        padding: 6px 10px calc(10px + var(--safe-bottom));
+      50% {
+        box-shadow: 0 0 0 8px rgba(56, 189, 248, 0);
       }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .grass-layer, .thinking-leaf {
-        animation: none !important;
-      }
-      #leaf-canvas {
-        display: none !important;
-      }
-      * {
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
+    /* شريط تمرير أنيق */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
     }
   </style>
-<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
-<body>
-  <!-- 60fps Falling Green Leaves Layer -->
-  <canvas id="leaf-canvas" aria-hidden="true"></canvas>
+</head>
+<body class="min-h-screen bg-navyBg text-slate-100 antialiased selection:bg-goldAccent/30 selection:text-amber-200">
 
-  <!-- Layered Swaying Grass Horizon -->
-  <div class="meadow-floor" aria-hidden="true">
-    <!-- Back Grass Layer -->
-    <svg class="grass-layer grass-back" viewBox="0 0 1440 120" preserveAspectRatio="none">
-      <path fill="#86efac" d="M0,120 L0,92 Q18,52 34,90 Q54,32 72,88 Q98,46 118,92 Q146,28 168,86 Q192,48 214,90 Q242,36 266,89 Q296,52 320,92 Q348,26 376,88 Q402,50 426,90 Q458,34 484,88 Q514,48 540,92 Q568,24 596,88 Q626,54 654,90 Q684,30 714,88 Q744,50 770,92 Q802,32 830,88 Q860,48 886,90 Q918,26 948,88 Q978,52 1006,90 Q1038,34 1066,88 Q1098,46 1124,92 Q1156,28 1184,88 Q1214,50 1242,90 Q1274,30 1304,88 Q1336,48 1366,92 Q1398,36 1424,88 L1440,96 L1440,120 Z"/>
-    </svg>
-    <!-- Middle Grass Layer -->
-    <svg class="grass-layer grass-mid" viewBox="0 0 1440 120" preserveAspectRatio="none">
-      <path fill="#4ade80" d="M0,120 L0,98 Q14,62 28,96 Q44,44 62,96 Q82,58 100,98 Q122,42 142,96 Q164,62 184,96 Q208,38 232,96 Q258,64 282,98 Q308,42 332,96 Q358,58 382,98 Q408,46 434,96 Q460,62 486,98 Q512,38 540,96 Q566,60 592,98 Q620,44 646,96 Q674,58 700,98 Q728,40 756,96 Q784,60 810,98 Q838,44 866,96 Q894,62 920,98 Q948,40 976,96 Q1004,60 1030,98 Q1060,42 1088,96 Q1116,58 1144,98 Q1174,40 1202,96 Q1232,62 1258,98 Q1288,44 1316,96 Q1346,60 1372,98 Q1402,46 1428,96 L1440,100 L1440,120 Z"/>
-    </svg>
-    <!-- Front Intertwined Tufts -->
-    <svg class="grass-layer grass-front" viewBox="0 0 1440 120" preserveAspectRatio="none">
-      <path fill="#16a34a" d="M0,120 L0,104 Q10,74 22,102 Q34,58 48,104 Q66,76 80,102 Q96,60 112,104 Q130,78 148,102 Q166,56 184,104 Q202,74 220,102 Q238,54 256,104 Q276,78 294,102 Q314,58 332,104 Q352,76 370,102 Q390,56 410,104 Q430,76 448,102 Q468,54 488,104 Q508,74 528,102 Q548,58 568,104 Q588,76 608,102 Q628,56 648,104 Q668,74 688,102 Q708,58 728,104 Q748,76 768,102 Q788,54 808,104 Q828,74 848,102 Q868,60 888,104 Q908,76 928,102 Q948,56 968,104 Q988,74 1008,102 Q1028,58 1048,104 Q1068,76 1088,102 Q1108,54 1128,104 Q1148,76 1168,102 Q1188,58 1208,104 Q1228,74 1248,102 Q1268,56 1288,104 Q1308,76 1328,102 Q1348,58 1368,104 Q1388,76 1408,102 Q1426,64 1440,102 L1440,120 Z"/>
-      <path fill="#15803d" d="M0,120 L0,111 Q35,96 72,110 Q118,92 162,110 Q210,94 256,110 Q306,96 356,110 Q412,92 466,110 Q522,96 576,110 Q632,92 688,110 Q744,96 798,110 Q854,92 910,110 Q966,96 1022,110 Q1078,92 1134,110 Q1190,96 1246,110 Q1302,92 1358,110 Q1404,98 1440,110 L1440,120 Z"/>
-    </svg>
-  </div>
-
-  <!-- Toast Region -->
-  <div id="toast-region" class="toast-region" aria-live="polite"></div>
-
-  <!-- Main Application Shell -->
-  <div class="app-shell">
-    <!-- Single-Row Top Bar (3 Balanced Zones) -->
-    <header class="topbar">
-      <div class="topbar-zone">
-        <button id="open-drawer-btn" class="icon-btn" type="button" aria-label="فتح سجل المحادثات" title="السجل">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="4" y1="6" x2="20" y2="6"></line>
-            <line x1="4" y1="12" x2="20" y2="12"></line>
-            <line x1="4" y1="18" x2="14" y2="18"></line>
+  <!-- ==================== الجزء 1: الشريط العلوي ==================== -->
+  <header class="sticky top-0 z-30 border-b border-skyAccent/15 bg-navyBg/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-goldAccent to-amber-600 text-navyBg font-extrabold shadow-md">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span class="btn-label-desktop">السجل</span>
-        </button>
-        <a id="brand-home-btn" href="#home" class="brand-title">مروج الإضافات</a>
-      </div>
-
-      <div class="topbar-zone">
-        <div class="model-switcher" role="group" aria-label="اختيار نموذج Gemini">
-          <button type="button" class="model-seg-btn active" data-model-mode="auto">تلقائي ذكي</button>
-          <button type="button" class="model-seg-btn" data-model-mode="fast">3.5 Flash Lite</button>
-          <button type="button" class="model-seg-btn" data-model-mode="pro">الأقوى المتاح</button>
+        </div>
+        <div>
+          <h1 class="text-sm font-extrabold tracking-tight text-white sm:text-base">
+            بوت الثقافة المالية <span class="text-goldAccent">SPRIX</span>
+          </h1>
+          <p class="text-[11px] text-slate-400">الصف الثاني الثانوي • البكالوريا المصرية</p>
         </div>
       </div>
 
-      <div class="topbar-zone">
-        <button id="new-chat-btn" class="secondary-action-btn" type="button" aria-label="محادثة جديدة" title="محادثة جديدة">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14"></path>
-          </svg>
-          <span class="btn-label-desktop">محادثة جديدة</span>
-        </button>
+      <!-- مؤشر حالة التطبيق -->
+      <div class="flex items-center gap-2 rounded-full border border-skyAccent/30 bg-navyCard px-3 py-1.5 text-xs font-semibold text-skyAccent">
+        <span class="pulse-dot h-2 w-2 rounded-full bg-skyAccent"></span>
+        <span id="statusLabel">جاهز للتوليد</span>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- Scrollable Chat / Home Area -->
-    <main id="workspace-scroll" class="workspace-scroll">
-      <div class="workspace-inner">
-        <!-- Background Task Recovery Banner (shown only if IndexedDB has an unfinished/recent background task) -->
-        <div id="recovery-banner" class="recovery-banner hidden" role="status">
-          <div>
-            <div id="recovery-title" class="recovery-text">توجد مهمة سابقة محفوظة في الخلفية.</div>
-            <div id="recovery-meta" class="recovery-meta"></div>
-          </div>
-          <div class="recovery-actions">
-            <button id="recovery-open-btn" type="button" class="primary-action-btn">عرض النتيجة</button>
-            <button id="recovery-retry-btn" type="button" class="secondary-action-btn hidden">إعادة المحاولة</button>
-            <button id="recovery-dismiss-btn" type="button" class="icon-btn" aria-label="تجاهل">تجاهل</button>
-          </div>
+  <main class="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
+
+    <!-- ==================== الجزء 2: بطاقة بيانات الطالب ==================== -->
+    <section class="glass-card rounded-2xl p-4 sm:p-6">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-goldAccent/15 text-xs font-extrabold text-goldAccent">1</span>
+          <h2 class="text-base font-bold text-white sm:text-lg">بيانات تسجيل الدخول</h2>
+        </div>
+        <span id="saveBadge" class="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300">
+          حفظ تلقائي مفعل
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label for="studentCode" class="mb-1.5 block text-xs font-semibold text-slate-300 sm:text-sm">
+            كود الطالب / اسم المستخدم
+          </label>
+          <input
+            id="studentCode"
+            type="text"
+            autocomplete="username"
+            placeholder="مثال: 202612345"
+            class="w-full rounded-xl border border-slate-700/80 bg-navyBg/80 px-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition focus:border-goldAccent focus:ring-2 focus:ring-goldAccent/25"
+          />
         </div>
 
-        <!-- Pure Empty Home Screen -->
-        <section id="empty-home" class="empty-home" aria-label="الشاشة الرئيسية">
-          <div class="home-emblem" aria-hidden="true">
-            <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
-              <rect x="6" y="6" width="26" height="26" rx="7" fill="#15803d"/>
-              <path d="M12 22c0-6 5-10 13-11-1 8-5 13-11 13-1 0-1.6-.6-2-2Z" fill="#bbf7d0"/>
-              <path d="M12 26c3-4 7-7 13-10" stroke="#14532d" stroke-width="2" stroke-linecap="round"/>
-              <rect x="21" y="21" width="5" height="5" rx="1" fill="#86efac"/>
-            </svg>
-          </div>
-          <div>
-            <h1 class="home-title">اصنع إضافات ماينكرافت بيدروك بوضوح وهدوء</h1>
-            <p class="home-subtitle">
-              صف المود أو الأداة أو الكيان الذي تتخيله، أو ارفع ملف
-              <span dir="ltr">.mcaddon / .mcpack / .zip</span>
-              لإصلاحه وتطويره وتنزيله جاهزاً للعبة.
-            </p>
-          </div>
-
-          <div class="starter-grid">
-            <button type="button" class="starter-card" data-starter="sword">
-              <h2 class="starter-card-title">سيف البرق السماوي</h2>
-              <p class="starter-card-desc">إضافة كاملة (BP + RP) مع Script API لإطلاق صاعقة عند الضرب وتبريد ذكي.</p>
-            </button>
-            <button type="button" class="starter-card" data-starter="mining">
-              <h2 class="starter-card-title">معول التعدين المتسلسل</h2>
-              <p class="starter-card-desc">نظام Vein Miner يكسر عرق الخام بالكامل باستخدام @minecraft/server.</p>
-            </button>
-            <button type="button" class="starter-card" data-starter="guardian">
-              <h2 class="starter-card-title">حارس المرج المخصص</h2>
-              <p class="starter-card-desc">كيان جديد بسلوك قتالي ذكي ومكونات JSON محدثة للإصدار 1.21.</p>
-            </button>
-            <button type="button" class="starter-card" data-starter="upload">
-              <h2 class="starter-card-title">إصلاح أو تطوير مود حالي</h2>
-              <p class="starter-card-desc">ارفع حزمة .mcaddon أو .mcpack أو .zip لتحليل الأخطاء وإعادة بنائها.</p>
-            </button>
-          </div>
-
-          <button id="home-download-html-btn" type="button" class="secondary-action-btn" aria-label="تنزيل التطبيق كملف HTML واحد">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            <span>تنزيل التطبيق (index.html)</span>
-          </button>
-        </section>
-
-        <!-- Active Conversation Feed -->
-        <section id="message-list" class="message-list hidden" aria-label="المحادثة"></section>
-      </div>
-    </main>
-
-    <!-- Spacious Bottom Chat Input Dock -->
-    <footer class="composer-dock">
-      <div class="composer-shell">
-        <div id="attachment-strip" class="attachment-strip hidden">
-          <div class="attachment-info">
-            <span id="attachment-name" class="attachment-name"></span>
-            <span id="attachment-meta" class="attachment-meta"></span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <button id="preview-upload-btn" type="button" class="secondary-action-btn" style="min-height:36px;padding:0 10px;font-size:0.78rem;">عرض الملفات</button>
-            <button id="remove-upload-btn" type="button" class="icon-btn" style="min-width:36px;min-height:36px;" aria-label="إزالة الملف المرفق" title="إزالة">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <textarea
-          id="chat-input"
-          class="composer-textarea"
-          rows="1"
-          placeholder="اكتب فكرة الإضافة أو اطلب تعديل ملف مرفق... (مثال: اصنع عصا شفاء تمنح تجدد الصحة حول اللاعب)"
-          aria-label="رسالتك إلى مهندس إضافات ماينكرافت"
-        ></textarea>
-
-        <div class="composer-toolbar">
-          <div class="composer-tools-right">
-            <input id="addon-file-input" type="file" accept=".mcaddon,.mcpack,.zip,application/zip,application/octet-stream" class="hidden" />
-            <button id="upload-btn" type="button" class="icon-btn" aria-label="رفع ملف mcaddon أو mcpack أو zip" title="رفع مود (.mcaddon / .mcpack / .zip)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="17 8 12 3 7 8"></polyline>
-                <line x1="12" y1="3" x2="12" y2="15"></line>
+        <div>
+          <label for="studentPassword" class="mb-1.5 block text-xs font-semibold text-slate-300 sm:text-sm">
+            كلمة المرور
+          </label>
+          <div class="relative">
+            <input
+              id="studentPassword"
+              type="password"
+              autocomplete="current-password"
+              placeholder="أدخل كلمة المرور"
+              class="w-full rounded-xl border border-slate-700/80 bg-navyBg/80 px-4 py-3 pl-12 text-sm text-white placeholder-slate-500 outline-none transition focus:border-goldAccent focus:ring-2 focus:ring-goldAccent/25"
+            />
+            <button
+              type="button"
+              id="togglePasswordBtn"
+              aria-label="إظهار أو إخفاء كلمة المرور"
+              class="absolute left-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-goldAccent"
+            >
+              <svg id="eyeIcon" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
               </svg>
-              <span class="btn-label-desktop" style="font-size:0.82rem;">رفع مود</span>
             </button>
-
-            <select id="mobile-model-select" class="mobile-model-select" aria-label="نموذج Gemini">
-              <option value="auto">تلقائي ذكي</option>
-              <option value="fast">3.5 Flash Lite</option>
-              <option value="pro">الأقوى المتاح</option>
-            </select>
           </div>
-
-          <button id="send-btn" type="button" class="send-btn" aria-label="إرسال الرسالة">
-            <span id="send-btn-text">إرسال</span>
-            <svg id="send-btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="22" y1="2" x2="11" y2="13"></line>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-            </svg>
-          </button>
         </div>
       </div>
-    </footer>
-  </div>
 
-  <!-- Collapsible Side Drawer (السجل) -->
-  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
-  <aside id="history-drawer" class="history-drawer" aria-label="سجل المحادثات" aria-hidden="true">
-    <div class="drawer-header">
-      <h2 class="drawer-title">السجل</h2>
-      <button id="close-drawer-btn" type="button" class="icon-btn" aria-label="إغلاق السجل">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-
-    <div class="drawer-controls">
-      <button id="drawer-new-chat-btn" type="button" class="primary-action-btn" style="width:100%;">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        <span>محادثة جديدة</span>
-      </button>
-      <button id="drawer-download-html-btn" type="button" class="secondary-action-btn" style="width:100%;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="7 10 12 15 17 10"></polyline>
-          <line x1="12" y1="15" x2="12" y2="3"></line>
-        </svg>
-        <span>تنزيل التطبيق (index.html)</span>
-      </button>
-      <input id="history-search" type="search" class="drawer-search" placeholder="ابحث في المحادثات المحفوظة..." aria-label="بحث في السجل" />
-    </div>
-
-    <div id="drawer-list" class="drawer-list"></div>
-
-    <div class="drawer-footer">
-      <span id="history-count-label" style="font-size:0.78rem;color:var(--ink-muted);font-variant-numeric:tabular-nums;">0 محادثة</span>
-      <button id="clear-history-btn" type="button" class="ghost-danger-btn">مسح الكل</button>
-    </div>
-  </aside>
-
-  <!-- Uploaded Archive Preview Modal -->
-  <div id="archive-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="archive-modal-title" aria-hidden="true">
-    <div class="modal-panel" style="max-width:680px;">
-      <div class="modal-header">
-        <h2 id="archive-modal-title" class="modal-title">ملفات الحزمة المرفقة</h2>
-        <button id="close-archive-modal-btn" type="button" class="icon-btn" aria-label="إغلاق">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <span>يتم حفظ البيانات محليًا في متصفحك (<code class="text-skyAccent">localStorage</code>) ولا تُرسل لأي خادم.</span>
+        <button
+          type="button"
+          id="clearCredentialsBtn"
+          class="font-semibold text-rose-400 transition hover:text-rose-300"
+        >
+          مسح البيانات المحفوظة
         </button>
       </div>
-      <div id="archive-modal-summary" style="font-size:0.84rem;color:var(--ink-muted);font-variant-numeric:tabular-nums;"></div>
-      <div id="archive-modal-list" style="max-height:55dvh;overflow-y:auto;border:1px solid var(--border-sage);border-radius:12px;padding:10px;background:#fff;direction:ltr;text-align:left;font-family:var(--font-mono);font-size:0.78rem;line-height:1.75;"></div>
-      <div class="modal-actions" style="justify-content:flex-end;">
-        <button id="archive-modal-done-btn" type="button" class="primary-action-btn">تم</button>
-      </div>
-    </div>
-  </div>
+    </section>
 
+    <!-- ==================== الجزء 3: قائمة الوحدات الستة (22 درسًا) ==================== -->
+    <section class="glass-card rounded-2xl p-4 sm:p-6">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-skyAccent/15 text-xs font-extrabold text-skyAccent">2</span>
+          <h2 class="text-base font-bold text-white sm:text-lg">اختيار نقطة البداية (6 وحدات • 22 درسًا)</h2>
+        </div>
+        <div class="rounded-xl border border-goldAccent/30 bg-goldAccent/10 px-3 py-1.5 text-xs font-bold text-goldAccent">
+          البداية: درس رقم <span id="selectedLessonBadge">1</span>
+        </div>
+      </div>
+
+      <!-- تبويبات الوحدات -->
+      <div id="unitsTabs" class="mb-4 flex gap-2 overflow-x-auto pb-2"></div>
+
+      <!-- قائمة دروس الوحدة النشطة -->
+      <div id="lessonsList" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
+
+      <!-- إعداد التأخير الزمني للبوت -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-navyBg/70 p-3.5">
+        <div>
+          <p class="text-xs font-bold text-slate-200 sm:text-sm">الفاصل الزمني بين الخطوات داخل المنصة</p>
+          <p class="text-[11px] text-slate-400">يُفضل 2 إلى 4 ثوانٍ لتجنب تعليق واجهة المنصة</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input
+            id="delaySeconds"
+            type="range"
+            min="1"
+            max="8"
+            value="3"
+            class="w-28 accent-amber-500"
+          />
+          <span id="delayValue" class="min-w-[3.2rem] rounded-lg bg-navyCard px-2.5 py-1 text-center text-xs font-bold text-skyAccent">
+            3 ث
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== الجزء 4: الأزرار الرئيسية ومعاينة الكود ==================== -->
+    <section class="glass-card rounded-2xl p-4 sm:p-6">
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <button
+          type="button"
+          id="generateCopyBtn"
+          class="gold-btn flex flex-1 items-center justify-center gap-2.5 rounded-xl px-5 py-4 text-sm font-extrabold sm:text-base"
+        >
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>تجهيز ونسخ كود البوت التلقائي</span>
+        </button>
+
+        <a
+          id="openPlatformBtn"
+          href="https://learning-square.sprix.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex items-center justify-center gap-2 rounded-xl border border-skyAccent/40 bg-skyAccent/10 px-5 py-4 text-sm font-bold text-skyAccent transition hover:bg-skyAccent/20 sm:w-auto"
+        >
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+          <span>فتح منصة الثقافة المالية</span>
+        </a>
+      </div>
+
+      <!-- رسالة تنبيه داخلية بديلة لـ alert() -->
+      <div
+        id="feedbackBox"
+        class="mt-4 hidden rounded-xl border px-4 py-3 text-xs font-semibold sm:text-sm"
+        role="status"
+      ></div>
+
+      <!-- صندوق معاينة كود Bookmarklet -->
+      <div class="mt-4">
+        <div class="mb-1.5 flex items-center justify-between text-xs text-slate-400">
+          <span>معاينة كود Bookmarklet المولّد (يبدأ بـ <code class="text-goldAccent">javascript:</code>)</span>
+          <span id="codeLengthBadge">0 حرف</span>
+        </div>
+        <textarea
+          id="bookmarkletPreview"
+          rows="4"
+          readonly
+          dir="ltr"
+          class="w-full rounded-xl border border-slate-800 bg-navyBg/90 p-3 font-mono text-xs text-skyAccent/90 outline-none"
+          placeholder="اضغط على زر (تجهيز ونسخ كود البوت التلقائي) لتوليد الكود هنا..."
+        ></textarea>
+      </div>
+    </section>
+
+    <!-- ==================== الجزء 5: تعليمات التشغيل في 3 خطوات ==================== -->
+    <section class="glass-card rounded-2xl p-4 sm:p-6">
+      <div class="mb-4 flex items-center gap-2.5">
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-xs font-extrabold text-emerald-300">3</span>
+        <h2 class="text-base font-bold text-white sm:text-lg">طريقة التشغيل السريعة على الهاتف (3 خطوات)</h2>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="rounded-xl border border-slate-800 bg-navyBg/70 p-4">
+          <div class="mb-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-goldAccent text-xs font-extrabold text-navyBg">1</div>
+          <h3 class="text-sm font-bold text-white">توليد ونسخ الكود</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-400">
+            أدخل بياناتك واختر الدرس، ثم اضغط على «تجهيز ونسخ كود البوت التلقائي» ليُنسخ إلى الحافظة.
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-slate-800 bg-navyBg/70 p-4">
+          <div class="mb-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-skyAccent text-xs font-extrabold text-navyBg">2</div>
+          <h3 class="text-sm font-bold text-white">فتح المنصة</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-400">
+            افتح منصة SPRIX Learning Square في متصفح الهاتف، ثم افتح شريط العنوان واكتب <code class="text-goldAccent">javascript:</code> والصق الكود.
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-slate-800 bg-navyBg/70 p-4">
+          <div class="mb-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-400 text-xs font-extrabold text-navyBg">3</div>
+          <h3 class="text-sm font-bold text-white">المتابعة والإيقاف</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-400">
+            سيبدأ البوت بتسجيل الدخول والتنقل وحل الأسئلة مع نافذة عائمة (Mini-HUD) تحتوي على زر إيقاف فوري.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== الجزء 6: منطق التطبيق وتوليد الكود ==================== -->
   <script>
     (function () {
       'use strict';
 
-      /* =====================================================================
-         1. CONSTANTS & CONFIGURATION
-         ===================================================================== */
+      // بيانات الوحدات الستة (22 درسًا) للصف الثاني الثانوي - الثقافة المالية
+      const CURRICULUM_UNITS = [
+        {
+          id: 1,
+          title: 'الوحدة 1: أساسيات المال',
+          lessons: [
+            { num: 1, name: 'مفهوم الثقافة المالية وأهميتها' },
+            { num: 2, name: 'نشأة النقود ووظائفها' },
+            { num: 3, name: 'القيمة الزمنية للنقود' },
+            { num: 4, name: 'التضخم وتأثيره على المدخرات' },
+          ],
+        },
+        {
+          id: 2,
+          title: 'الوحدة 2: الميزانية والادخار',
+          lessons: [
+            { num: 5, name: 'إعداد الميزانية الشخصية' },
+            { num: 6, name: 'الفرق بين الاحتياجات والرغبات' },
+            { num: 7, name: 'استراتيجيات الادخار الذكي' },
+            { num: 8, name: 'صندوق الطوارئ والأهداف المالية' },
+          ],
+        },
+        {
+          id: 3,
+          title: 'الوحدة 3: البنوك والائتمان',
+          lessons: [
+            { num: 9, name: 'أنواع الحسابات البنكية' },
+            { num: 10, name: 'البطاقات الائتمانية والخصم المباشر' },
+            { num: 11, name: 'القروض والفوائد وإدارة الديون' },
+            { num: 12, name: 'التصنيف الائتماني والمسؤولية' },
+          ],
+        },
+        {
+          id: 4,
+          title: 'الوحدة 4: الاستثمار والأسواق',
+          lessons: [
+            { num: 13, name: 'مبادئ الاستثمار والمخاطرة' },
+            { num: 14, name: 'الأسهم والسندات وصناديق الاستثمار' },
+            { num: 15, name: 'تنويع المحفظة الاستثمارية' },
+          ],
+        },
+        {
+          id: 5,
+          title: 'الوحدة 5: التكنولوجيا المالية',
+          lessons: [
+            { num: 16, name: 'المحافظ الإلكترونية والمدفوعات الرقمية' },
+            { num: 17, name: 'الأمن السيبراني وحماية البيانات المالية' },
+            { num: 18, name: 'الاحتيال المالي وكيفية تجنبه' },
+            { num: 19, name: 'مستقبل الخدمات المصرفية الرقمية' },
+          ],
+        },
+        {
+          id: 6,
+          title: 'الوحدة 6: ريادة الأعمال والضرائب',
+          lessons: [
+            { num: 20, name: 'تأسيس مشروع ناشئ ودراسة الجدوى' },
+            { num: 21, name: 'الضرائب ودورها في الاقتصاد الوطني' },
+            { num: 22, name: 'التأمين وإدارة المخاطر الحياتية' },
+          ],
+        },
+      ];
+
       const STORAGE_KEYS = {
-        modelMode: 'murooj_model_mode',
-        chatsBackup: 'murooj_chats_backup_v1'
+        code: 'sprix_bot_student_code',
+        password: 'sprix_bot_student_password',
+        lesson: 'sprix_bot_selected_lesson',
+        unit: 'sprix_bot_selected_unit',
+        delay: 'sprix_bot_delay_sec',
       };
 
-      const MODEL_PRIMARY = 'gemini-3.5-flash-lite';
-      const RETRY_MAX_ATTEMPTS = 3;
-      const RETRY_BASE_DELAY_MS = 2000;
+      // عناصر DOM
+      const studentCodeEl = document.getElementById('studentCode');
+      const studentPasswordEl = document.getElementById('studentPassword');
+      const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+      const clearCredentialsBtn = document.getElementById('clearCredentialsBtn');
+      const unitsTabsEl = document.getElementById('unitsTabs');
+      const lessonsListEl = document.getElementById('lessonsList');
+      const selectedLessonBadgeEl = document.getElementById('selectedLessonBadge');
+      const delaySecondsEl = document.getElementById('delaySeconds');
+      const delayValueEl = document.getElementById('delayValue');
+      const generateCopyBtn = document.getElementById('generateCopyBtn');
+      const feedbackBoxEl = document.getElementById('feedbackBox');
+      const bookmarkletPreviewEl = document.getElementById('bookmarkletPreview');
+      const codeLengthBadgeEl = document.getElementById('codeLengthBadge');
+      const statusLabelEl = document.getElementById('statusLabel');
+      const saveBadgeEl = document.getElementById('saveBadge');
 
-      const DB_NAME = 'MuroojMeadowDB';
-      const DB_VERSION = 1;
+      let activeUnitId = 1;
+      let selectedLessonNum = 1;
 
-      const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
-      const MAX_ZIP_FILES = 260;
-      const MAX_CONTEXT_CHARS = 120000;
+      function showFeedback(message, type) {
+        feedbackBoxEl.classList.remove(
+          'hidden',
+          'border-emerald-500/40',
+          'bg-emerald-500/15',
+          'text-emerald-200',
+          'border-amber-500/40',
+          'bg-amber-500/15',
+          'text-amber-200',
+          'border-rose-500/40',
+          'bg-rose-500/15',
+          'text-rose-200'
+        );
 
-      const SYSTEM_INSTRUCTION = [
-        'أنت مهندس معماري خبير في تطوير إضافات ماينكرافت بيدروك (Minecraft Bedrock Add-ons) وواجهة Script API (@minecraft/server, @minecraft/server-ui).',
-        'تواصل دائماً بلغة عربية واضحة ومنظمة ومختصرة، بينما تكون جميع الأكواد والمسارات وأسماء الملفات بالإنجليزية الصحيحة وباتجاه LTR.',
-        'التزم بمعايير ماينكرافت بيدروك الحديثة (الإصدارات 1.21.x):',
-        '- استخدم UUID v4 صالحة ومختلفة لكل حزمة ولكل وحدة (module) ولكل تبعية (dependency).',
-        '- اربط حزمة السلوك (BP) وحزمة الموارد (RP) عبر قسم dependencies في manifest.json.',
-        '- ضع format_version حديثاً ومتوافقاً (مثل "1.21.40" للعناصر والكيانات و"2" للـ manifest.json).',
-        '- في Script API، استخدم module type "script" مع entry: "scripts/main.js" واعتمادية @minecraft/server بإصدار مستقر متوافق (مثل "1.14.0" أو "1.15.0").',
-        '- لا تستخدم أحداثاً قديمة مهجورة مثل tick أو beforeChat؛ استخدم system.runInterval و world.beforeEvents و world.afterEvents.',
-        'عندما يطلب المستخدم إنشاء إضافة أو تعديل إضافة أو إصلاح حزمة مرفقة، يجب أن تُدرج شرحاً عربياً مختصراً ثم تضع الحزمة الكاملة داخل كتلة كود واحدة موسومة بـ ```mcaddon-json تحتوي JSON صالحاً بهذا الشكل الدقيق:',
-        '```mcaddon-json',
-        '{',
-        '  "name": "اسم الإضافة بالعربية",',
-        '  "nameEn": "AddonSlugName",',
-        '  "description": "وصف موجز للإضافة بالعربية",',
-        '  "version": [1, 0, 0],',
-        '  "minEngineVersion": [1, 21, 0],',
-        '  "scriptApiVersion": "1.14.0",',
-        '  "features": ["ميزة 1", "ميزة 2"],',
-        '  "iconStyle": "sword|leaf|gem|pickaxe|shield|potion",',
-        '  "iconPalette": { "bg": "#14532d", "primary": "#4ade80", "accent": "#fef08a", "dark": "#052e16" },',
-        '  "files": [',
-        '    { "path": "BP/manifest.json", "content": "..." },',
-        '    { "path": "BP/scripts/main.js", "content": "..." },',
-        '    { "path": "RP/manifest.json", "content": "..." }',
-        '  ]',
-        '}',
-        '```',
-        'تأكد من أن كل content داخل files هو نص JSON أو JavaScript سليم بدون أخطاء فاصلة زائدة، وأن ملفات BP وRP تبدأ بالمسار BP/ أو RP/.',
-        'إذا أرفق المستخدم ملف .mcaddon أو .mcpack أو .zip وطلب تعديلاً أو إصلاحاً، أعد الملفات المعدلة والجديدة مع الإشارة إلى الإصلاحات التي أجريتها؛ وسيتم دمج الأصول الثنائية (مثل الصور والأصوات) تلقائياً.'
-      ].join('\n');
-
-      const STARTER_PROMPTS = {
-        sword: 'اصنع لي إضافة ماينكرافت بيدروك كاملة (.mcaddon) باسم "سيف البرق السماوي" مع حزمة سلوك BP وحزمة موارد RP و Script API (@minecraft/server): عند ضرب عدو بالسيف تستدعي صاعقة برق مع نظام تبريد (Cooldown) مدته 4 ثوانٍ ورسالة action bar للاعب بالوقت المتبقي.',
-        mining: 'اصنع إضافة ماينكرافت بيدروك كاملة باستخدام Script API باسم "معول التعدين المتسلسل" (Vein Miner) بحيث عند تكسير أي خام أثناء الانحناء (Sneaking) تنكسر جميع كتل الخام المجاورة المتصلة تلقائياً حتى 24 كتلة مع تقليل متانة المعول بشكل واقعي.',
-        guardian: 'اصنع إضافة ماينكرافت بيدروك كاملة (BP + RP) لكيان مخصص باسم "حارس المرج" يدافع عن القرى، يهاجم الوحوش القريبة، ويمتلك صحة مرتفعة مع مكونات JSON متوافقة مع إصدار 1.21 وملفات النصوص en_US.lang و ar_SA.lang.',
-        upload: '__TRIGGER_UPLOAD__'
-      };
-
-      const IVY_SVG = '<svg class="ivy-corner %POS%" viewBox="0 0 72 72" fill="none" aria-hidden="true">' +
-        '<path d="M70 4 C54 6, 42 14, 34 26 C26 38, 16 44, 4 50" stroke="#15803d" stroke-opacity="0.48" stroke-width="1.6" stroke-linecap="round"/>' +
-        '<path d="M56 10 C50 22, 42 28, 30 30" stroke="#16a34a" stroke-opacity="0.40" stroke-width="1.2" stroke-linecap="round"/>' +
-        '<path d="M63 5 C65 12, 60 17, 54 15 C54 9, 58 6, 63 5Z" fill="#4ade80" fill-opacity="0.62"/>' +
-        '<path d="M47 13 C48 20, 42 24, 36 22 C37 16, 41 13, 47 13Z" fill="#22c55e" fill-opacity="0.52"/>' +
-        '<path d="M32 28 C33 35, 27 39, 21 37 C22 31, 26 28, 32 28Z" fill="#86efac" fill-opacity="0.68"/>' +
-        '<path d="M18 42 C18 48, 12 52, 7 50 C8 44, 12 41, 18 42Z" fill="#22c55e" fill-opacity="0.48"/>' +
-        '<path d="M52 20 C58 21, 61 26, 58 31 C52 29, 50 25, 52 20Z" fill="#16a34a" fill-opacity="0.42"/>' +
-        '</svg>';
-
-      /* =====================================================================
-         2. APPLICATION STATE
-         ===================================================================== */
-      const state = {
-        chats: [],
-        activeChat: null, // ALWAYS null on load -> Pure Empty Home Screen
-        modelMode: localStorage.getItem(STORAGE_KEYS.modelMode) || 'auto',
-        uploadedArchive: null, // { fileName, size, files: [...], binaryAssets: [...], summary, manifests, packTypes }
-        isGenerating: false,
-        activeAbortController: null,
-        activeTaskId: null,
-        pendingRecoveryTask: null,
-        clearHistoryArmed: false,
-        clearHistoryTimer: null,
-        pendingDeleteChatId: null,
-        pendingDeleteTimer: null,
-        inspectorState: new Map(), // modId -> { open, selectedPath }
-        db: null
-      };
-
-      /* =====================================================================
-         3. DOM REFERENCES
-         ===================================================================== */
-      const el = {
-        leafCanvas: document.getElementById('leaf-canvas'),
-        toastRegion: document.getElementById('toast-region'),
-        brandHomeBtn: document.getElementById('brand-home-btn'),
-        openDrawerBtn: document.getElementById('open-drawer-btn'),
-        closeDrawerBtn: document.getElementById('close-drawer-btn'),
-        drawerBackdrop: document.getElementById('drawer-backdrop'),
-        historyDrawer: document.getElementById('history-drawer'),
-        drawerNewChatBtn: document.getElementById('drawer-new-chat-btn'),
-        historySearch: document.getElementById('history-search'),
-        drawerList: document.getElementById('drawer-list'),
-        historyCountLabel: document.getElementById('history-count-label'),
-        clearHistoryBtn: document.getElementById('clear-history-btn'),
-        newChatBtn: document.getElementById('new-chat-btn'),
-        modelSegBtns: document.querySelectorAll('.model-seg-btn'),
-        mobileModelSelect: document.getElementById('mobile-model-select'),
-        workspaceScroll: document.getElementById('workspace-scroll'),
-        recoveryBanner: document.getElementById('recovery-banner'),
-        recoveryTitle: document.getElementById('recovery-title'),
-        recoveryMeta: document.getElementById('recovery-meta'),
-        recoveryOpenBtn: document.getElementById('recovery-open-btn'),
-        recoveryRetryBtn: document.getElementById('recovery-retry-btn'),
-        recoveryDismissBtn: document.getElementById('recovery-dismiss-btn'),
-        emptyHome: document.getElementById('empty-home'),
-        homeDownloadHtmlBtn: document.getElementById('home-download-html-btn'),
-        drawerDownloadHtmlBtn: document.getElementById('drawer-download-html-btn'),
-        messageList: document.getElementById('message-list'),
-        attachmentStrip: document.getElementById('attachment-strip'),
-        attachmentName: document.getElementById('attachment-name'),
-        attachmentMeta: document.getElementById('attachment-meta'),
-        previewUploadBtn: document.getElementById('preview-upload-btn'),
-        removeUploadBtn: document.getElementById('remove-upload-btn'),
-        chatInput: document.getElementById('chat-input'),
-        addonFileInput: document.getElementById('addon-file-input'),
-        uploadBtn: document.getElementById('upload-btn'),
-        sendBtn: document.getElementById('send-btn'),
-        sendBtnText: document.getElementById('send-btn-text'),
-        sendBtnIcon: document.getElementById('send-btn-icon'),
-        archiveModalBackdrop: document.getElementById('archive-modal-backdrop'),
-        closeArchiveModalBtn: document.getElementById('close-archive-modal-btn'),
-        archiveModalSummary: document.getElementById('archive-modal-summary'),
-        archiveModalList: document.getElementById('archive-modal-list'),
-        archiveModalDoneBtn: document.getElementById('archive-modal-done-btn')
-      };
-
-      /* =====================================================================
-         4. UTILITIES (UUID, Safe Paths, Escaping, Formatting, Toast)
-         ===================================================================== */
-      function generateUUID() {
-        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-          return window.crypto.randomUUID();
-        }
-        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-          const r = (Math.random() * 16) | 0;
-          const v = c === 'x' ? r : (r & 0x3) | 0x8;
-          return v.toString(16);
-        });
-      }
-
-      function escapeHtml(str) {
-        return String(str == null ? '' : str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function sanitizeZipPath(rawPath) {
-        if (typeof rawPath !== 'string') return null;
-        let cleaned = rawPath.replace(/\\/g, '/').replace(/[\u0000-\u001F\u007F]/g, '').trim();
-        cleaned = cleaned.replace(/^\/+/, '');
-        if (!cleaned) return null;
-        const parts = cleaned.split('/');
-        const safe = [];
-        for (let i = 0; i < parts.length; i++) {
-          const seg = parts[i].trim();
-          if (!seg || seg === '.') continue;
-          if (seg === '..') return null; // reject traversal
-          safe.push(seg);
-        }
-        return safe.length ? safe.join('/') : null;
-      }
-
-      function formatBytes(bytes) {
-        if (!Number.isFinite(bytes) || bytes < 1024) return Math.max(0, Math.round(bytes || 0)) + ' B';
-        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-      }
-
-      function formatTimeShort(ts) {
-        try {
-          const d = new Date(ts);
-          return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-        } catch (_) {
-          return '';
-        }
-      }
-
-      function formatDateRelative(ts) {
-        const diff = Date.now() - ts;
-        if (diff < 60 * 1000) return 'الآن';
-        if (diff < 60 * 60 * 1000) return 'منذ ' + Math.floor(diff / 60000) + ' د';
-        if (diff < 24 * 60 * 60 * 1000) return 'منذ ' + Math.floor(diff / 3600000) + ' س';
-        try {
-          return new Date(ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
-        } catch (_) {
-          return '';
-        }
-      }
-
-      function showToast(message, actionLabel, onAction, timeoutMs) {
-        const node = document.createElement('div');
-        node.className = 'toast';
-        const span = document.createElement('span');
-        span.textContent = message;
-        node.appendChild(span);
-        if (actionLabel && typeof onAction === 'function') {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = actionLabel;
-          btn.addEventListener('click', function () {
-            onAction();
-            node.remove();
-          });
-          node.appendChild(btn);
-        }
-        el.toastRegion.appendChild(node);
-        setTimeout(function () {
-          if (node.parentNode) node.remove();
-        }, timeoutMs || 3800);
-      }
-
-      function copyTextSafe(text) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          return navigator.clipboard.writeText(text).catch(function () {
-            return fallbackCopy(text);
-          });
-        }
-        return fallbackCopy(text);
-      }
-
-      function fallbackCopy(text) {
-        return new Promise(function (resolve) {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.focus();
-          ta.select();
-          try { document.execCommand('copy'); } catch (_) {}
-          ta.remove();
-          resolve();
-        });
-      }
-
-      function isAndroidWebView() {
-        const ua = navigator.userAgent || '';
-        return /\bwv\b/i.test(ua) || (/Android/i.test(ua) && /Version\/\d+\.\d+/i.test(ua));
-      }
-
-      function slugifyFileName(name) {
-        const cleaned = String(name || 'meadow-addon')
-          .toLowerCase()
-          .replace(/[^a-z0-9-_]+/g, '-')
-          .replace(/^-+|-+$/g, '')
-          .slice(0, 48);
-        return cleaned || 'meadow-addon';
-      }
-
-      /* =====================================================================
-         5. AMBIENT FALLING GREEN LEAVES (60fps Canvas, Pause on Hidden)
-         ===================================================================== */
-      function initFallingLeaves() {
-        const canvas = el.leafCanvas;
-        if (!canvas || !canvas.getContext) return;
-        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduced) return;
-
-        const ctx = canvas.getContext('2d');
-        let width = 0;
-        let height = 0;
-        let rafId = null;
-        let paused = false;
-
-        const LEAF_COUNT = 12;
-        const leaves = [];
-        const colors = ['#4ade80', '#22c55e', '#86efac', '#16a34a', '#a3e635'];
-
-        function resize() {
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          width = window.innerWidth;
-          height = window.innerHeight;
-          canvas.width = Math.floor(width * dpr);
-          canvas.height = Math.floor(height * dpr);
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        }
-
-        function createLeaf(randomY) {
-          return {
-            x: Math.random() * (width + 120) - 60,
-            y: randomY ? Math.random() * height : -24 - Math.random() * 60,
-            size: 6 + Math.random() * 7,
-            speedY: 0.35 + Math.random() * 0.55,
-            driftX: (Math.random() - 0.3) * 0.38,
-            swayAmp: 14 + Math.random() * 20,
-            swayFreq: 0.008 + Math.random() * 0.008,
-            phase: Math.random() * Math.PI * 2,
-            rot: Math.random() * Math.PI * 2,
-            rotSpeed: (Math.random() - 0.5) * 0.022,
-            opacity: 0.24 + Math.random() * 0.36,
-            color: colors[Math.floor(Math.random() * colors.length)]
-          };
-        }
-
-        resize();
-        for (let i = 0; i < LEAF_COUNT; i++) leaves.push(createLeaf(true));
-
-        let tick = 0;
-        function draw() {
-          if (paused) return;
-          tick++;
-          ctx.clearRect(0, 0, width, height);
-          for (let i = 0; i < leaves.length; i++) {
-            const l = leaves[i];
-            l.y += l.speedY;
-            l.x += l.driftX + Math.sin(tick * l.swayFreq + l.phase) * 0.45;
-            l.rot += l.rotSpeed;
-
-            if (l.y > height + 30 || l.x < -80 || l.x > width + 80) {
-              leaves[i] = createLeaf(false);
-              continue;
-            }
-
-            ctx.save();
-            ctx.translate(l.x, l.y);
-            ctx.rotate(l.rot);
-            ctx.globalAlpha = l.opacity;
-            ctx.fillStyle = l.color;
-            ctx.beginPath();
-            ctx.moveTo(0, -l.size);
-            ctx.quadraticCurveTo(l.size * 0.85, -l.size * 0.1, 0, l.size);
-            ctx.quadraticCurveTo(-l.size * 0.85, -l.size * 0.1, 0, -l.size);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.strokeStyle = 'rgba(20, 83, 45, 0.32)';
-            ctx.lineWidth = 0.7;
-            ctx.beginPath();
-            ctx.moveTo(0, -l.size * 0.7);
-            ctx.lineTo(0, l.size * 0.75);
-            ctx.stroke();
-            ctx.restore();
-          }
-          rafId = requestAnimationFrame(draw);
-        }
-
-        window.addEventListener('resize', resize, { passive: true });
-        document.addEventListener('visibilitychange', function () {
-          if (document.hidden) {
-            paused = true;
-            if (rafId) cancelAnimationFrame(rafId);
-            rafId = null;
-          } else {
-            paused = false;
-            if (!rafId) rafId = requestAnimationFrame(draw);
-          }
-        });
-
-        rafId = requestAnimationFrame(draw);
-      }
-
-      /* =====================================================================
-         6. INDEXEDDB PERSISTENCE (Chats & Background Active Tasks)
-         ===================================================================== */
-      function openDatabase() {
-        return new Promise(function (resolve) {
-          if (!window.indexedDB) {
-            resolve(null);
-            return;
-          }
-          try {
-            const req = indexedDB.open(DB_NAME, DB_VERSION);
-            req.onupgradeneeded = function (evt) {
-              const db = evt.target.result;
-              if (!db.objectStoreNames.contains('chats')) {
-                const cs = db.createObjectStore('chats', { keyPath: 'id' });
-                cs.createIndex('updatedAt', 'updatedAt', { unique: false });
-              }
-              if (!db.objectStoreNames.contains('activeTasks')) {
-                db.createObjectStore('activeTasks', { keyPath: 'taskId' });
-              }
-            };
-            req.onsuccess = function () {
-              state.db = req.result;
-              resolve(req.result);
-            };
-            req.onerror = function () {
-              resolve(null);
-            };
-          } catch (_) {
-            resolve(null);
-          }
-        });
-      }
-
-      function idbPut(storeName, value) {
-        return new Promise(function (resolve) {
-          if (!state.db) {
-            if (storeName === 'chats') syncChatsLocalBackup();
-            resolve(false);
-            return;
-          }
-          try {
-            const tx = state.db.transaction(storeName, 'readwrite');
-            tx.objectStore(storeName).put(value);
-            tx.oncomplete = function () {
-              if (storeName === 'chats') syncChatsLocalBackup();
-              resolve(true);
-            };
-            tx.onerror = function () { resolve(false); };
-          } catch (_) {
-            resolve(false);
-          }
-        });
-      }
-
-      function idbDelete(storeName, key) {
-        return new Promise(function (resolve) {
-          if (!state.db) {
-            if (storeName === 'chats') syncChatsLocalBackup();
-            resolve(false);
-            return;
-          }
-          try {
-            const tx = state.db.transaction(storeName, 'readwrite');
-            tx.objectStore(storeName).delete(key);
-            tx.oncomplete = function () {
-              if (storeName === 'chats') syncChatsLocalBackup();
-              resolve(true);
-            };
-            tx.onerror = function () { resolve(false); };
-          } catch (_) {
-            resolve(false);
-          }
-        });
-      }
-
-      function idbClear(storeName) {
-        return new Promise(function (resolve) {
-          if (!state.db) {
-            if (storeName === 'chats') localStorage.removeItem(STORAGE_KEYS.chatsBackup);
-            resolve(false);
-            return;
-          }
-          try {
-            const tx = state.db.transaction(storeName, 'readwrite');
-            tx.objectStore(storeName).clear();
-            tx.oncomplete = function () {
-              if (storeName === 'chats') localStorage.removeItem(STORAGE_KEYS.chatsBackup);
-              resolve(true);
-            };
-            tx.onerror = function () { resolve(false); };
-          } catch (_) {
-            resolve(false);
-          }
-        });
-      }
-
-      function idbGetAll(storeName) {
-        return new Promise(function (resolve) {
-          if (!state.db) {
-            resolve([]);
-            return;
-          }
-          try {
-            const tx = state.db.transaction(storeName, 'readonly');
-            const req = tx.objectStore(storeName).getAll();
-            req.onsuccess = function () { resolve(Array.isArray(req.result) ? req.result : []); };
-            req.onerror = function () { resolve([]); };
-          } catch (_) {
-            resolve([]);
-          }
-        });
-      }
-
-      function syncChatsLocalBackup() {
-        try {
-          const compact = state.chats.slice(0, 30).map(function (c) {
-            return Object.assign({}, c, {
-              messages: (c.messages || []).map(function (m) {
-                return m;
-              })
-            });
-          });
-          localStorage.setItem(STORAGE_KEYS.chatsBackup, JSON.stringify(compact));
-        } catch (_) {
-          // Quota exceeded in backup mirror; IndexedDB remains primary.
-        }
-      }
-
-      async function loadPersistedData() {
-        await openDatabase();
-        let chats = await idbGetAll('chats');
-        if (!chats.length) {
-          try {
-            const raw = localStorage.getItem(STORAGE_KEYS.chatsBackup);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed)) chats = parsed;
-            }
-          } catch (_) {}
-        }
-        chats.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-        state.chats = chats;
-
-        // Check for any ongoing or recently finished background tasks from previous tab/session
-        const tasks = await idbGetAll('activeTasks');
-        tasks.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-        const latest = tasks.find(function (t) {
-          return t && !t.dismissed && (t.status === 'running' || t.status === 'completed' || t.status === 'failed');
-        });
-        if (latest) {
-          state.pendingRecoveryTask = latest;
-          renderRecoveryBanner();
-        }
-        renderDrawerList();
-      }
-
-      function renderRecoveryBanner() {
-        const t = state.pendingRecoveryTask;
-        if (!t) {
-          el.recoveryBanner.classList.add('hidden');
-          return;
-        }
-        const chatExists = state.chats.some(function (c) { return c.id === t.chatId; });
-        el.recoveryBanner.classList.remove('hidden');
-        if (t.status === 'completed' && chatExists) {
-          el.recoveryTitle.textContent = 'اكتملت مهمة التوليد السابقة في الخلفية: ' + (t.promptPreview || '');
-          el.recoveryMeta.textContent = (t.modelUsed || '') + (t.updatedAt ? ' · ' + formatDateRelative(t.updatedAt) : '');
-          el.recoveryOpenBtn.classList.remove('hidden');
-          el.recoveryRetryBtn.classList.add('hidden');
-        } else if (t.status === 'running') {
-          el.recoveryTitle.textContent = 'تم إيقاف مهمة توليد سابقة عند إغلاق الصفحة أو التبديل: ' + (t.promptPreview || '');
-          el.recoveryMeta.textContent = 'محفوظة في IndexedDB · ' + formatDateRelative(t.startedAt || Date.now());
-          el.recoveryOpenBtn.classList.toggle('hidden', !chatExists);
-          el.recoveryRetryBtn.classList.remove('hidden');
+        if (type === 'success') {
+          feedbackBoxEl.classList.add('border-emerald-500/40', 'bg-emerald-500/15', 'text-emerald-200');
+        } else if (type === 'warn') {
+          feedbackBoxEl.classList.add('border-amber-500/40', 'bg-amber-500/15', 'text-amber-200');
         } else {
-          el.recoveryTitle.textContent = 'فشلت مهمة سابقة في الخلفية: ' + (t.promptPreview || '');
-          el.recoveryMeta.textContent = (t.error || 'خطأ غير متوقع') + ' · ' + formatDateRelative(t.updatedAt || Date.now());
-          el.recoveryOpenBtn.classList.toggle('hidden', !chatExists);
-          el.recoveryRetryBtn.classList.remove('hidden');
+          feedbackBoxEl.classList.add('border-rose-500/40', 'bg-rose-500/15', 'text-rose-200');
         }
+        feedbackBoxEl.textContent = message;
       }
 
-      /* =====================================================================
-         7. SERVER-SIDE GEMINI PROXY CLIENT (Backoff & Fallback Managed Server-Side)
-         ===================================================================== */
-      function sleepWithAbort(ms, signal) {
-        return new Promise(function (resolve, reject) {
-          if (signal && signal.aborted) {
-            reject(new DOMException('Aborted', 'AbortError'));
-            return;
-          }
-          const timer = setTimeout(function () {
-            if (signal) signal.removeEventListener('abort', onAbort);
-            resolve();
-          }, ms);
-          function onAbort() {
-            clearTimeout(timer);
-            reject(new DOMException('Aborted', 'AbortError'));
-          }
-          if (signal) signal.addEventListener('abort', onAbort, { once: true });
-        });
-      }
-
-      async function generateViaServer(messages, mode, signal, onStatus) {
-        let attempt = 0;
-        while (true) {
-          if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
-          if (onStatus) {
-            onStatus(
-              mode === 'pro'
-                ? 'جارٍ التوليد عبر الخادم (الأقوى المتاح)...'
-                : 'جارٍ التوليد عبر الخادم (' + MODEL_PRIMARY + ')...'
-            );
-          }
-
-          const res = await fetch('/api/gemini/generate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              mode: mode,
-              systemInstruction: SYSTEM_INSTRUCTION,
-              messages: messages
-            }),
-            signal: signal
-          });
-
-          let data = null;
-          try {
-            data = await res.json();
-          } catch (_) {}
-
-          if (res.ok && data && typeof data.text === 'string' && data.text.trim()) {
-            return {
-              text: data.text,
-              modelUsed: data.modelUsed || MODEL_PRIMARY,
-              fallbackUsed: Boolean(data.fallbackUsed)
-            };
-          }
-
-          const errMsg = (data && data.error) ? data.error : ('فشل الاتصال بالخادم (HTTP ' + res.status + ')');
-          if (res.status === 503 && /503|high demand|overloaded|unavailable/i.test(errMsg) && attempt < RETRY_MAX_ATTEMPTS) {
-            attempt++;
-            const delayMs = RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1);
-            if (onStatus) {
-              onStatus('ضغط مؤقت على الخادم — إعادة المحاولة ' + attempt + '/' + RETRY_MAX_ATTEMPTS + '...');
-            }
-            await sleepWithAbort(delayMs, signal);
-            continue;
-          }
-
-          throw new Error(errMsg);
-        }
-      }
-
-      /* =====================================================================
-         8. 16x16 PIXEL ART ICON GENERATOR (Real PNG Data URI for pack_icon.png)
-         ===================================================================== */
-      const PIXEL_ICONS = {
-        sword: [
-          '0000000000003330',
-          '0000000000032230',
-          '0000000000321230',
-          '0000000003212300',
-          '0000000032123000',
-          '0000000321230000',
-          '0000003212300000',
-          '0030032123000000',
-          '0033321230000000',
-          '0003212300000000',
-          '0003133300000000',
-          '0032303000000000',
-          '0323000000000000',
-          '3230000000000000',
-          '3300000000000000',
-          '0000000000000000'
-        ],
-        leaf: [
-          '0000000000033300',
-          '0000000033322300',
-          '0000003322212300',
-          '0000032221123000',
-          '0000322212230000',
-          '0003221222230000',
-          '0003212222300000',
-          '0032122223000000',
-          '0031222230000000',
-          '0031223300000000',
-          '0033330000000000',
-          '0030000000000000',
-          '0300000000000000',
-          '0300000000000000',
-          '0000000000000000',
-          '0000000000000000'
-        ],
-        gem: [
-          '0000000000000000',
-          '0000003333000000',
-          '0000032112300000',
-          '0000321111230000',
-          '0003211122223000',
-          '0032111222222300',
-          '0032112222222300',
-          '0032222222222300',
-          '0032222222222300',
-          '0003222222223000',
-          '0003222222223000',
-          '0000322222230000',
-          '0000032222300000',
-          '0000003223000000',
-          '0000000330000000',
-          '0000000000000000'
-        ],
-        pickaxe: [
-          '0000033333300000',
-          '0003322222233000',
-          '0032211112222300',
-          '0032222221122300',
-          '0003333322123000',
-          '0000000322230000',
-          '0000003233300000',
-          '0000032300000000',
-          '0000323000000000',
-          '0003230000000000',
-          '0032300000000000',
-          '0323000000000000',
-          '3230000000000000',
-          '3300000000000000',
-          '0000000000000000',
-          '0000000000000000'
-        ],
-        shield: [
-          '0000000000000000',
-          '0033333333333300',
-          '0322222222222230',
-          '0321111122222230',
-          '0321112222222230',
-          '0321222222222230',
-          '0322222222222230',
-          '0322222222222230',
-          '0032222222222300',
-          '0032222222222300',
-          '0003222222223000',
-          '0000322222230000',
-          '0000032222300000',
-          '0000003223000000',
-          '0000000330000000',
-          '0000000000000000'
-        ],
-        potion: [
-          '0000033333300000',
-          '0000031111300000',
-          '0000003223000000',
-          '0000003223000000',
-          '0000032222300000',
-          '0000321111230000',
-          '0003211111123000',
-          '0032211222222300',
-          '0032222222222300',
-          '0032222222222300',
-          '0032222222222300',
-          '0003222222223000',
-          '0000322222230000',
-          '0000033333300000',
-          '0000000000000000',
-          '0000000000000000'
-        ]
-      };
-
-      const ICON_STYLES_ORDER = ['sword', 'leaf', 'gem', 'pickaxe', 'shield', 'potion'];
-
-      function renderPixelIconDataUrl(styleName, palette) {
-        const canvas = document.createElement('canvas');
-        canvas.width = 16;
-        canvas.height = 16;
-        const ctx = canvas.getContext('2d');
-        const bg = (palette && palette.bg) || '#14532d';
-        const primary = (palette && palette.primary) || '#4ade80';
-        const accent = (palette && palette.accent) || '#fef08a';
-        const dark = (palette && palette.dark) || '#052e16';
-
-        // Crisp subtle meadow pixel background
-        for (let y = 0; y < 16; y++) {
-          for (let x = 0; x < 16; x++) {
-            const checker = (x + y) % 2 === 0;
-            ctx.fillStyle = bg;
-            ctx.fillRect(x, y, 1, 1);
-            if (y < 4 && checker) {
-              ctx.fillStyle = 'rgba(255,255,255,0.08)';
-              ctx.fillRect(x, y, 1, 1);
-            } else if (y > 12) {
-              ctx.fillStyle = 'rgba(0,0,0,0.16)';
-              ctx.fillRect(x, y, 1, 1);
-            }
-          }
-        }
-        // Subtle 1px frame border
-        ctx.fillStyle = 'rgba(255,255,255,0.18)';
-        ctx.fillRect(0, 0, 16, 1);
-        ctx.fillRect(0, 0, 1, 16);
-        ctx.fillStyle = 'rgba(0,0,0,0.28)';
-        ctx.fillRect(0, 15, 16, 1);
-        ctx.fillRect(15, 0, 1, 16);
-
-        const rows = PIXEL_ICONS[styleName] || PIXEL_ICONS.leaf;
-        for (let r = 0; r < 16; r++) {
-          const line = rows[r] || '';
-          for (let c = 0; c < 16; c++) {
-            const ch = line[c];
-            if (ch === '1') ctx.fillStyle = accent;
-            else if (ch === '2') ctx.fillStyle = primary;
-            else if (ch === '3') ctx.fillStyle = dark;
-            else continue;
-            ctx.fillRect(c, r, 1, 1);
-          }
-        }
-        return canvas.toDataURL('image/png');
-      }
-
-      /* =====================================================================
-         9. JSZIP UPLOAD INSPECTOR (.mcaddon / .mcpack / .zip)
-         ===================================================================== */
-      async function parseUploadedArchive(file) {
-        if (!window.JSZip) {
-          throw new Error('مكتبة JSZip غير متاحة حالياً. تأكد من الاتصال بالإنترنت لإعادة تحميل الصفحة.');
-        }
-        if (file.size > MAX_UPLOAD_BYTES) {
-          throw new Error('حجم الملف أكبر من الحد المسموح (25 MB).');
-        }
-        const buf = await file.arrayBuffer();
-        const zip = await window.JSZip.loadAsync(buf);
-
-        const names = Object.keys(zip.files).filter(function (k) {
-          return !zip.files[k].dir && sanitizeZipPath(k) !== null;
-        });
-        if (!names.length) {
-          throw new Error('الأرشيف فارغ أو لا يحتوي على ملفات صالحة.');
-        }
-        if (names.length > MAX_ZIP_FILES) {
-          throw new Error('يحتوي الملف على عدد كبير جداً من الملفات (' + names.length + '). الحد الأقصى هو ' + MAX_ZIP_FILES + '.');
-        }
-
-        const textFiles = [];
-        const binaryAssets = [];
-        const manifests = [];
-        let hasBP = false;
-        let hasRP = false;
-        let contextChars = 0;
-
-        for (let i = 0; i < names.length; i++) {
-          const rawName = names[i];
-          const safePath = sanitizeZipPath(rawName);
-          if (!safePath) continue;
-          const entry = zip.files[rawName];
-          const isText = /\.(json|js|mjs|ts|lang|txt|mcfunction|molang|md|cfg|properties)$/i.test(safePath);
-
-          if (isText) {
-            const content = await entry.async('string');
-            textFiles.push({ path: safePath, content: content, size: content.length });
-            if (/manifest\.json$/i.test(safePath)) {
-              try {
-                const parsed = JSON.parse(stripJsonComments(content));
-                const modules = Array.isArray(parsed.modules) ? parsed.modules : [];
-                const types = modules.map(function (m) { return m.type; });
-                if (types.indexOf('data') !== -1 || types.indexOf('script') !== -1) hasBP = true;
-                if (types.indexOf('resources') !== -1) hasRP = true;
-                manifests.push({
-                  path: safePath,
-                  name: parsed.header && parsed.header.name ? parsed.header.name : 'Pack',
-                  uuid: parsed.header && parsed.header.uuid ? parsed.header.uuid : '',
-                  version: parsed.header && parsed.header.version ? parsed.header.version : [1, 0, 0],
-                  types: types
-                });
-              } catch (_) {
-                manifests.push({ path: safePath, name: 'Invalid JSON manifest', uuid: '', version: [], types: [] });
-              }
-            }
-            if (/(^|\/)(bp|behavior)[^/]*\//i.test(safePath)) hasBP = true;
-            if (/(^|\/)(rp|resource)[^/]*\//i.test(safePath)) hasRP = true;
-          } else {
-            const b64 = await entry.async('base64');
-            binaryAssets.push({ path: safePath, base64: b64, size: Math.floor(b64.length * 0.75) });
-          }
-        }
-
-        // Build clean prompt context (prioritizing manifests, scripts, then JSONs)
-        textFiles.sort(function (a, b) {
-          function prio(p) {
-            if (/manifest\.json$/i.test(p)) return 100;
-            if (/scripts\/.*\.(js|ts)$/i.test(p)) return 90;
-            if (/\.(json|mcfunction)$/i.test(p)) return 70;
-            return 40;
-          }
-          return prio(b.path) - prio(a.path);
-        });
-
-        let summary = 'ملف مرفق: ' + file.name + '\n' +
-          'إجمالي الملفات النصية: ' + textFiles.length + ' | الملفات الثنائية (صور/أصوات): ' + binaryAssets.length + '\n' +
-          'نوع الحزم المكتشفة: ' + (hasBP && hasRP ? 'BP + RP' : hasBP ? 'Behavior Pack (BP)' : hasRP ? 'Resource Pack (RP)' : 'حزمة عامة') + '\n';
-
-        if (manifests.length) {
-          summary += 'ملفات manifest.json:\n' + manifests.map(function (m) {
-            return '- ' + m.path + ' | ' + m.name + ' | types=' + m.types.join(',');
-          }).join('\n') + '\n';
-        }
-
-        summary += '\nشجرة الملفات:\n' +
-          names.map(function (n) { return '- ' + sanitizeZipPath(n); }).filter(Boolean).slice(0, 120).join('\n') + '\n';
-
-        for (let j = 0; j < textFiles.length; j++) {
-          const tf = textFiles[j];
-          if (contextChars + tf.content.length > MAX_CONTEXT_CHARS) {
-            summary += '\n[تم اختصار بقية الملفات لتجاوز حد السياق]\n';
-            break;
-          }
-          summary += '\n--- FILE: ' + tf.path + ' ---\n' + tf.content + '\n';
-          contextChars += tf.content.length;
-        }
-
-        return {
-          fileName: file.name,
-          size: file.size,
-          totalFiles: textFiles.length + binaryAssets.length,
-          textFiles: textFiles,
-          binaryAssets: binaryAssets,
-          manifests: manifests,
-          packTypes: hasBP && hasRP ? 'BP + RP' : hasBP ? 'BP' : hasRP ? 'RP' : 'ZIP',
-          summary: summary
-        };
-      }
-
-      function stripJsonComments(str) {
-        return String(str || '')
-          .replace(/\/\*[\s\S]*?\*\//g, '')
-          .replace(/(^|[^:\\])\/\/.*$/gm, '$1')
-          .replace(/,\s*([}\]])/g, '$1');
-      }
-
-      /* =====================================================================
-         10. MOD PACKAGE EXTRACTOR, NORMALIZER & AUTO-REPAIR
-         ===================================================================== */
-      function extractModPackageFromText(rawText, uploadedArchive) {
-        const text = String(rawText || '');
-        const match = text.match(/```mcaddon-json\s*([\s\S]*?)```/i) ||
-                      text.match(/```json\s*(\{[\s\S]*?"files"\s*:\s*\[[\s\S]*?\})```/i);
-
-        let parsed = null;
-        if (match && match[1]) {
-          parsed = tryParseForgivingJson(match[1]);
-        }
-
-        if (!parsed || !Array.isArray(parsed.files) || !parsed.files.length) {
-          // Fallback: check if the reply contains path-labelled code blocks (BP/... or RP/...)
-          const looseFiles = extractLoosePackFiles(text);
-          if (looseFiles.length >= 2) {
-            parsed = {
-              name: 'إضافة ماينكرافت مخصصة',
-              nameEn: 'CustomMeadowAddon',
-              description: 'تم تجميع الملفات تلقائياً من رد الذكاء الاصطناعي في حزمة .mcaddon جاهزة.',
-              version: [1, 0, 0],
-              minEngineVersion: [1, 21, 0],
-              features: [],
-              iconStyle: 'leaf',
-              files: looseFiles
-            };
-          }
-        }
-
-        if (!parsed || !Array.isArray(parsed.files) || !parsed.files.length) {
-          return null;
-        }
-
-        return normalizeModPackage(parsed, uploadedArchive);
-      }
-
-      function tryParseForgivingJson(str) {
+      function saveCredentials() {
         try {
-          return JSON.parse(str);
-        } catch (_) {}
-        try {
-          return JSON.parse(stripJsonComments(str.trim()));
-        } catch (_) {}
-        try {
-          const first = str.indexOf('{');
-          const last = str.lastIndexOf('}');
-          if (first !== -1 && last > first) {
-            return JSON.parse(stripJsonComments(str.slice(first, last + 1)));
-          }
-        } catch (_) {}
-        return null;
-      }
-
-      function extractLoosePackFiles(text) {
-        const files = [];
-        const regex = /(?:`{1,2}|\*\*|#+\s*|\/\/\s*)((?:BP|RP|behavior_pack|resource_pack)\/[A-Za-z0-9_./-]+\.(?:json|js|ts|lang|mcfunction|txt))(?:\*\*|`{1,2})?[\s\S]{0,60}?```[a-zA-Z0-9_-]*\n([\s\S]*?)```/gi;
-        let m;
-        while ((m = regex.exec(text)) !== null) {
-          const p = sanitizeZipPath(m[1]);
-          if (p) files.push({ path: p, content: m[2].trim() });
-        }
-        return files;
-      }
-
-      function normalizeModPackage(raw, uploadedArchive) {
-        const fileMap = new Map();
-
-        // Preserve unchanged text files if user uploaded a mod to modify
-        if (uploadedArchive && Array.isArray(uploadedArchive.textFiles)) {
-          uploadedArchive.textFiles.forEach(function (tf) {
-            const safe = sanitizeZipPath(tf.path);
-            if (safe) fileMap.set(safe, { path: safe, content: tf.content, isBinary: false });
-          });
-        }
-
-        raw.files.forEach(function (f) {
-          if (!f || !f.path) return;
-          const safe = sanitizeZipPath(f.path);
-          if (!safe) return;
-          const content = typeof f.content === 'string' ? f.content : JSON.stringify(f.content, null, 2);
-          fileMap.set(safe, { path: safe, content: content, isBinary: false });
-        });
-
-        // Auto-repair missing or invalid UUIDs inside manifest.json files & ensure BP/RP dependency link
-        const manifests = Array.from(fileMap.values()).filter(function (f) {
-          return /manifest\.json$/i.test(f.path);
-        });
-
-        let bpUuid = null;
-        let rpUuid = null;
-        const version = Array.isArray(raw.version) && raw.version.length === 3 ? raw.version : [1, 0, 0];
-        const minEngine = Array.isArray(raw.minEngineVersion) && raw.minEngineVersion.length === 3 ? raw.minEngineVersion : [1, 21, 0];
-
-        manifests.forEach(function (mf) {
-          let obj = tryParseForgivingJson(mf.content);
-          if (!obj || typeof obj !== 'object') {
-            const isRP = /^RP\//i.test(mf.path) || /resource/i.test(mf.path);
-            obj = {
-              format_version: 2,
-              header: {
-                name: raw.name || raw.nameEn || 'Meadow Addon',
-                description: raw.description || '',
-                uuid: generateUUID(),
-                version: version,
-                min_engine_version: minEngine
-              },
-              modules: [
-                isRP
-                  ? { type: 'resources', uuid: generateUUID(), version: version }
-                  : { type: 'data', uuid: generateUUID(), version: version }
-              ]
-            };
-          }
-          if (!obj.format_version) obj.format_version = 2;
-          if (!obj.header) obj.header = {};
-          if (!isValidUuid(obj.header.uuid)) obj.header.uuid = generateUUID();
-          if (Array.isArray(obj.modules)) {
-            obj.modules.forEach(function (mod) {
-              if (mod && !isValidUuid(mod.uuid)) mod.uuid = generateUUID();
-            });
-          }
-          const isRP = /^RP\//i.test(mf.path) ||
-            (Array.isArray(obj.modules) && obj.modules.some(function (m) { return m && m.type === 'resources'; }));
-          if (isRP) rpUuid = obj.header.uuid;
-          else bpUuid = obj.header.uuid;
-
-          mf.content = JSON.stringify(obj, null, 2);
-        });
-
-        // Cross-link BP and RP dependencies when both exist
-        if (bpUuid && rpUuid) {
-          manifests.forEach(function (mf) {
-            const obj = tryParseForgivingJson(mf.content);
-            if (!obj) return;
-            const isRP = /^RP\//i.test(mf.path) ||
-              (Array.isArray(obj.modules) && obj.modules.some(function (m) { return m && m.type === 'resources'; }));
-            const target = isRP ? bpUuid : rpUuid;
-            if (!Array.isArray(obj.dependencies)) obj.dependencies = [];
-            const exists = obj.dependencies.some(function (d) { return d && d.uuid === target; });
-            if (!exists) {
-              obj.dependencies.push({ uuid: target, version: version });
-              mf.content = JSON.stringify(obj, null, 2);
-            }
-          });
-        }
-
-        const binaryAssets = [];
-        if (uploadedArchive && Array.isArray(uploadedArchive.binaryAssets)) {
-          uploadedArchive.binaryAssets.forEach(function (ba) {
-            const safe = sanitizeZipPath(ba.path);
-            if (safe) binaryAssets.push({ path: safe, base64: ba.base64, size: ba.size });
-          });
-        }
-
-        const iconStyle = ICON_STYLES_ORDER.indexOf(raw.iconStyle) !== -1
-          ? raw.iconStyle
-          : guessIconStyle(raw.name + ' ' + raw.description);
-        const iconPalette = (raw.iconPalette && typeof raw.iconPalette === 'object')
-          ? raw.iconPalette
-          : { bg: '#14532d', primary: '#4ade80', accent: '#fef08a', dark: '#052e16' };
-
-        const files = Array.from(fileMap.values()).sort(function (a, b) {
-          return a.path.localeCompare(b.path);
-        });
-
-        const hasBP = files.some(function (f) { return /^(BP|behavior)/i.test(f.path); });
-        const hasRP = files.some(function (f) { return /^(RP|resource)/i.test(f.path); });
-        const hasScripts = files.some(function (f) { return /scripts\/.*\.(js|ts)$/i.test(f.path); });
-
-        return {
-          id: 'mod_' + generateUUID().slice(0, 8),
-          name: raw.name || raw.nameEn || 'إضافة ماينكرافت بيدروك',
-          nameEn: slugifyFileName(raw.nameEn || raw.name || 'meadow-addon'),
-          description: raw.description || 'حزمة ماينكرافت بيدروك جاهزة للتثبيت والتجربة.',
-          version: version,
-          minEngineVersion: minEngine,
-          scriptApiVersion: raw.scriptApiVersion || (hasScripts ? '1.14.0' : ''),
-          features: Array.isArray(raw.features) ? raw.features.slice(0, 6) : [],
-          iconStyle: iconStyle,
-          iconPalette: iconPalette,
-          iconDataUrl: renderPixelIconDataUrl(iconStyle, iconPalette),
-          hasBP: hasBP,
-          hasRP: hasRP,
-          hasScripts: hasScripts,
-          files: files,
-          binaryAssets: binaryAssets
-        };
-      }
-
-      function isValidUuid(str) {
-        return typeof str === 'string' &&
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str.trim());
-      }
-
-      function guessIconStyle(txt) {
-        const t = String(txt || '').toLowerCase();
-        if (/سيف|sword|blade|برق|هجوم/.test(t)) return 'sword';
-        if (/معول|pickaxe|تعدين|mining|فأس|خام/.test(t)) return 'pickaxe';
-        if (/درع|shield|حارس|guardian|دفاع/.test(t)) return 'shield';
-        if (/جرعة|potion|شفاء|سحر|عصا/.test(t)) return 'potion';
-        if (/جوهرة|gem|ألماس|زمرد|كنز/.test(t)) return 'gem';
-        return 'leaf';
-      }
-
-      function validateModJsonFiles(mod) {
-        let valid = 0;
-        const broken = [];
-        mod.files.forEach(function (f) {
-          if (/\.json$/i.test(f.path)) {
-            try {
-              JSON.parse(f.content);
-              valid++;
-            } catch (e) {
-              broken.push(f.path);
-            }
-          }
-        });
-        return { valid: valid, broken: broken };
-      }
-
-      async function buildModArchive(mod) {
-        if (!window.JSZip) {
-          throw new Error('مكتبة JSZip غير محملة حالياً. تأكد من الاتصال بالإنترنت.');
-        }
-        const zip = new window.JSZip();
-        const iconBase64 = (mod.iconDataUrl || renderPixelIconDataUrl(mod.iconStyle, mod.iconPalette)).split(',')[1];
-
-        const roots = new Set();
-        mod.files.forEach(function (f) {
-          const safe = sanitizeZipPath(f.path);
-          if (!safe) return;
-          zip.file(safe, f.content);
-          const firstSeg = safe.split('/')[0];
-          if (firstSeg && /^(BP|RP|behavior|resource)/i.test(firstSeg)) roots.add(firstSeg);
-        });
-
-        // Re-inject preserved binary assets (textures, sounds, original pack icons)
-        const existingIconPaths = new Set();
-        if (Array.isArray(mod.binaryAssets)) {
-          mod.binaryAssets.forEach(function (ba) {
-            const safe = sanitizeZipPath(ba.path);
-            if (!safe) return;
-            zip.file(safe, ba.base64, { base64: true });
-            if (/pack_icon\.png$/i.test(safe)) existingIconPaths.add(safe.toLowerCase());
-          });
-        }
-
-        // Inject crisp generated 16x16 pack_icon.png into every BP/RP root if absent
-        roots.forEach(function (root) {
-          const iconPath = root + '/pack_icon.png';
-          if (!existingIconPaths.has(iconPath.toLowerCase()) && iconBase64) {
-            zip.file(iconPath, iconBase64, { base64: true });
-          }
-        });
-
-        // Generate via JSZip with type: "base64" for Android WebView APK compatibility
-        const base64Data = await zip.generateAsync({
-          type: 'base64',
-          compression: 'DEFLATE',
-          compressionOptions: { level: 6 }
-        });
-        const modFileName = slugifyFileName(mod.nameEn || mod.name);
-        const approxBytes = Math.floor(base64Data.length * 0.75);
-        return {
-          base64Data: base64Data,
-          modFileName: modFileName,
-          mcaddonDataUri: 'data:application/octet-stream;base64,' + base64Data,
-          zipDataUri: 'data:application/zip;base64,' + base64Data,
-          size: approxBytes
-        };
-      }
-
-      function triggerBase64DataDownload(dataUri, fullFileName) {
-        const a = document.createElement('a');
-        a.style.display = 'none';
-        a.href = dataUri;
-        a.download = fullFileName;
-        a.setAttribute('download', fullFileName);
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      }
-
-      async function triggerModDownload(mod, statusEl, format) {
-        const isZip = format === 'zip';
-        const ext = isZip ? '.zip' : '.mcaddon';
-        statusEl.classList.remove('hidden');
-        statusEl.textContent = 'جارٍ تجهيز الحزمة (' + ext + ') ...';
-        try {
-          const pkg = await buildModArchive(mod);
-          const fullFileName = pkg.modFileName + ext;
-          const mimeType = isZip ? 'application/zip' : 'application/octet-stream';
-          const dataUri = isZip ? pkg.zipDataUri : pkg.mcaddonDataUri;
-
-          // Optional native Android APK WebView DownloadManager bridge
-          if (window.AndroidBridge && typeof window.AndroidBridge.downloadBase64 === 'function') {
-            try {
-              window.AndroidBridge.downloadBase64(pkg.base64Data, fullFileName, mimeType);
-              statusEl.textContent = 'تم إرسال الحزمة إلى تنزيلات أندرويد: ' + fullFileName + ' (' + formatBytes(pkg.size) + ')';
-              showToast('تم إرسال ' + fullFileName + ' إلى التنزيلات');
-              return;
-            } catch (_) {}
-          }
-
-          // Multi-method WebView trigger: invisible <a href="data:...;base64,..." download="...">
-          triggerBase64DataDownload(dataUri, fullFileName);
-
-          statusEl.innerHTML = '';
-          const okTxt = document.createElement('span');
-          okTxt.textContent = 'بدأ تنزيل ' + fullFileName + ' (' + formatBytes(pkg.size) + ') · ';
-          statusEl.appendChild(okTxt);
-
-          const directLink = document.createElement('a');
-          directLink.href = dataUri;
-          directLink.download = fullFileName;
-          directLink.textContent = 'اضغط هنا لإعادة التنزيل (' + fullFileName + ')';
-          statusEl.appendChild(directLink);
-
-          showToast('تم بدء تنزيل ' + fullFileName);
+          localStorage.setItem(STORAGE_KEYS.code, studentCodeEl.value.trim());
+          localStorage.setItem(STORAGE_KEYS.password, studentPasswordEl.value);
+          localStorage.setItem(STORAGE_KEYS.lesson, String(selectedLessonNum));
+          localStorage.setItem(STORAGE_KEYS.unit, String(activeUnitId));
+          localStorage.setItem(STORAGE_KEYS.delay, String(delaySecondsEl.value));
+          saveBadgeEl.textContent = 'تم الحفظ تلقائيًا';
         } catch (err) {
-          statusEl.textContent = 'تعذر إنشاء الحزمة: ' + (err && err.message ? err.message : 'خطأ غير معروف');
-          showToast('تعذر تحميل الحزمة');
+          saveBadgeEl.textContent = 'تعذر الحفظ المحلي';
         }
       }
 
-      /* =====================================================================
-         11. SAFE MARKDOWN RENDERER (Escapes HTML FIRST, Zero Raw Injection)
-         ===================================================================== */
-      function renderSafeMarkdown(rawText) {
-        // Hide mcaddon-json raw block from prose since it renders as the rich Mod Card
-        let source = String(rawText || '').replace(/```mcaddon-json\s*[\s\S]*?```/gi, '').trim();
-        if (!source) return '<p>تم تجهيز الحزمة الكاملة في بطاقة المود أدناه.</p>';
+      function loadSavedState() {
+        try {
+          const savedCode = localStorage.getItem(STORAGE_KEYS.code);
+          const savedPass = localStorage.getItem(STORAGE_KEYS.password);
+          const savedLesson = parseInt(localStorage.getItem(STORAGE_KEYS.lesson) || '1', 10);
+          const savedUnit = parseInt(localStorage.getItem(STORAGE_KEYS.unit) || '1', 10);
+          const savedDelay = parseInt(localStorage.getItem(STORAGE_KEYS.delay) || '3', 10);
 
-        // Pull out fenced code blocks first as safe placeholders
-        const codeBlocks = [];
-        source = source.replace(/```([a-zA-Z0-9_.-]*)\n?([\s\S]*?)```/g, function (_, lang, code) {
-          const idx = codeBlocks.length;
-          codeBlocks.push({ lang: (lang || 'code').trim(), code: code.replace(/\n$/, '') });
-          return '\n@@CODEBLOCK_' + idx + '@@\n';
-        });
-
-        const lines = source.split('\n');
-        const out = [];
-        let inUl = false;
-        let inOl = false;
-        let inTable = false;
-        let tableRows = [];
-
-        function closeLists() {
-          if (inUl) { out.push('</ul>'); inUl = false; }
-          if (inOl) { out.push('</ol>'); inOl = false; }
-        }
-        function flushTable() {
-          if (!inTable) return;
-          if (tableRows.length) {
-            let html = '<div class="msg-table-wrap"><table>';
-            tableRows.forEach(function (row, idx) {
-              if (idx === 1 && row.every(function (c) { return /^[:\s-]+$/.test(c); })) return;
-              const tag = idx === 0 ? 'th' : 'td';
-              html += '<tr>' + row.map(function (c) { return '<' + tag + '>' + formatInline(c.trim()) + '</' + tag + '>'; }).join('') + '</tr>';
-            });
-            html += '</table></div>';
-            out.push(html);
+          if (savedCode) studentCodeEl.value = savedCode;
+          if (savedPass) studentPasswordEl.value = savedPass;
+          if (!Number.isNaN(savedDelay) && savedDelay >= 1 && savedDelay <= 8) {
+            delaySecondsEl.value = String(savedDelay);
           }
-          tableRows = [];
-          inTable = false;
-        }
-
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i];
-          const trimmed = line.trim();
-
-          const cbMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
-          if (cbMatch) {
-            closeLists();
-            flushTable();
-            const cb = codeBlocks[parseInt(cbMatch[1], 10)];
-            out.push(
-              '<div class="code-block" dir="ltr">' +
-                '<div class="code-header">' +
-                  '<span class="code-lang">' + escapeHtml(cb.lang) + '</span>' +
-                  '<button type="button" class="code-copy-btn" data-copy-idx="' + cbMatch[1] + '">نسخ</button>' +
-                '</div>' +
-                '<pre><code>' + escapeHtml(cb.code) + '</code></pre>' +
-              '</div>'
-            );
-            continue;
+          if (!Number.isNaN(savedUnit) && CURRICULUM_UNITS.some((u) => u.id === savedUnit)) {
+            activeUnitId = savedUnit;
           }
-
-          if (!trimmed) {
-            closeLists();
-            flushTable();
-            continue;
+          if (!Number.isNaN(savedLesson) && savedLesson >= 1 && savedLesson <= 22) {
+            selectedLessonNum = savedLesson;
           }
-
-          if (/^\|.*\|$/.test(trimmed)) {
-            closeLists();
-            inTable = true;
-            tableRows.push(trimmed.slice(1, -1).split('|'));
-            continue;
-          } else {
-            flushTable();
-          }
-
-          if (/^---+$/.test(trimmed)) {
-            closeLists();
-            out.push('<hr />');
-            continue;
-          }
-
-          const hMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
-          if (hMatch) {
-            closeLists();
-            const lvl = hMatch[1].length;
-            out.push('<h' + lvl + '>' + formatInline(hMatch[2]) + '</h' + lvl + '>');
-            continue;
-          }
-
-          const ulMatch = trimmed.match(/^[-*•]\s+(.*)$/);
-          if (ulMatch) {
-            if (inOl) { out.push('</ol>'); inOl = false; }
-            if (!inUl) { out.push('<ul>'); inUl = true; }
-            out.push('<li>' + formatInline(ulMatch[1]) + '</li>');
-            continue;
-          }
-
-          const olMatch = trimmed.match(/^\d+[.)]\s+(.*)$/);
-          if (olMatch) {
-            if (inUl) { out.push('</ul>'); inUl = false; }
-            if (!inOl) { out.push('<ol>'); inOl = true; }
-            out.push('<li>' + formatInline(olMatch[1]) + '</li>');
-            continue;
-          }
-
-          closeLists();
-          out.push('<p>' + formatInline(trimmed) + '</p>');
+        } catch (err) {
+          // تجاهل أخطاء الوصول للتخزين في وضع التصفح الخاص
         }
-        closeLists();
-        flushTable();
-
-        // Store raw code blocks in wrapper via safe DOM handler binding
-        const wrapper = document.createElement('div');
-        wrapper.className = 'msg-card-body';
-        wrapper.innerHTML = out.join('');
-
-        wrapper.querySelectorAll('.code-copy-btn').forEach(function (btn) {
-          const idx = parseInt(btn.getAttribute('data-copy-idx'), 10);
-          const cb = codeBlocks[idx];
-          if (!cb) return;
-          btn.addEventListener('click', function () {
-            copyTextSafe(cb.code).then(function () {
-              const prev = btn.textContent;
-              btn.textContent = 'تم النسخ';
-              setTimeout(function () { btn.textContent = prev; }, 1600);
-            });
-          });
-        });
-
-        return wrapper;
+        delayValueEl.textContent = delaySecondsEl.value + ' ث';
+        selectedLessonBadgeEl.textContent = String(selectedLessonNum);
       }
 
-      function formatInline(text) {
-        let s = escapeHtml(text);
-        const inlineCodes = [];
-        s = s.replace(/`([^`]+)`/g, function (_, code) {
-          const idx = inlineCodes.length;
-          inlineCodes.push('<code class="inline-code" dir="ltr">' + code + '</code>');
-          return '@@INLINECODE_' + idx + '@@';
-        });
-        // Bold & italic
-        s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-        s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-        // Safe http/https links only
-        s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-        s = s.replace(/@@INLINECODE_(\d+)@@/g, function (_, i) {
-          return inlineCodes[parseInt(i, 10)] || '';
-        });
-        return s;
-      }
-
-      /* =====================================================================
-         12. RENDERING (Home, Messages, Glassmorphic Mod Card, Drawer)
-         ===================================================================== */
-      function syncModelUi() {
-        el.modelSegBtns.forEach(function (btn) {
-          btn.classList.toggle('active', btn.getAttribute('data-model-mode') === state.modelMode);
-        });
-        el.mobileModelSelect.value = state.modelMode;
-      }
-
-      function setModelMode(mode) {
-        if (['auto', 'fast', 'pro'].indexOf(mode) === -1) return;
-        state.modelMode = mode;
-        localStorage.setItem(STORAGE_KEYS.modelMode, mode);
-        syncModelUi();
-      }
-
-      function renderActiveView() {
-        const chat = state.activeChat;
-        if (!chat || !chat.messages || !chat.messages.length) {
-          el.emptyHome.classList.remove('hidden');
-          el.messageList.classList.add('hidden');
-          el.messageList.innerHTML = '';
-          return;
-        }
-        el.emptyHome.classList.add('hidden');
-        el.messageList.classList.remove('hidden');
-        el.messageList.innerHTML = '';
-
-        chat.messages.forEach(function (msg) {
-          if (msg.role === 'user') {
-            el.messageList.appendChild(createUserMessageEl(msg));
-          } else if (msg.role === 'error') {
-            el.messageList.appendChild(createErrorMessageEl(msg));
-          } else {
-            el.messageList.appendChild(createAssistantMessageEl(msg));
-          }
-        });
-
-        if (state.isGenerating && state.activeTaskId) {
-          const thinkEl = document.createElement('div');
-          thinkEl.className = 'thinking-card';
-          thinkEl.id = 'active-thinking-card';
-          thinkEl.innerHTML =
-            '<svg class="thinking-leaf" viewBox="0 0 28 28" fill="none" aria-hidden="true">' +
-              '<path d="M5 22C5 12 12 6 24 4C22 16 16 23 5 22Z" fill="#22c55e"/>' +
-              '<path d="M5 22C11 16 17 11 23 5" stroke="#14532d" stroke-width="1.8" stroke-linecap="round"/>' +
-            '</svg>' +
-            '<div>' +
-              '<div id="thinking-status-title" class="thinking-title">جارٍ صياغة الرد وبناء ملفات الإضافة...</div>' +
-              '<div id="thinking-status-sub" class="thinking-sub">تُحفظ هذه المهمة تلقائياً في IndexedDB حتى عند التبديل بين التبويبات</div>' +
-            '</div>';
-          el.messageList.appendChild(thinkEl);
-        }
-
-        scrollToBottom();
-      }
-
-      function createUserMessageEl(msg) {
-        const row = document.createElement('div');
-        row.className = 'msg-row user';
-        const bubble = document.createElement('div');
-        bubble.className = 'msg-bubble-user';
-        bubble.textContent = msg.text;
-        if (msg.attachmentMeta) {
-          const note = document.createElement('div');
-          note.className = 'msg-attachment-note';
-          note.textContent = '📎 ' + msg.attachmentMeta;
-          bubble.appendChild(note);
-        }
-        const meta = document.createElement('div');
-        meta.className = 'msg-meta';
-        meta.textContent = 'أنت · ' + formatTimeShort(msg.ts);
-        row.appendChild(bubble);
-        row.appendChild(meta);
-        return row;
-      }
-
-      function createErrorMessageEl(msg) {
-        const row = document.createElement('div');
-        row.className = 'msg-row assistant';
-        const card = document.createElement('div');
-        card.className = 'msg-error-card';
-        const p = document.createElement('div');
-        p.textContent = msg.text;
-        card.appendChild(p);
-
-        const actions = document.createElement('div');
-        actions.className = 'msg-error-actions';
-        if (msg.retryPrompt) {
-          const retryBtn = document.createElement('button');
-          retryBtn.type = 'button';
-          retryBtn.className = 'primary-action-btn';
-          retryBtn.textContent = 'إعادة المحاولة';
-          retryBtn.addEventListener('click', function () {
-            el.chatInput.value = msg.retryPrompt;
-            autoGrowTextarea();
-            handleSend();
-          });
-          actions.appendChild(retryBtn);
-        }
-        card.appendChild(actions);
-        row.appendChild(card);
-        return row;
-      }
-
-      function createAssistantMessageEl(msg) {
-        const row = document.createElement('div');
-        row.className = 'msg-row assistant';
-
-        const card = document.createElement('div');
-        card.className = 'msg-card-assistant';
-        card.insertAdjacentHTML('beforeend', IVY_SVG.replace('%POS%', 'ivy-tr'));
-        card.insertAdjacentHTML('beforeend', IVY_SVG.replace('%POS%', 'ivy-bl'));
-
-        const mdNode = renderSafeMarkdown(msg.text);
-        if (typeof mdNode === 'string') {
-          const div = document.createElement('div');
-          div.className = 'msg-card-body';
-          div.innerHTML = mdNode;
-          card.appendChild(div);
-        } else {
-          card.appendChild(mdNode);
-        }
-
-        if (msg.modPackage) {
-          card.appendChild(createModCardEl(msg.modPackage));
-        }
-
-        const meta = document.createElement('div');
-        meta.className = 'msg-meta';
-        const parts = ['مهندس مروج'];
-        if (msg.modelUsed) parts.push(msg.modelUsed + (msg.fallbackUsed ? ' (بديل)' : ''));
-        if (msg.ts) parts.push(formatTimeShort(msg.ts));
-        meta.textContent = parts.join(' · ');
-
-        row.appendChild(card);
-        row.appendChild(meta);
-        return row;
-      }
-
-      function createModCardEl(mod) {
-        const wrap = document.createElement('div');
-        wrap.className = 'mod-card';
-        // Climbing ivy on all 4 corners
-        wrap.insertAdjacentHTML('beforeend', IVY_SVG.replace('%POS%', 'ivy-tr'));
-        wrap.insertAdjacentHTML('beforeend', IVY_SVG.replace('%POS%', 'ivy-tl'));
-        wrap.insertAdjacentHTML('beforeend', IVY_SVG.replace('%POS%', 'ivy-br'));
-        wrap.insertAdjacentHTML('beforeend', IVY_SVG.replace('%POS%', 'ivy-bl'));
-
-        const inner = document.createElement('div');
-        inner.className = 'mod-card-inner';
-
-        // Header with 16x16 crisp pixel icon
-        const header = document.createElement('div');
-        header.className = 'mod-header';
-
-        const iconBtn = document.createElement('button');
-        iconBtn.type = 'button';
-        iconBtn.className = 'mod-icon-wrap';
-        iconBtn.title = 'اضغط لتغيير شكل أيقونة المود (16×16)';
-        iconBtn.setAttribute('aria-label', 'تغيير شكل أيقونة المود');
-        const iconImg = document.createElement('img');
-        iconImg.src = mod.iconDataUrl || renderPixelIconDataUrl(mod.iconStyle, mod.iconPalette);
-        iconImg.alt = 'أيقونة المود ' + mod.name;
-        iconBtn.appendChild(iconImg);
-        iconBtn.addEventListener('click', function () {
-          const curIdx = ICON_STYLES_ORDER.indexOf(mod.iconStyle);
-          const next = ICON_STYLES_ORDER[(curIdx + 1) % ICON_STYLES_ORDER.length];
-          mod.iconStyle = next;
-          mod.iconDataUrl = renderPixelIconDataUrl(next, mod.iconPalette);
-          iconImg.src = mod.iconDataUrl;
-          if (state.activeChat) idbPut('chats', state.activeChat);
-        });
-
-        const titleGroup = document.createElement('div');
-        titleGroup.className = 'mod-title-group';
-        const kicker = document.createElement('div');
-        kicker.className = 'mod-kicker';
-        kicker.textContent = 'حزمة إضافة جاهزة';
-        const title = document.createElement('h3');
-        title.className = 'mod-title';
-        title.textContent = mod.name;
-
-        const verStr = Array.isArray(mod.version) ? mod.version.join('.') : '1.0.0';
-        const packLabel = mod.hasBP && mod.hasRP ? 'BP + RP' : mod.hasBP ? 'BP' : mod.hasRP ? 'RP' : 'Pack';
-        const totalFiles = mod.files.length + (mod.binaryAssets ? mod.binaryAssets.length : 0);
-        const metaPieces = [
-          'إصدار ' + verStr,
-          packLabel,
-          totalFiles + ' ملف'
-        ];
-        if (mod.hasScripts) metaPieces.push('Script API');
-
-        const metaLine = document.createElement('div');
-        metaLine.className = 'mod-meta-line';
-        metaLine.textContent = metaPieces.join(' · ');
-
-        titleGroup.appendChild(kicker);
-        titleGroup.appendChild(title);
-        titleGroup.appendChild(metaLine);
-        header.appendChild(iconBtn);
-        header.appendChild(titleGroup);
-        inner.appendChild(header);
-
-        // Description
-        const desc = document.createElement('p');
-        desc.className = 'mod-desc';
-        desc.textContent = mod.description;
-        inner.appendChild(desc);
-
-        // Features
-        if (Array.isArray(mod.features) && mod.features.length) {
-          const ul = document.createElement('ul');
-          ul.className = 'mod-features';
-          mod.features.forEach(function (feat) {
-            const li = document.createElement('li');
-            li.textContent = feat;
-            ul.appendChild(li);
-          });
-          inner.appendChild(ul);
-        }
-
-        // Actions
-        const actions = document.createElement('div');
-        actions.className = 'mod-actions';
-
-        const statusEl = document.createElement('div');
-        statusEl.className = 'mod-download-status hidden';
-
-        const dlBtn = document.createElement('button');
-        dlBtn.type = 'button';
-        dlBtn.className = 'primary-action-btn';
-        dlBtn.innerHTML =
-          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-            '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>' +
-          '</svg>' +
-          '<span>تحميل المود (.mcaddon)</span>';
-        dlBtn.addEventListener('click', function () {
-          triggerModDownload(mod, statusEl, 'mcaddon');
-        });
-
-        const zipBtn = document.createElement('button');
-        zipBtn.type = 'button';
-        zipBtn.className = 'secondary-action-btn';
-        zipBtn.innerHTML =
-          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-            '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>' +
-          '</svg>' +
-          '<span>تحميل بصيغة ZIP (.zip)</span>';
-        zipBtn.addEventListener('click', function () {
-          triggerModDownload(mod, statusEl, 'zip');
-        });
-
-        const inspectState = state.inspectorState.get(mod.id) || {
-          open: false,
-          selectedPath: mod.files[0] ? mod.files[0].path : ''
-        };
-        state.inspectorState.set(mod.id, inspectState);
-
-        const inspectBtn = document.createElement('button');
-        inspectBtn.type = 'button';
-        inspectBtn.className = 'secondary-action-btn';
-        inspectBtn.textContent = inspectState.open ? 'إخفاء الملفات' : 'فحص الملفات (' + mod.files.length + ')';
-
-        actions.appendChild(dlBtn);
-        actions.appendChild(zipBtn);
-        actions.appendChild(inspectBtn);
-
-        const downloadHint = document.createElement('p');
-        downloadHint.style.margin = '0';
-        downloadHint.style.fontSize = '0.8rem';
-        downloadHint.style.lineHeight = '1.55';
-        downloadHint.style.color = 'var(--ink-muted)';
-        downloadHint.textContent = 'إذا نزل الملف بصيغة .zip، أعد تسميته إلى .mcaddon من مدير الملفات ليفتح في ماين كرافت تلقائياً.';
-
-        const inspectorBox = buildInspectorEl(mod, inspectState);
-        if (!inspectState.open) inspectorBox.classList.add('hidden');
-
-        inspectBtn.addEventListener('click', function () {
-          inspectState.open = !inspectState.open;
-          inspectorBox.classList.toggle('hidden', !inspectState.open);
-          inspectBtn.textContent = inspectState.open ? 'إخفاء الملفات' : 'فحص الملفات (' + mod.files.length + ')';
-        });
-
-        inner.appendChild(actions);
-        inner.appendChild(downloadHint);
-        inner.appendChild(statusEl);
-        inner.appendChild(inspectorBox);
-        wrap.appendChild(inner);
-        return wrap;
-      }
-
-      function buildInspectorEl(mod, inspectState) {
-        const box = document.createElement('div');
-        box.className = 'mod-inspector';
-
-        const check = validateModJsonFiles(mod);
-        const bar = document.createElement('div');
-        bar.className = 'inspector-bar';
-        const left = document.createElement('span');
-        left.textContent = 'مستعرض الملفات (' + mod.files.length + ' نصي' + (mod.binaryAssets && mod.binaryAssets.length ? ' · ' + mod.binaryAssets.length + ' ثنائي محفوظ' : '') + ')';
-        const right = document.createElement('span');
-        if (check.broken.length === 0) {
-          right.className = 'json-ok';
-          right.textContent = 'جميع ملفات JSON سليمة (' + check.valid + ')';
-        } else {
-          right.className = 'json-warn';
-          right.textContent = 'تحذير JSON في: ' + check.broken.join(', ');
-        }
-        bar.appendChild(left);
-        bar.appendChild(right);
-        box.appendChild(bar);
-
-        const grid = document.createElement('div');
-        grid.className = 'inspector-grid';
-
-        const list = document.createElement('div');
-        list.className = 'inspector-files';
-
-        const viewer = document.createElement('div');
-        viewer.className = 'inspector-viewer';
-        const vHead = document.createElement('div');
-        vHead.className = 'inspector-viewer-head';
-        const vPath = document.createElement('span');
-        const vCopy = document.createElement('button');
-        vCopy.type = 'button';
-        vCopy.className = 'code-copy-btn';
-        vCopy.textContent = 'نسخ الملف';
-        vHead.appendChild(vPath);
-        vHead.appendChild(vCopy);
-
-        const vPre = document.createElement('pre');
-        viewer.appendChild(vHead);
-        viewer.appendChild(vPre);
-
-        function showFile(path) {
-          const f = mod.files.find(function (item) { return item.path === path; }) || mod.files[0];
-          if (!f) return;
-          inspectState.selectedPath = f.path;
-          vPath.textContent = f.path;
-          vPre.textContent = f.content;
-          list.querySelectorAll('.inspector-file-btn').forEach(function (b) {
-            b.classList.toggle('active', b.getAttribute('data-path') === f.path);
-          });
-        }
-
-        vCopy.addEventListener('click', function () {
-          copyTextSafe(vPre.textContent || '').then(function () {
-            vCopy.textContent = 'تم النسخ';
-            setTimeout(function () { vCopy.textContent = 'نسخ الملف'; }, 1500);
-          });
-        });
-
-        mod.files.forEach(function (f) {
+      function renderUnitsTabs() {
+        unitsTabsEl.innerHTML = '';
+        CURRICULUM_UNITS.forEach((unit) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'inspector-file-btn';
-          btn.setAttribute('data-path', f.path);
-          const n = document.createElement('span');
-          n.className = 'file-name';
-          n.textContent = f.path;
-          const sz = document.createElement('span');
-          sz.className = 'file-size';
-          sz.textContent = formatBytes(f.content.length);
-          btn.appendChild(n);
-          btn.appendChild(sz);
-          btn.addEventListener('click', function () { showFile(f.path); });
-          list.appendChild(btn);
+          const isActive = unit.id === activeUnitId;
+          btn.className =
+            'shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ' +
+            (isActive
+              ? 'bg-goldAccent text-navyBg shadow-md'
+              : 'border border-slate-700/80 bg-navyBg/70 text-slate-300 hover:border-skyAccent/50 hover:text-white');
+          btn.textContent = unit.title;
+          btn.addEventListener('click', () => {
+            activeUnitId = unit.id;
+            saveCredentials();
+            renderUnitsTabs();
+            renderLessonsList();
+          });
+          unitsTabsEl.appendChild(btn);
         });
-
-        showFile(inspectState.selectedPath);
-        grid.appendChild(list);
-        grid.appendChild(viewer);
-        box.appendChild(grid);
-        return box;
       }
 
-      function renderDrawerList() {
-        const query = (el.historySearch.value || '').trim().toLowerCase();
-        const filtered = state.chats.filter(function (c) {
-          if (!query) return true;
-          return (c.title || '').toLowerCase().indexOf(query) !== -1;
-        });
+      function renderLessonsList() {
+        const unit = CURRICULUM_UNITS.find((u) => u.id === activeUnitId) || CURRICULUM_UNITS[0];
+        lessonsListEl.innerHTML = '';
 
-        el.historyCountLabel.textContent = state.chats.length + ' محادثة';
-        el.drawerList.innerHTML = '';
+        unit.lessons.forEach((lesson) => {
+          const isSelected = lesson.num === selectedLessonNum;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className =
+            'flex items-center justify-between gap-3 rounded-xl border p-3 text-right transition ' +
+            (isSelected
+              ? 'border-goldAccent bg-goldAccent/15 text-white'
+              : 'border-slate-800 bg-navyBg/60 text-slate-300 hover:border-skyAccent/40 hover:bg-navyBg');
 
-        if (!filtered.length) {
-          const empty = document.createElement('div');
-          empty.className = 'history-empty';
-          empty.textContent = state.chats.length ? 'لا توجد نتائج مطابقة للبحث.' : 'لا توجد محادثات محفوظة بعد. ابدأ بإنشاء أول إضافة ماينكرافت.';
-          el.drawerList.appendChild(empty);
-          return;
-        }
+          card.innerHTML =
+            '<div class="flex items-center gap-3 min-w-0">' +
+              '<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold ' +
+                (isSelected ? 'bg-goldAccent text-navyBg' : 'bg-slate-800 text-skyAccent') +
+              '">' + lesson.num + '</span>' +
+              '<span class="truncate text-xs font-semibold sm:text-sm">' + lesson.name + '</span>' +
+            '</div>' +
+            '<span class="text-[11px] font-bold ' + (isSelected ? 'text-goldAccent' : 'text-slate-500') + '">' +
+              (isSelected ? 'محدد' : 'اختيار') +
+            '</span>';
 
-        filtered.forEach(function (chat) {
-          const item = document.createElement('div');
-          item.className = 'history-item' + (state.activeChat && state.activeChat.id === chat.id ? ' active' : '');
-
-          const mainBtn = document.createElement('button');
-          mainBtn.type = 'button';
-          mainBtn.className = 'history-item-main';
-          const title = document.createElement('div');
-          title.className = 'history-item-title';
-          title.textContent = chat.title || 'محادثة بدون عنوان';
-
-          const msgCount = (chat.messages || []).length;
-          const modCount = (chat.messages || []).filter(function (m) { return Boolean(m.modPackage); }).length;
-          const metaParts = [msgCount + ' رسالة', formatDateRelative(chat.updatedAt || chat.createdAt || Date.now())];
-          if (modCount > 0) metaParts.push(modCount + ' مود');
-          const meta = document.createElement('div');
-          meta.className = 'history-item-meta';
-          meta.textContent = metaParts.join(' · ');
-
-          mainBtn.appendChild(title);
-          mainBtn.appendChild(meta);
-          mainBtn.addEventListener('click', function () {
-            openChatById(chat.id);
-            closeDrawer();
+          card.addEventListener('click', () => {
+            selectedLessonNum = lesson.num;
+            selectedLessonBadgeEl.textContent = String(selectedLessonNum);
+            saveCredentials();
+            renderLessonsList();
           });
 
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'icon-btn';
-          delBtn.style.minWidth = '38px';
-          delBtn.style.minHeight = '38px';
-          const isArmed = state.pendingDeleteChatId === chat.id;
-          delBtn.setAttribute('aria-label', isArmed ? 'تأكيد حذف المحادثة' : 'حذف المحادثة');
-          if (isArmed) {
-            delBtn.textContent = 'تأكيد';
-            delBtn.style.color = 'var(--danger)';
-            delBtn.style.fontSize = '0.76rem';
-          } else {
-            delBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
-          }
-          delBtn.addEventListener('click', function (evt) {
-            evt.stopPropagation();
-            if (state.pendingDeleteChatId !== chat.id) {
-              state.pendingDeleteChatId = chat.id;
-              clearTimeout(state.pendingDeleteTimer);
-              state.pendingDeleteTimer = setTimeout(function () {
-                state.pendingDeleteChatId = null;
-                renderDrawerList();
-              }, 3500);
-              renderDrawerList();
-            } else {
-              deleteChat(chat.id);
-            }
-          });
-
-          item.appendChild(mainBtn);
-          item.appendChild(delBtn);
-          el.drawerList.appendChild(item);
+          lessonsListEl.appendChild(card);
         });
       }
 
-      function scrollToBottom() {
-        requestAnimationFrame(function () {
-          el.workspaceScroll.scrollTop = el.workspaceScroll.scrollHeight;
-        });
-      }
-
-      /* =====================================================================
-         13. CHAT ACTIONS & BACKGROUND-RESILIENT GENERATION
-         ===================================================================== */
-      function startNewChat() {
-        state.activeChat = null;
-        clearAttachment();
-        renderActiveView();
-        renderDrawerList();
-        el.chatInput.focus();
-      }
-
-      function openChatById(chatId) {
-        const found = state.chats.find(function (c) { return c.id === chatId; });
-        if (!found) return;
-        state.activeChat = found;
-        renderActiveView();
-        renderDrawerList();
-      }
-
-      async function deleteChat(chatId) {
-        state.pendingDeleteChatId = null;
-        state.chats = state.chats.filter(function (c) { return c.id !== chatId; });
-        if (state.activeChat && state.activeChat.id === chatId) {
-          state.activeChat = null;
-          renderActiveView();
-        }
-        await idbDelete('chats', chatId);
-        renderDrawerList();
-        showToast('تم حذف المحادثة');
-      }
-
-      function setGeneratingUi(active) {
-        state.isGenerating = active;
-        if (active) {
-          el.sendBtn.classList.add('stop-mode');
-          el.sendBtnText.textContent = 'إيقاف';
-          el.sendBtnIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"></rect>';
-          el.sendBtn.setAttribute('aria-label', 'إيقاف التوليد');
-        } else {
-          el.sendBtn.classList.remove('stop-mode');
-          el.sendBtnText.textContent = 'إرسال';
-          el.sendBtnIcon.innerHTML = '<line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>';
-          el.sendBtn.setAttribute('aria-label', 'إرسال الرسالة');
-        }
-      }
-
-      function buildServerMessages(chat, attachedArchive) {
-        const msgs = (chat.messages || []).filter(function (m) {
-          return m.role === 'user' || m.role === 'assistant';
-        });
-        const recent = msgs.slice(-12);
-        return recent.map(function (m, idx) {
-          let txt = m.text || '';
-          if (idx === recent.length - 1 && m.role === 'user' && attachedArchive) {
-            txt += '\n\n[محتويات الأرشيف المرفق للتعديل/الإصلاح]\n' + attachedArchive.summary;
-          }
-          return {
-            role: m.role === 'assistant' ? 'model' : 'user',
-            text: txt
-          };
-        });
-      }
-
-      async function handleSend() {
-        if (state.isGenerating) {
-          if (state.activeAbortController) state.activeAbortController.abort();
-          return;
-        }
-
-        const promptText = (el.chatInput.value || '').trim();
-        if (!promptText && !state.uploadedArchive) {
-          el.chatInput.focus();
-          return;
-        }
-
-        const finalPrompt = promptText || 'افحص هذه الإضافة وأصلح أي أخطاء أو تحذيرات ثم أعد بناءها بحزمة .mcaddon جاهزة.';
-        const archiveSnap = state.uploadedArchive;
-
-        // Create chat lazily on first message
-        if (!state.activeChat) {
-          const newChat = {
-            id: 'chat_' + generateUUID().slice(0, 12),
-            title: finalPrompt.slice(0, 46),
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
-            messages: []
-          };
-          state.chats.unshift(newChat);
-          state.activeChat = newChat;
-        }
-
-        const targetChat = state.activeChat;
-        targetChat.messages.push({
-          id: 'm_' + generateUUID().slice(0, 8),
-          role: 'user',
-          text: finalPrompt,
-          attachmentMeta: archiveSnap ? (archiveSnap.fileName + ' · ' + archiveSnap.packTypes + ' · ' + archiveSnap.totalFiles + ' ملف') : '',
-          ts: Date.now()
-        });
-        targetChat.updatedAt = Date.now();
-        await idbPut('chats', targetChat);
-
-        el.chatInput.value = '';
-        autoGrowTextarea();
-        clearAttachment();
-
-        const selectedMode = state.modelMode;
-        const taskId = 'task_' + generateUUID().slice(0, 10);
-        const taskRecord = {
-          taskId: taskId,
-          chatId: targetChat.id,
-          status: 'running',
-          model: selectedMode === 'pro' ? 'pro' : MODEL_PRIMARY,
-          prompt: finalPrompt,
-          promptPreview: finalPrompt.slice(0, 48),
-          startedAt: Date.now(),
-          updatedAt: Date.now(),
-          dismissed: false
+      /**
+       * يبني كود Bookmarklet يبدأ بـ javascript: مدمجًا بداخله بيانات الطالب ورقم الدرس والتأخير
+       */
+      function buildBookmarkletCode() {
+        const config = {
+          code: studentCodeEl.value.trim(),
+          pass: studentPasswordEl.value,
+          startLesson: selectedLessonNum,
+          delayMs: Math.max(1000, parseInt(delaySecondsEl.value || '3', 10) * 1000),
         };
-        await idbPut('activeTasks', taskRecord);
 
-        state.activeTaskId = taskId;
-        state.activeAbortController = new AbortController();
-        setGeneratingUi(true);
-        renderActiveView();
-        renderDrawerList();
+        const rawScript = `(function(){
+          if(window.__SPRIX_BOT_ACTIVE__){return;}
+          window.__SPRIX_BOT_ACTIVE__=true;
+          var CFG=${JSON.stringify(config)};
+          var stepCount=0,timer=null,paused=false;
 
-        const serverMessages = buildServerMessages(targetChat, archiveSnap);
+          function setNativeValue(el,val){
+            if(!el)return;
+            var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value');
+            if(setter&&setter.set){setter.set.call(el,val);}else{el.value=val;}
+            el.dispatchEvent(new Event('input',{bubbles:true}));
+            el.dispatchEvent(new Event('change',{bubbles:true}));
+          }
 
-        try {
-          const res = await generateViaServer(
-            serverMessages,
-            selectedMode,
-            state.activeAbortController.signal,
-            function (statusText) {
-              const titleEl = document.getElementById('thinking-status-title');
-              if (titleEl) titleEl.textContent = statusText;
+          var hud=document.createElement('div');
+          hud.id='sprix-mini-hud';
+          hud.style.cssText='position:fixed;bottom:14px;right:14px;z-index:2147483647;background:#0A0F1D;color:#F8FAFC;border:1.5px solid #F59E0B;border-radius:14px;padding:10px 12px;font-family:Cairo,sans-serif;font-size:12px;box-shadow:0 10px 28px rgba(0,0,0,.55);display:flex;align-items:center;gap:10px;direction:rtl;';
+          hud.innerHTML='<div><div style="font-weight:800;color:#F59E0B;">بوت SPRIX نشط</div><div id="sprix-hud-status" style="color:#38BDF8;">الدرس '+CFG.startLesson+' • خطوة 0</div></div><button id="sprix-hud-stop" style="background:#EF4444;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">إيقاف</button>';
+          document.body.appendChild(hud);
+
+          function updateHud(txt){
+            var el=document.getElementById('sprix-hud-status');
+            if(el)el.textContent=txt;
+          }
+
+          function stopBot(){
+            paused=true;
+            window.__SPRIX_BOT_ACTIVE__=false;
+            if(timer)clearInterval(timer);
+            updateHud('تم الإيقاف');
+            setTimeout(function(){if(hud&&hud.parentNode)hud.parentNode.removeChild(hud);},1200);
+          }
+          document.getElementById('sprix-hud-stop').addEventListener('click',stopBot);
+
+          function tryLogin(){
+            var userInput=document.querySelector('input[type="text"],input[name*="user" i],input[name*="code" i],input[name*="id" i],input[autocomplete="username"]');
+            var passInput=document.querySelector('input[type="password"]');
+            if(userInput&&passInput&&CFG.code&&CFG.pass){
+              if(!userInput.value)setNativeValue(userInput,CFG.code);
+              if(!passInput.value)setNativeValue(passInput,CFG.pass);
+              var loginBtn=Array.from(document.querySelectorAll('button,input[type="submit"]')).find(function(b){
+                var t=(b.innerText||b.value||'').trim();
+                return /دخول|تسجيل|login|sign in/i.test(t);
+              });
+              if(loginBtn){loginBtn.click();updateHud('جاري تسجيل الدخول...');return true;}
             }
+            return false;
+          }
+
+          function answerQuizAndNext(){
+            var radios=Array.from(document.querySelectorAll('input[type="radio"]:not(:checked)'));
+            if(radios.length){radios[0].click();}
+            var choices=Array.from(document.querySelectorAll('[role="radio"][aria-checked="false"],.choice-item,.option-card'));
+            if(choices.length){choices[0].click();}
+            var nextBtn=Array.from(document.querySelectorAll('button,a')).find(function(b){
+              var t=(b.innerText||'').trim();
+              return /متابعة|التالي|إرسال|تحقق|next|submit|continue/i.test(t)&&!b.disabled;
+            });
+            if(nextBtn){nextBtn.click();return true;}
+            return false;
+          }
+
+          timer=setInterval(function(){
+            if(paused)return;
+            stepCount++;
+            if(tryLogin())return;
+            answerQuizAndNext();
+            updateHud('الدرس '+CFG.startLesson+' • خطوة '+stepCount);
+          },CFG.delayMs);
+        })();`;
+
+        // ضغط المسافات الزائدة لتكوين Bookmarklet نظيف
+        const compact = rawScript
+          .replace(/\n+/g, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+
+        return 'javascript:' + encodeURI(compact);
+      }
+
+      function copyToClipboardFallback(text) {
+        try {
+          bookmarkletPreviewEl.value = text;
+          bookmarkletPreviewEl.focus();
+          bookmarkletPreviewEl.select();
+          bookmarkletPreviewEl.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          return ok;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      generateCopyBtn.addEventListener('click', function () {
+        saveCredentials();
+        const code = buildBookmarkletCode();
+        bookmarkletPreviewEl.value = code;
+        codeLengthBadgeEl.textContent = code.length.toLocaleString('ar-EG') + ' حرف';
+
+        const copied = copyToClipboardFallback(code);
+        if (copied) {
+          statusLabelEl.textContent = 'تم النسخ للحافظة';
+          showFeedback(
+            'تم تجهيز ونسخ كود البوت (الدرس ' + selectedLessonNum + ') إلى الحافظة بنجاح. افتح المنصة والصق الكود في شريط العنوان.',
+            'success'
           );
-
-          const modPkg = extractModPackageFromText(res.text, archiveSnap);
-          const assistantMsg = {
-            id: 'm_' + generateUUID().slice(0, 8),
-            role: 'assistant',
-            text: res.text,
-            modPackage: modPkg,
-            modelUsed: res.modelUsed,
-            fallbackUsed: Boolean(res.fallbackUsed),
-            ts: Date.now()
-          };
-
-          targetChat.messages.push(assistantMsg);
-          targetChat.updatedAt = Date.now();
-          await idbPut('chats', targetChat);
-
-          taskRecord.status = 'completed';
-          taskRecord.modelUsed = res.modelUsed;
-          taskRecord.updatedAt = Date.now();
-          await idbPut('activeTasks', taskRecord);
-
-          // Notify if user switched to another chat or tab
-          if (!state.activeChat || state.activeChat.id !== targetChat.id) {
-            showToast('اكتمل توليد الإضافة في "' + targetChat.title + '"', 'عرض', function () {
-              openChatById(targetChat.id);
-            }, 6000);
-          } else if (document.hidden) {
-            state.pendingRecoveryTask = taskRecord;
-          }
-        } catch (err) {
-          const aborted = err && err.name === 'AbortError';
-          const errText = aborted
-            ? 'تم إيقاف التوليد بناءً على طلبك.'
-            : (err && err.message ? err.message : 'حدث خطأ غير متوقع أثناء الاتصال بـ Gemini API.');
-
-          if (!aborted) {
-            targetChat.messages.push({
-              id: 'm_' + generateUUID().slice(0, 8),
-              role: 'error',
-              text: errText,
-              retryPrompt: finalPrompt,
-              ts: Date.now()
-            });
-            targetChat.updatedAt = Date.now();
-            await idbPut('chats', targetChat);
-          }
-
-          taskRecord.status = aborted ? 'aborted' : 'failed';
-          taskRecord.error = errText;
-          taskRecord.updatedAt = Date.now();
-          await idbPut('activeTasks', taskRecord);
-        } finally {
-          if (state.activeTaskId === taskId) {
-            state.activeTaskId = null;
-            state.activeAbortController = null;
-            setGeneratingUi(false);
-          }
-          renderActiveView();
-          renderDrawerList();
-        }
-      }
-
-      /* =====================================================================
-         14. MODALS, DRAWER & FILE UPLOAD HANDLERS
-         ===================================================================== */
-      function openDrawer() {
-        renderDrawerList();
-        el.drawerBackdrop.classList.add('open');
-        el.historyDrawer.classList.add('open');
-        el.drawerBackdrop.setAttribute('aria-hidden', 'false');
-        el.historyDrawer.setAttribute('aria-hidden', 'false');
-      }
-
-      function closeDrawer() {
-        el.drawerBackdrop.classList.remove('open');
-        el.historyDrawer.classList.remove('open');
-        el.drawerBackdrop.setAttribute('aria-hidden', 'true');
-        el.historyDrawer.setAttribute('aria-hidden', 'true');
-      }
-
-      function clearAttachment() {
-        state.uploadedArchive = null;
-        el.addonFileInput.value = '';
-        el.attachmentStrip.classList.add('hidden');
-      }
-
-      async function handleArchiveSelected(file) {
-        if (!file) return;
-        try {
-          const parsed = await parseUploadedArchive(file);
-          state.uploadedArchive = parsed;
-          el.attachmentName.textContent = parsed.fileName;
-          el.attachmentMeta.textContent = parsed.packTypes + ' · ' + parsed.totalFiles + ' ملف · ' + formatBytes(parsed.size);
-          el.attachmentStrip.classList.remove('hidden');
-          showToast('تم قراءة ' + parsed.fileName + ' بنجاح (' + parsed.totalFiles + ' ملف)');
-          el.chatInput.focus();
-        } catch (err) {
-          clearAttachment();
-          showToast(err && err.message ? err.message : 'تعذر قراءة الملف المرفق');
-        }
-      }
-
-      function openArchivePreviewModal() {
-        const arc = state.uploadedArchive;
-        if (!arc) return;
-        el.archiveModalSummary.textContent =
-          arc.fileName + ' · ' + arc.packTypes + ' · ' + arc.textFiles.length + ' ملف نصي · ' + arc.binaryAssets.length + ' ملف ثنائي';
-        const lines = [];
-        arc.textFiles.forEach(function (f) { lines.push('[TXT] ' + f.path + ' (' + formatBytes(f.size) + ')'); });
-        arc.binaryAssets.forEach(function (b) { lines.push('[BIN] ' + b.path + ' (' + formatBytes(b.size) + ')'); });
-        el.archiveModalList.textContent = lines.join('\n');
-        el.archiveModalBackdrop.classList.add('open');
-        el.archiveModalBackdrop.setAttribute('aria-hidden', 'false');
-      }
-
-      function closeArchivePreviewModal() {
-        el.archiveModalBackdrop.classList.remove('open');
-        el.archiveModalBackdrop.setAttribute('aria-hidden', 'true');
-      }
-
-      function autoGrowTextarea() {
-        el.chatInput.style.height = 'auto';
-        const next = Math.min(Math.max(el.chatInput.scrollHeight, 58), 168);
-        el.chatInput.style.height = next + 'px';
-      }
-
-      /* =====================================================================
-         15. EVENT BINDING & BOOTSTRAP
-         ===================================================================== */
-      function bindEvents() {
-        el.brandHomeBtn.addEventListener('click', function (e) {
-          e.preventDefault();
-          startNewChat();
-        });
-        el.newChatBtn.addEventListener('click', startNewChat);
-        el.drawerNewChatBtn.addEventListener('click', function () {
-          startNewChat();
-          closeDrawer();
-        });
-
-        el.openDrawerBtn.addEventListener('click', openDrawer);
-        el.closeDrawerBtn.addEventListener('click', closeDrawer);
-        el.drawerBackdrop.addEventListener('click', closeDrawer);
-        el.historySearch.addEventListener('input', renderDrawerList);
-
-        el.clearHistoryBtn.addEventListener('click', async function () {
-          if (!state.chats.length) return;
-          if (!state.clearHistoryArmed) {
-            state.clearHistoryArmed = true;
-            el.clearHistoryBtn.textContent = 'تأكيد المسح';
-            clearTimeout(state.clearHistoryTimer);
-            state.clearHistoryTimer = setTimeout(function () {
-              state.clearHistoryArmed = false;
-              el.clearHistoryBtn.textContent = 'مسح الكل';
-            }, 3500);
-            return;
-          }
-          state.clearHistoryArmed = false;
-          el.clearHistoryBtn.textContent = 'مسح الكل';
-          state.chats = [];
-          state.activeChat = null;
-          await idbClear('chats');
-          renderActiveView();
-          renderDrawerList();
-          showToast('تم مسح جميع المحادثات');
-        });
-
-        el.modelSegBtns.forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            setModelMode(btn.getAttribute('data-model-mode'));
-          });
-        });
-        el.mobileModelSelect.addEventListener('change', function () {
-          setModelMode(el.mobileModelSelect.value);
-        });
-
-        // Upload & Archive Preview
-        el.uploadBtn.addEventListener('click', function () { el.addonFileInput.click(); });
-        el.addonFileInput.addEventListener('change', function () {
-          if (el.addonFileInput.files && el.addonFileInput.files[0]) {
-            handleArchiveSelected(el.addonFileInput.files[0]);
-          }
-        });
-        el.removeUploadBtn.addEventListener('click', clearAttachment);
-        el.previewUploadBtn.addEventListener('click', openArchivePreviewModal);
-        el.closeArchiveModalBtn.addEventListener('click', closeArchivePreviewModal);
-        el.archiveModalDoneBtn.addEventListener('click', closeArchivePreviewModal);
-        el.archiveModalBackdrop.addEventListener('click', function (e) {
-          if (e.target === el.archiveModalBackdrop) closeArchivePreviewModal();
-        });
-
-        // Starters on Empty Home
-        document.querySelectorAll('.starter-card').forEach(function (card) {
-          card.addEventListener('click', function () {
-            const key = card.getAttribute('data-starter');
-            const val = STARTER_PROMPTS[key];
-            if (val === '__TRIGGER_UPLOAD__') {
-              el.addonFileInput.click();
-              return;
-            }
-            if (val) {
-              el.chatInput.value = val;
-              autoGrowTextarea();
-              el.chatInput.focus();
-            }
-          });
-        });
-
-        // Composer input & shortcuts
-        el.chatInput.addEventListener('input', autoGrowTextarea);
-        el.chatInput.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-            e.preventDefault();
-            handleSend();
-          }
-        });
-        el.sendBtn.addEventListener('click', handleSend);
-
-        // Background task recovery banner
-        el.recoveryOpenBtn.addEventListener('click', function () {
-          if (state.pendingRecoveryTask && state.pendingRecoveryTask.chatId) {
-            openChatById(state.pendingRecoveryTask.chatId);
-          }
-          dismissRecoveryTask();
-        });
-        el.recoveryRetryBtn.addEventListener('click', function () {
-          if (state.pendingRecoveryTask && state.pendingRecoveryTask.prompt) {
-            el.chatInput.value = state.pendingRecoveryTask.prompt;
-            autoGrowTextarea();
-            dismissRecoveryTask();
-            handleSend();
-          }
-        });
-        el.recoveryDismissBtn.addEventListener('click', dismissRecoveryTask);
-
-        // Escape closes overlays
-        document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape') {
-            closeDrawer();
-            closeArchivePreviewModal();
-          }
-        });
-
-        // Download self-contained index.html app file
-        if (el.homeDownloadHtmlBtn) {
-          el.homeDownloadHtmlBtn.addEventListener('click', downloadSelfHtml);
-        }
-        if (el.drawerDownloadHtmlBtn) {
-          el.drawerDownloadHtmlBtn.addEventListener('click', downloadSelfHtml);
-        }
-
-        // Sync UI when user returns from background tab
-        document.addEventListener('visibilitychange', function () {
-          if (!document.hidden && state.pendingRecoveryTask && state.activeChat &&
-              state.pendingRecoveryTask.chatId === state.activeChat.id) {
-            renderActiveView();
-          }
-        });
-      }
-
-      async function downloadSelfHtml() {
-        const fileName = 'index.html';
-        let htmlText = '';
-        try {
-          const cleanUrl = window.location.href.split('#')[0].split('?')[0];
-          const resp = await fetch(cleanUrl, { cache: 'no-store' });
-          if (resp.ok) {
-            const candidate = await resp.text();
-            if (candidate && candidate.toLowerCase().indexOf('<!doctype html') !== -1) {
-              htmlText = candidate;
-            }
-          }
-        } catch (_) {}
-
-        if (!htmlText) {
-          const clone = document.documentElement.cloneNode(true);
-          htmlText = '<!doctype html>\n' + clone.outerHTML;
-        }
-
-        try {
-          if (window.AndroidBridge && typeof window.AndroidBridge.downloadBase64 === 'function') {
-            const bytes = new TextEncoder().encode(htmlText);
-            let bin = '';
-            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-            window.AndroidBridge.downloadBase64(btoa(bin), fileName, 'text/html');
-            showToast('تم إرسال ملف index.html إلى التنزيلات');
-            return;
-          }
-        } catch (_) {}
-
-        const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
-        const a = document.createElement('a');
-        if (isAndroidWebView()) {
-          a.href = 'data:text/html;charset=utf-8,' + encodeURIComponent(htmlText);
-          a.download = fileName;
-          a.rel = 'noopener';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
         } else {
-          const url = URL.createObjectURL(blob);
-          a.href = url;
-          a.download = fileName;
-          a.rel = 'noopener';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(function () { URL.revokeObjectURL(url); }, 6000);
+          statusLabelEl.textContent = 'جاهز للنسخ اليدوي';
+          showFeedback(
+            'تم توليد الكود في صندوق المعاينة بالأسفل؛ اضغط مطولًا داخل الصندوق وانسخه يدويًا.',
+            'warn'
+          );
         }
-        showToast('تم تنزيل ملف التطبيق: index.html');
-      }
+      });
 
-      async function dismissRecoveryTask() {
-        const t = state.pendingRecoveryTask;
-        state.pendingRecoveryTask = null;
-        renderRecoveryBanner();
-        if (t) {
-          t.dismissed = true;
-          await idbPut('activeTasks', t);
+      togglePasswordBtn.addEventListener('click', function () {
+        const isPass = studentPasswordEl.type === 'password';
+        studentPasswordEl.type = isPass ? 'text' : 'password';
+      });
+
+      clearCredentialsBtn.addEventListener('click', function () {
+        studentCodeEl.value = '';
+        studentPasswordEl.value = '';
+        try {
+          localStorage.removeItem(STORAGE_KEYS.code);
+          localStorage.removeItem(STORAGE_KEYS.password);
+        } catch (err) {
+          // تجاهل
         }
-      }
+        showFeedback('تم مسح بيانات الدخول المحفوظة من المتصفح.', 'warn');
+      });
 
-      // Initialize app — Pure Home Screen ALWAYS, ZERO automatic API calls on load
-      function init() {
-        syncModelUi();
-        bindEvents();
-        initFallingLeaves();
-        loadPersistedData();
-        renderActiveView();
-      }
+      studentCodeEl.addEventListener('input', saveCredentials);
+      studentPasswordEl.addEventListener('input', saveCredentials);
+      delaySecondsEl.addEventListener('input', function () {
+        delayValueEl.textContent = delaySecondsEl.value + ' ث';
+        saveCredentials();
+      });
 
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-      } else {
-        init();
-      }
+      // تهيئة أولية
+      loadSavedState();
+      renderUnitsTabs();
+      renderLessonsList();
     })();
   </script>
 </body>
