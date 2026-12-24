@@ -1,226 +1,225 @@
-name: Build SPRIX Bot APK
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بوت الثقافة المالية</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0A0F1D;
+            --bg-card: #121A2F;
+            --bg-input: #1A2542;
+            --gold: #F59E0B;
+            --cyan: #38BDF8;
+            --green: #10B981;
+            --red: #EF4444;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --border: rgba(56, 189, 248, 0.2);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background: rgba(10, 15, 29, 0.94); color: var(--text-main); min-height: 100vh; padding-bottom: 30px; }
+        .header {
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+            padding: 16px 20px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .header h1 {
+            font-size: 1.15rem; font-weight: 800;
+            background: linear-gradient(to left, var(--gold), var(--cyan));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .badge {
+            background: rgba(56, 189, 248, 0.1); color: var(--cyan);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+        }
+        .badge.running { background: rgba(16, 185, 129, 0.15); color: var(--green); border-color: var(--green); }
+        .container { padding: 16px; max-width: 500px; margin: 0 auto; }
+        .card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 16px; margin-bottom: 14px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+        .card-title { font-weight: 700; font-size: 0.95rem; color: var(--gold); margin-bottom: 12px; display: flex; justify-content: space-between; }
+        .row { display: flex; gap: 8px; margin-bottom: 10px; }
+        input {
+            width: 100%; background: var(--bg-input); border: 1px solid rgba(255,255,255,0.08);
+            color: #fff; padding: 12px; border-radius: 10px; font-size: 0.9rem; outline: none;
+        }
+        input:focus { border-color: var(--cyan); }
+        .btn-add {
+            background: rgba(56, 189, 248, 0.15); color: var(--cyan);
+            border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px;
+            padding: 10px; width: 100%; font-weight: 700; cursor: pointer;
+        }
+        .acc-list { max-height: 180px; overflow-y: auto; }
+        .acc-item {
+            background: var(--bg-input); padding: 10px 12px; border-radius: 10px;
+            margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+            border: 1px solid transparent;
+        }
+        .acc-item.active { border-color: var(--gold); background: rgba(245, 158, 11, 0.1); }
+        .acc-item.done { border-color: var(--green); }
+        .acc-code { font-weight: 700; font-size: 0.9rem; }
+        .acc-state { font-size: 0.75rem; color: var(--text-muted); }
+        .btn-del { background: none; border: none; color: var(--red); font-size: 1.1rem; cursor: pointer; padding: 0 6px; }
+        .btn-start {
+            width: 100%; border: none; border-radius: 12px; padding: 14px; font-size: 1rem; font-weight: 800;
+            background: linear-gradient(135deg, var(--gold), #D97706); color: #0A0F1D;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+        .btn-stop {
+            width: 100%; border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 12px; padding: 12px;
+            font-size: 0.95rem; font-weight: 700; background: rgba(239, 68, 68, 0.15); color: var(--red);
+            cursor: pointer; margin-top: 8px; display: none;
+        }
+        .status-bar {
+            margin-top: 12px; background: #060913; padding: 10px 12px; border-radius: 10px;
+            font-size: 0.82rem; color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.15);
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>💎 بوت الثقافة المالية</h1>
+        <span class="badge" id="topBadge">جاهز</span>
+    </header>
 
-on:
-  workflow_dispatch:
-    inputs:
-      app_name:
-        description: 'App Name'
-        required: false
-        default: 'بوت الثقافة المالية'
-      package_name:
-        description: 'Package ID'
-        required: false
-        default: 'com.sprix.bot'
-  push:
-    branches: [ main ]
-    paths:
-      - 'index.html'
+    <div class="container">
+        <div class="card">
+            <div class="card-title"><span>➕ إضافة حساب طالب</span></div>
+            <div class="row">
+                <input type="text" id="inpUser" placeholder="كود الطالب / اسم المستخدم">
+                <input type="password" id="inpPass" placeholder="كلمة المرور">
+            </div>
+            <button class="btn-add" onclick="addAccount()">+ إضافة للقائمة</button>
+        </div>
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+        <div class="card">
+            <div class="card-title">
+                <span>👥 قائمة الطلاب</span>
+                <span id="accCount" style="color: var(--cyan);">0 حساب</span>
+            </div>
+            <div class="acc-list" id="accList"></div>
+        </div>
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          distribution: 'temurin'
+        <div class="card">
+            <button class="btn-start" id="btnStart" onclick="startAll()">▶ بدء حل جميع الحسابات</button>
+            <button class="btn-stop" id="btnStop" onclick="stopAll()">⏹ إيقاف البوت</button>
+            <div class="status-bar" id="statusBar">أضف حسابات الطلاب ثم اضغط بدء الحل</div>
+        </div>
+    </div>
 
-      - name: Setup Android Project Structure
-        run: |
-          mkdir -p app/src/main/assets
-          mkdir -p app/src/main/java/com/sprix/bot
-          mkdir -p app/src/main/res/values
-          cp index.html app/src/main/assets/index.html
+    <script>
+        let accounts = JSON.parse(localStorage.getItem('sprix_accounts') || '[]');
+        let currentIndex = -1;
+        let running = false;
+        let queueTimer = null;
 
-          cat << 'EOF' > settings.gradle
-          rootProject.name = "SprixBot"
-          include ':app'
-          EOF
+        window.onload = renderAccounts;
 
-          cat << 'EOF' > build.gradle
-          buildscript {
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-              dependencies {
-                  classpath 'com.android.tools.build:gradle:8.2.2'
-                  classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22'
-              }
-          }
-          allprojects {
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          EOF
+        function save() {
+            localStorage.setItem('sprix_accounts', JSON.stringify(accounts));
+            renderAccounts();
+        }
 
-          cat << 'EOF' > app/build.gradle
-          plugins {
-              id 'com.android.application'
-              id 'org.jetbrains.kotlin.android'
-          }
-          android {
-              namespace 'com.sprix.bot'
-              compileSdk 34
-              defaultConfig {
-                  applicationId "${{ github.event.inputs.package_name || 'com.sprix.bot' }}"
-                  minSdk 24
-                  targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
-              }
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
-              kotlinOptions {
-                  jvmTarget = '17'
-              }
-          }
-          dependencies {
-              implementation 'androidx.core:core-ktx:1.12.0'
-              implementation 'androidx.appcompat:appcompat:1.6.1'
-          }
-          EOF
+        function addAccount() {
+            const u = document.getElementById('inpUser').value.trim();
+            const p = document.getElementById('inpPass').value.trim();
+            if (!u || !p) {
+                setStatus('⚠️ اكتب كود الطالب وكلمة المرور أولاً');
+                return;
+            }
+            accounts.push({ user: u, pass: p, status: 'في الانتظار' });
+            document.getElementById('inpUser').value = '';
+            document.getElementById('inpPass').value = '';
+            save();
+            setStatus(`✅ تم إضافة الطالب (${u}) للقائمة`);
+        }
 
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <application
-                  android:allowBackup="true"
-                  android:label="${{ github.event.inputs.app_name || 'بوت الثقافة المالية' }}"
-                  android:theme="@style/Theme.AppCompat.NoActionBar"
-                  android:usesCleartextTraffic="true">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          EOF
-                - name: Generate Native Bot Engine (MainActivity.kt)
-        run: |
-          cat << 'EOF' > app/src/main/java/com/sprix/bot/MainActivity.kt
-          package com.sprix.bot
+        function removeAccount(idx) {
+            if (running) return;
+            accounts.splice(idx, 1);
+            save();
+        }
 
-          import android.annotation.SuppressLint
-          import android.os.Bundle
-          import android.view.View
-          import android.webkit.*
-          import android.widget.FrameLayout
-          import androidx.appcompat.app.AppCompatActivity
+        function renderAccounts() {
+            const list = document.getElementById('accList');
+            document.getElementById('accCount').innerText = `${accounts.length} حساب`;
+            if (accounts.length === 0) {
+                list.innerHTML = '<div style="text-align:center; color:#64748B; font-size:0.85rem; padding:10px;">لا توجد حسابات مضافة بعد</div>';
+                return;
+            }
+            list.innerHTML = accounts.map((acc, i) => `
+                <div class="acc-item ${acc.status === 'جاري الحل...' ? 'active' : ''} ${acc.status === 'مكتمل ✓' ? 'done' : ''}">
+                    <div>
+                        <div class="acc-code">${i + 1}. ${acc.user}</div>
+                        <div class="acc-state">${acc.status}</div>
+                    </div>
+                    <button class="btn-del" onclick="removeAccount(${i})">✕</button>
+                </div>
+            `).join('');
+        }
 
-          class MainActivity : AppCompatActivity() {
-              private lateinit var uiWebView: WebView
-              private lateinit var botWebView: WebView
-              private var isBotRunning = false
-              private var studentUser = ""
-              private var studentPass = ""
+        function setStatus(msg) {
+            document.getElementById('statusBar').innerText = msg;
+        }
 
-              @SuppressLint("SetJavaScriptEnabled")
-              override fun onCreate(savedInstanceState: Bundle?) {
-                  super.onCreate(savedInstanceState)
-                  val root = FrameLayout(this)
+        function startAll() {
+            if (accounts.length === 0) {
+                setStatus('⚠️ أضف حساب واحد على الأقل أولاً!');
+                return;
+            }
+            running = true;
+            currentIndex = 0;
+            document.getElementById('topBadge').innerText = 'يعمل الآن';
+            document.getElementById('topBadge').classList.add('running');
+            document.getElementById('btnStart').style.display = 'none';
+            document.getElementById('btnStop').style.display = 'block';
+            processNext();
+        }
 
-                  botWebView = WebView(this).apply {
-                      settings.javaScriptEnabled = true
-                      settings.domStorageEnabled = true
-                      settings.userAgentString = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36"
-                      visibility = View.GONE
-                      webViewClient = object : WebViewClient() {
-                          override fun onPageFinished(view: WebView?, url: String?) {
-                              super.onPageFinished(view, url)
-                              if (isBotRunning) injectSolver()
-                          }
-                      }
-                  }
+        function processNext() {
+            if (!running) return;
+            if (currentIndex >= accounts.length) {
+                setStatus('🎉 تم الانتهاء من حل جميع الحسابات بنجاح!');
+                stopAll(true);
+                return;
+            }
+            const acc = accounts[currentIndex];
+            acc.status = 'جاري الحل...';
+            renderAccounts();
+            setStatus(`🚀 جاري الدخول وحل فصول الطالب (${acc.user}) [${currentIndex + 1}/${accounts.length}]`);
 
-                  uiWebView = WebView(this).apply {
-                      settings.javaScriptEnabled = true
-                      settings.domStorageEnabled = true
-                      setBackgroundColor(0x00000000)
-                      addJavascriptInterface(BotBridge(), "AndroidBot")
-                      loadUrl("file:///android_asset/index.html")
-                  }
+            if (window.AndroidBot) {
+                window.AndroidBot.start(acc.user, acc.pass);
+            }
 
-                  root.addView(botWebView)
-                  root.addView(uiWebView)
-                  setContentView(root)
-              }
+            // الانتقال التلقائي للحساب التالي بعد إتمام الفصول (يمكنك تعديل المدة بالدقائق)
+            queueTimer = setTimeout(() => {
+                if (!running) return;
+                if (window.AndroidBot) window.AndroidBot.stop();
+                acc.status = 'مكتمل ✓';
+                renderAccounts();
+                currentIndex++;
+                setTimeout(processNext, 2000);
+            }, 15 * 60 * 1000); // 15 دقيقة لكل طالب
+        }
 
-              inner class BotBridge {
-                  @JavascriptInterface
-                  fun start(user: String, pass: String) {
-                      studentUser = user
-                      studentPass = pass
-                      isBotRunning = true
-                      runOnUiThread {
-                          botWebView.visibility = View.VISIBLE
-                          uiWebView.alpha = 0.85f
-                          botWebView.loadUrl("https://spx-learning-square.com")
-                      }
-                  }
-
-                  @JavascriptInterface
-                  fun stop() {
-                      isBotRunning = false
-                      runOnUiThread {
-                          botWebView.visibility = View.GONE
-                          uiWebView.alpha = 1.0f
-                      }
-                  }
-              }
-
-              private fun injectSolver() {
-                  val js = """
-                      (function() {
-                          if (window.botLoop) return;
-                          window.botLoop = setInterval(function() {
-                              const inputs = document.querySelectorAll('input');
-                              const submitBtn = document.querySelector('button[type="submit"], button');
-                              if (inputs.length >= 2 && submitBtn && location.href.includes('login')) {
-                                  inputs[0].value = '$studentUser';
-                                  inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
-                                  inputs[1].value = '$studentPass';
-                                  inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
-                                  setTimeout(() => submitBtn.click(), 700);
-                                  return;
-                              }
-                              const btns = Array.from(document.querySelectorAll('button, a, [role="button"]'));
-                              const target = btns.find(b => b.innerText && /التالي|ابدأ|تأكيد|استمرار|Next|Start/i.test(b.innerText));
-                              if (target) target.click();
-                          }, 2500);
-                      })();
-                  """.trimIndent()
-                  botWebView.evaluateJavascript(js, null)
-              }
-          }
-          EOF
-
-      - name: Build Debug APK
-        run: |
-          gradle wrapper --gradle-version 8.5
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload APK Artifact & Release
-        uses: softprops/action-gh-release@v1
-        if: startsWith(github.ref, 'refs/heads/')
-        with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Release v1.0.${{ github.run_number }}
-          files: app/build/outputs/apk/debug/app-debug.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          
+        function stopAll(finished = false) {
+            running = false;
+            clearTimeout(queueTimer);
+            document.getElementById('topBadge').innerText = finished ? 'مكتمل' : 'متوقف';
+            document.getElementById('topBadge').classList.remove('running');
+            document.getElementById('btnStart').style.display = 'block';
+            document.getElementById('btnStop').style.display = 'none';
+            if (!finished) setStatus('🛑 تم إيقاف البوت.');
+            if (window.AndroidBot) window.AndroidBot.stop();
+        }
+    </script>
+</body>
+</html>
