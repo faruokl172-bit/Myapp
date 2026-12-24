@@ -40,12 +40,6 @@ jobs:
         run: |
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/java/com/sprix/bot
-          
-          if [ -n "${{ github.event.inputs.html_content }}" ]; then
-            echo '${{ github.event.inputs.html_content }}' > app/src/main/assets/index.html
-          elif [ -f "index.html" ]; then
-            cp index.html app/src/main/assets/index.html
-          fi
 
           cat << 'EOF' > settings.gradle
           rootProject.name = "SprixBot"
@@ -218,11 +212,29 @@ jobs:
           }
           EOF
 
-      - name: Build Debug APK
+      - name: Save HTML Asset
+        env:
+          HTML_DATA: ${{ github.event.inputs.html_content }}
         run: |
-          gradle wrapper --gradle-version 8.5
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ -n "$HTML_DATA" ]; then
+            printf '%s' "$HTML_DATA" > app/src/main/assets/index.html
+          elif [ -f "index.html" ]; then
+            cp index.html app/src/main/assets/index.html
+          else
+            echo "<h1>No HTML Found</h1>" > app/src/main/assets/index.html
+          fi
+
+      - name: Setup Gradle & Build APK
+        run: |
+          curl -s https://gradle.org -o gradle.zip
+          unzip -q gradle.zip
+          ./gradle-8.5/bin/gradle assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK Release
         uses: softprops/action-gh-release@v1
