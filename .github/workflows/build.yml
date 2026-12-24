@@ -7,8 +7,12 @@ on:
         description: 'App Name'
         required: false
         default: 'بوت الثقافة المالية'
-      package_name:
+      package_id:
         description: 'Package ID'
+        required: false
+        default: 'com.sprix.bot'
+      package_name:
+        description: 'Package Name'
         required: false
         default: 'com.sprix.bot'
       html_content:
@@ -76,7 +80,7 @@ jobs:
               namespace 'com.sprix.bot'
               compileSdk 34
               defaultConfig {
-                  applicationId "com.sprix.bot"
+                  applicationId "${{ github.event.inputs.package_id || 'com.sprix.bot' }}"
                   minSdk 24
                   targetSdk 34
                   versionCode 1
@@ -102,7 +106,7 @@ jobs:
               <uses-permission android:name="android.permission.INTERNET" />
               <application
                   android:allowBackup="true"
-                  android:label="بوت الثقافة المالية"
+                  android:label="${{ github.event.inputs.app_name || 'بوت الثقافة المالية' }}"
                   android:theme="@style/Theme.AppCompat.NoActionBar"
                   android:usesCleartextTraffic="true">
                   <activity
