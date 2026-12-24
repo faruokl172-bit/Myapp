@@ -2,26 +2,8 @@ name: Build SPRIX Bot APK
 
 on:
   workflow_dispatch:
-    inputs:
-      app_name:
-        description: 'App Name'
-        required: false
-        default: 'بوت الثقافة المالية'
-      package_id:
-        description: 'Package ID'
-        required: false
-        default: 'com.sprix.bot'
-      package_name:
-        description: 'Package Name'
-        required: false
-        default: 'com.sprix.bot'
-      html_content:
-        description: 'HTML Content'
-        required: false
   push:
     branches: [ main ]
-    paths:
-      - 'index.html'
 
 jobs:
   build:
@@ -45,6 +27,12 @@ jobs:
         run: |
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/java/com/sprix/bot
+
+          if [ -f "index.html" ]; then
+            cp index.html app/src/main/assets/index.html
+          else
+            echo "<h1>Missing index.html</h1>" > app/src/main/assets/index.html
+          fi
 
           cat << 'EOF' > settings.gradle
           rootProject.name = "SprixBot"
@@ -79,7 +67,7 @@ jobs:
               namespace 'com.sprix.bot'
               compileSdk 34
               defaultConfig {
-                  applicationId "${{ github.event.inputs.package_id || 'com.sprix.bot' }}"
+                  applicationId "com.sprix.bot"
                   minSdk 24
                   targetSdk 34
                   versionCode 1
@@ -105,7 +93,7 @@ jobs:
               <uses-permission android:name="android.permission.INTERNET" />
               <application
                   android:allowBackup="true"
-                  android:label="${{ github.event.inputs.app_name || 'بوت الثقافة المالية' }}"
+                  android:label="بوت الثقافة المالية"
                   android:theme="@style/Theme.AppCompat.NoActionBar"
                   android:usesCleartextTraffic="true">
                   <activity
@@ -217,18 +205,6 @@ jobs:
           }
           EOF
 
-      - name: Save HTML Asset
-        env:
-          HTML_DATA: ${{ github.event.inputs.html_content }}
-        run: |
-          if [ -n "$HTML_DATA" ]; then
-            printf '%s' "$HTML_DATA" > app/src/main/assets/index.html
-          elif [ -f "index.html" ]; then
-            cp index.html app/src/main/assets/index.html
-          else
-            echo "<h1>No HTML Found</h1>" > app/src/main/assets/index.html
-          fi
-
       - name: Build Debug APK
         run: gradle assembleDebug
 
@@ -237,14 +213,4 @@ jobs:
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload APK Release
-        uses: softprops/action-gh-release@v1
-        if: startsWith(github.ref, 'refs/heads/')
-        with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Release v1.0.${{ github.run_number }}
-          files: app/build/outputs/apk/debug/app-debug.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
+          
