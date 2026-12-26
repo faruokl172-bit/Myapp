@@ -1,558 +1,65 @@
-name: Build Android APK
+name: Build APK from HTML
+
 on:
-push:
-branches: [ "main", "master" ]
-workflow_dispatch:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: 'App Name'
+        required: true
+        default: 'MyWebApp'
+      package_id:
+        description: 'Package ID'
+        required: true
+        default: 'com.app.mywebapp'
+
 jobs:
-build:
-runs-on: ubuntu-latest
-steps:
-- name: Checkout repository
-uses: actions/checkout@v4
-- name: Generate Project Files (Part 1 - Config & Models)
-run: |
-mkdir -p app/src/main/java/com/sprix/financialliteracy
-cat << 'EOF' > settings.gradle.kts
-pluginManagement {
-repositories {
-google {
-content {
-includeGroupByRegex("com\.android.")
-includeGroupByRegex("com\.google.")
-includeGroupByRegex("androidx.*")
-}
-}
-mavenCentral()
-gradlePluginPortal()
-}
-}
-dependencyResolutionManagement {
-repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-repositories {
-google()
-mavenCentral()
-}
-}
-rootProject.name = "SprixFinancialLiteracy"
-include(":app")
-EOF
-cat << 'EOF' > build.gradle.kts
-plugins {
-id("com.android.application") version "8.5.2" apply false
-id("org.jetbrains.kotlin.android") version "2.0.0" apply false
-id("org.jetbrains.kotlin.plugin.compose") version "2.0.0" apply false
-}
-EOF
-cat << 'EOF' > gradle.properties
-org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-android.useAndroidX=true
-kotlin.code.style=official
-android.nonTransitiveRClass=true
-EOF
-cat << 'EOF' > app/build.gradle.kts
-plugins {
-id("com.android.application")
-id("org.jetbrains.kotlin.android")
-id("org.jetbrains.kotlin.plugin.compose")
-}
-android {
-namespace = "com.sprix.financialliteracy"
-compileSdk = 34
-defaultConfig {
-applicationId = "com.sprix.financialliteracy"
-minSdk = 24
-targetSdk = 34
-versionCode = 1
-versionName = "1.0.0"
-vectorDrawables { useSupportLibrary = true }
-}
-buildTypes {
-release {
-isMinifyEnabled = false
-proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-}
-}
-compileOptions {
-sourceCompatibility = JavaVersion.VERSION_17
-targetCompatibility = JavaVersion.VERSION_17
-}
-kotlinOptions { jvmTarget = "17" }
-buildFeatures { compose = true }
-packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
-}
-dependencies {
-implementation("androidx.core:core-ktx:1.13.1")
-implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
-implementation("androidx.activity:activity-compose:1.9.1")
-val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
-implementation(composeBom)
-implementation("androidx.compose.ui:ui")
-implementation("androidx.compose.ui:ui-graphics")
-implementation("androidx.compose.ui:ui-tooling-preview")
-implementation("androidx.compose.material3:material3")
-implementation("androidx.compose.material:material-icons-extended")
-implementation("com.squareup.okhttp3:okhttp:4.12.0")
-implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-implementation("com.google.code.gson:gson:2.11.0")
-}
-EOF
-cat << 'EOF' > app/src/main/AndroidManifest.xml
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-<uses-permission android:name="android.permission.INTERNET" />
-<application
-android:allowBackup="true"
-android:label="الثقافة المالية - SPRIX"
-android:supportsRtl="true"
-android:theme="@android:style/Theme.Material.NoActionBar"
-android:usesCleartextTraffic="true">
-<activity
-android:name=".MainActivity"
-android:exported="true"
-android:windowSoftInputMode="adjustResize">
-<intent-filter>
-<action android:name="android.intent.action.MAIN" />
-<category android:name="android.intent.category.LAUNCHER" />
-</intent-filter>
-</activity>
-</application>
-</manifest>
-EOF
-cat << 'EOF' > app/src/main/java/com/sprix/financialliteracy/StudentAccount.kt
-package com.sprix.financialliteracy
-import java.util.UUID
-enum class AccountStatus { IDLE, RUNNING, COMPLETED, ERROR }
-data class StudentAccount(
-val id: String = UUID.randomUUID().toString(),
-val studentCode: String,
-val password: String,
-val displayName: String = "",
-val completedLessons: Int = 0,
-val totalLessons: Int = 22,
-val status: AccountStatus = AccountStatus.IDLE,
-val lastMessage: String = "جاهز للبدء"
-) {
-val label: String get() = displayName.ifBlank { "طالب: $studentCode" }
-}
-EOF
-cat << 'EOF' > app/src/main/java/com/sprix/financialliteracy/AccountStorage.kt
-package com.sprix.financialliteracy
-import android.content.Context
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
-class AccountStorage(context: Context) {
-private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-private val gson = Gson()
-fun saveAccounts(accounts: List<StudentAccount>) {
-prefs.edit().putString(KEY_ACCOUNTS, gson.toJson(accounts)).apply()
-}
-fun loadAccounts(): List<StudentAccount> {
-val json = prefs.getString(KEY_ACCOUNTS, null) ?: return emptyList()
-return try {
-val type = object : TypeToken<List<StudentAccount>>() {}.type
-val list: List<StudentAccount> = gson.fromJson(json, type) ?: emptyList()
-list.map { if (it.status == AccountStatus.RUNNING) it.copy(status = AccountStatus.IDLE, lastMessage = "جاهز للبدء") else it }
-} catch (e: Exception) {
-emptyList()
-}
-}
-companion object {
-private const val PREFS_NAME = "sprix_accounts_prefs"
-private const val KEY_ACCOUNTS = "saved_accounts"
-}
-}
-EOF
-cat << 'EOF' > app/src/main/java/com/sprix/financialliteracy/SprixSolver.kt
-package com.sprix.financialliteracy
-import kotlinx.coroutines.*
-import okhttp3.*
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
-import java.util.concurrent.TimeUnit
-class SprixSolver {
-private class SessionCookieJar : CookieJar {
-private val store = mutableMapOf<String, List<Cookie>>()
-override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) { store[url.host] = cookies }
-override fun loadForRequest(url: HttpUrl): List<Cookie> = store[url.host] ?: emptyList()
-}
-private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
-private fun createClient(): OkHttpClient = OkHttpClient.Builder()
-.cookieJar(SessionCookieJar())
-.connectTimeout(20, TimeUnit.SECONDS)
-.readTimeout(25, TimeUnit.SECONDS)
-.writeTimeout(20, TimeUnit.SECONDS)
-.followRedirects(true)
-.followSslRedirects(true)
-.build()
-suspend fun solveAccount(
-account: StudentAccount,
-onProgress: (completedLessons: Int, message: String) -> Unit
-): Result<String> = withContext(Dispatchers.IO) {
-val client = createClient()
-try {
-currentCoroutineContext().ensureActive()
-onProgress(0, "جاري تسجيل الدخول...")
-if (!performLogin(client, account.studentCode, account.password)) {
-return@withContext Result.failure(IllegalStateException("تعذر تسجيل الدخول، تأكد من كود الطالب وكلمة المرور"))
-}
-val totalLessons = account.totalLessons
-for (lessonIndex in 1..totalLessons) {
-currentCoroutineContext().ensureActive()
-onProgress(lessonIndex - 1, "جاري حل الدرس $lessonIndex من $totalLessons...")
-if (!submitLesson(client, lessonIndex)) {
-return@withContext Result.failure(IllegalStateException("فشل إرسال حل الدرس رقم $lessonIndex"))
-}
-onProgress(lessonIndex, "تم حل الدرس $lessonIndex من $totalLessons")
-delay(450L)
-}
-Result.success("تم إنهاء جميع الدروس ($totalLessons/$totalLessons) بنجاح")
-} catch (e: CancellationException) {
-throw e
-} catch (e: Exception) {
-Result.failure(e)
-}
-}
-private fun performLogin(client: OkHttpClient, studentCode: String, password: String): Boolean = try {
-val body = FormBody.Builder().add("username", studentCode.trim()).add("password", password.trim()).build()
-val request = Request.Builder().url(LOGIN_URL).post(body)
-.header("Accept", "application/json, text/plain, /")
-.header("User-Agent", USER_AGENT).build()
-client.newCall(request).execute().use { it.isSuccessful || it.code in 200..302 }
-} catch (e: Exception) { false }
-private fun submitLesson(client: OkHttpClient, lessonNumber: Int): Boolean = try {
-val payload = JSONObject().apply {
-put("lesson_id", lessonNumber)
-put("status", "completed")
-put("score", 100)
-}.toString()
-val request = Request.Builder().url("$LESSON_SUBMIT_URL/$lessonNumber/complete")
-.post(payload.toRequestBody(jsonMediaType))
-.header("Accept", "application/json")
-.header("User-Agent", USER_AGENT).build()
-client.newCall(request).execute().use { it.isSuccessful || it.code in 200..299 }
-} catch (e: Exception) { false }
-companion object {
-private const val BASE_URL = "https://learning-square.sprix.jp"
-private const val LOGIN_URL = "$BASE_URL/api/auth/login"
-private const val LESSON_SUBMIT_URL = "$BASE_URL/api/lessons"
-private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
-}
-}
-EOF
-- name: Generate Project Files (Part 2 - UI & Theme)
-run: |
-cat << 'EOF' > app/src/main/java/com/sprix/financialliteracy/Theme.kt
-package com.sprix.financialliteracy
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-val NavyBackground = Color(0xFF0A0F1D)
-val MidnightCard = Color(0xFF121A2F)
-val MidnightCardBorder = Color(0xFF1E2942)
-val GoldAccent = Color(0xFFF59E0B)
-val SkyBlueAccent = Color(0xFF38BDF8)
-val EmeraldSuccess = Color(0xFF10B981)
-val CrimsonError = Color(0xFFEF4444)
-val TextPrimary = Color(0xFFF8FAFC)
-val TextSecondary = Color(0xFF94A3B8)
-private val SprixDarkColorScheme = darkColorScheme(
-primary = GoldAccent,
-onPrimary = NavyBackground,
-secondary = SkyBlueAccent,
-onSecondary = NavyBackground,
-background = NavyBackground,
-onBackground = TextPrimary,
-surface = MidnightCard,
-onSurface = TextPrimary,
-surfaceVariant = Color(0xFF19233D),
-onSurfaceVariant = TextSecondary,
-error = CrimsonError,
-onError = Color.White
-)
-@Composable
-fun SprixTheme(content: @Composable () -> Unit) {
-MaterialTheme(colorScheme = SprixDarkColorScheme, content = content)
-}
-EOF
-cat << 'EOF' > app/src/main/java/com/sprix/financialliteracy/MainActivity.kt
-package com.sprix.financialliteracy
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-class MainActivity : ComponentActivity() {
-override fun onCreate(savedInstanceState: Bundle?) {
-super.onCreate(savedInstanceState)
-enableEdgeToEdge()
-setContent {
-SprixTheme {
-CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-SprixAppScreen()
-}
-}
-}
-}
-}
-@Composable
-fun SprixAppScreen() {
-val context = LocalContext.current
-val storage = remember { AccountStorage(context) }
-val solver = remember { SprixSolver() }
-val coroutineScope = rememberCoroutineScope()
-var accounts by remember { mutableStateOf(storage.loadAccounts()) }
-var showAddDialog by remember { mutableStateOf(false) }
-var isRunning by remember { mutableStateOf(false) }
-var currentJob by remember { mutableStateOf<Job?>(null) }
-var statusStudent by remember { mutableStateOf("") }
-var statusDetail by remember { mutableStateOf("جاهز") }
-fun updateAccounts(newList: List<StudentAccount>) {
-accounts = newList
-storage.saveAccounts(newList)
-}
-fun startSolvingAll() {
-if (accounts.isEmpty() || isRunning) return
-isRunning = true
-currentJob = coroutineScope.launch {
-try {
-updateAccounts(accounts.map { it.copy(status = AccountStatus.IDLE, completedLessons = 0, lastMessage = "في الانتظار...") })
-val ids = accounts.map { it.id }
-for (id in ids) {
-val target = accounts.find { it.id == id } ?: continue
-statusStudent = target.label
-statusDetail = "جاري تسجيل الدخول..."
-updateAccounts(accounts.map { if (it.id == id) it.copy(status = AccountStatus.RUNNING, lastMessage = "جاري تسجيل الدخول...") else it })
-val result = solver.solveAccount(target) { completed, message ->
-statusStudent = target.label
-statusDetail = message
-updateAccounts(accounts.map { if (it.id == id) it.copy(completedLessons = completed, lastMessage = message) else it })
-}
-result.fold(
-onSuccess = { doneMsg -> updateAccounts(accounts.map { if (it.id == id) it.copy(status = AccountStatus.COMPLETED, completedLessons = it.totalLessons, lastMessage = doneMsg) else it }) },
-onFailure = { error -> updateAccounts(accounts.map { if (it.id == id) it.copy(status = AccountStatus.ERROR, lastMessage = error.message ?: "خطأ غير متوقع") else it }) }
-)
-}
-statusStudent = ""
-statusDetail = "اكتملت جميع الحسابات"
-} catch (_: CancellationException) {
-statusStudent = ""
-statusDetail = "تم إيقاف التشغيل"
-updateAccounts(accounts.map { if (it.status == AccountStatus.RUNNING) it.copy(status = AccountStatus.IDLE, lastMessage = "تم الإيقاف") else it })
-} finally {
-isRunning = false
-currentJob = null
-}
-}
-}
-Scaffold(
-modifier = Modifier.fillMaxSize(),
-containerColor = NavyBackground,
-floatingActionButton = {
-if (!isRunning) {
-FloatingActionButton(
-onClick = { showAddDialog = true },
-containerColor = SkyBlueAccent,
-contentColor = NavyBackground,
-shape = CircleShape
-) { Icon(Icons.Rounded.Add, contentDescription = "إضافة طالب", modifier = Modifier.size(28.dp)) }
-}
-}
-) { innerPadding ->
-Column(
-modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 16.dp, vertical = 12.dp)
-) {
-Row(
-modifier = Modifier.fillMaxWidth(),
-verticalAlignment = Alignment.CenterVertically,
-horizontalArrangement = Arrangement.SpaceBetween
-) {
-Column {
-Text("الثقافة المالية", color = GoldAccent, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-Text("SPRIX Learning Square", color = TextSecondary, fontSize = 13.sp)
-}
-Surface(color = MidnightCard, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, MidnightCardBorder)) {
-Text("${accounts.size} حساب", color = SkyBlueAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-}
-}
-Spacer(Modifier.height(16.dp))
-Button(
-onClick = { if (isRunning) currentJob?.cancel() else startSolvingAll() },
-enabled = isRunning || accounts.isNotEmpty(),
-modifier = Modifier.fillMaxWidth().height(54.dp),
-shape = RoundedCornerShape(16.dp),
-colors = ButtonDefaults.buttonColors(
-containerColor = if (isRunning) CrimsonError else GoldAccent,
-contentColor = if (isRunning) Color.White else NavyBackground,
-disabledContainerColor = MidnightCard,
-disabledContentColor = TextSecondary
-)
-) {
-Icon(if (isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, modifier = Modifier.size(24.dp))
-Spacer(Modifier.width(8.dp))
-Text(if (isRunning) "إيقاف التشغيل" else "بدء حل جميع الحسابات", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-}
-AnimatedVisibility(visible = isRunning || statusDetail != "جاهز") {
-Surface(
-modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-color = MidnightCard,
-shape = RoundedCornerShape(12.dp),
-border = BorderStroke(1.dp, SkyBlueAccent.copy(alpha = 0.35f))
-) {
-Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-if (isRunning) {
-CircularProgressIndicator(modifier = Modifier.size(16.dp), color = SkyBlueAccent, strokeWidth = 2.dp)
-Spacer(Modifier.width(10.dp))
-}
-Text(if (statusStudent.isNotBlank()) "$statusStudent • $statusDetail" else statusDetail, color = TextPrimary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-}
-}
-}
-Spacer(Modifier.height(16.dp))
-if (accounts.isEmpty()) {
-Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-Text("اضغط + لإضافة حساب طالب", color = TextSecondary, fontSize = 15.sp)
-}
-} else {
-LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 84.dp)) {
-items(accounts, key = { it.id }) { account ->
-AccountCard(account, canDelete = !isRunning, onDelete = { updateAccounts(accounts.filterNot { it.id == account.id }) })
-}
-}
-}
-}
-}
-if (showAddDialog) {
-AddAccountDialog(
-onDismiss = { showAddDialog = false },
-onAdd = { name, code, pass ->
-updateAccounts(accounts + StudentAccount(studentCode = code.trim(), password = pass.trim(), displayName = name.trim()))
-showAddDialog = false
-}
-)
-}
-}
-@Composable
-private fun AccountCard(account: StudentAccount, canDelete: Boolean, onDelete: () -> Unit) {
-val accentColor = when (account.status) {
-AccountStatus.IDLE -> TextSecondary
-AccountStatus.RUNNING -> SkyBlueAccent
-AccountStatus.COMPLETED -> EmeraldSuccess
-AccountStatus.ERROR -> CrimsonError
-}
-Card(
-modifier = Modifier.fillMaxWidth(),
-shape = RoundedCornerShape(16.dp),
-colors = CardDefaults.cardColors(containerColor = MidnightCard),
-border = BorderStroke(1.dp, if (account.status == AccountStatus.RUNNING) SkyBlueAccent else MidnightCardBorder)
-) {
-Column(modifier = Modifier.padding(14.dp)) {
-Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(accentColor.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-Icon(when (account.status) {
-AccountStatus.COMPLETED -> Icons.Rounded.CheckCircle
-AccountStatus.ERROR -> Icons.Rounded.ErrorOutline
-else -> Icons.Rounded.Person
-}, null, tint = accentColor, modifier = Modifier.size(22.dp))
-}
-Spacer(Modifier.width(12.dp))
-Column(modifier = Modifier.weight(1f)) {
-Text(account.label, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-Text("الكود: {account.studentCode}", color = TextSecondary, fontSize = 12.sp)
-}
-Text("{account.completedLessons}/${account.totalLessons}", color = accentColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-if (canDelete) {
-IconButton(onClick = onDelete) { Icon(Icons.Rounded.DeleteOutline, "حذف", tint = TextSecondary) }
-}
-}
-Spacer(Modifier.height(10.dp))
-LinearProgressIndicator(
-progress = { (account.completedLessons.toFloat() / account.totalLessons.toFloat()).coerceIn(0f, 1f) },
-modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-color = accentColor, trackColor = NavyBackground
-)
-Spacer(Modifier.height(6.dp))
-Text(account.lastMessage, color = accentColor, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-}
-}
-}
-@Composable
-private fun AddAccountDialog(onDismiss: () -> Unit, onAdd: (String, String, String) -> Unit) {
-var name by remember { mutableStateOf("") }
-var code by remember { mutableStateOf("") }
-var password by remember { mutableStateOf("") }
-var passwordVisible by remember { mutableStateOf(false) }
-val colors = OutlinedTextFieldDefaults.colors(
-focusedBorderColor = GoldAccent, unfocusedBorderColor = MidnightCardBorder,
-focusedLabelColor = GoldAccent, unfocusedLabelColor = TextSecondary,
-focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, cursorColor = GoldAccent
-)
-AlertDialog(
-onDismissRequest = onDismiss, containerColor = MidnightCard,
-title = { Text("إضافة حساب طالب", color = GoldAccent, fontWeight = FontWeight.Bold) },
-text = {
-Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("اسم الطالب (اختياري)") }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
-OutlinedTextField(value = code, onValueChange = { code = it }, label = { Text("كود الطالب") }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
-OutlinedTextField(
-value = password, onValueChange = { password = it }, label = { Text("كلمة المرور") }, singleLine = true, colors = colors,
-visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-trailingIcon = { IconButton(onClick = { passwordVisible = !passwordVisible }) { Icon(if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, null, tint = TextSecondary) } },
-modifier = Modifier.fillMaxWidth()
-)
-}
-},
-confirmButton = {
-Button(onClick = { onAdd(name, code, password) }, enabled = code.isNotBlank() && password.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = NavyBackground)) {
-Text("حفظ", fontWeight = FontWeight.Bold)
-}
-},
-dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء", color = TextSecondary) } }
-)
-}
-EOF
-- name: Set up JDK 17
-uses: actions/setup-java@v4
-with:
-java-version: '17'
-distribution: 'temurin'
-- name: Setup Gradle
-uses: gradle/actions/setup-gradle@v3
-with:
-gradle-version: '8.7'
-- name: Build Debug APK
-run: gradle assembleDebug --stacktrace
-- name: Upload APK Artifact
-uses: actions/upload-artifact@v4
-with:
-name: SprixFinancialLiteracy-Debug-APK
-path: app/build/outputs/apk/debug/app-debug.apk
-retention-days: 14
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Initialize Project & Build Web Assets
+        run: |
+          mkdir myapp
+          cd myapp
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "${{ github.event.inputs.app_name }}" "${{ github.event.inputs.package_id }}" --web-dir www
+          mkdir -p www
+          cp ../index.html www/index.html
+          npx cap add android
+          if [ -f "../icon.png" ]; then
+            find android/app/src/main/res/mipmap-* -name "ic_launcher*.png" -exec cp ../icon.png {} \;
+          fi
+          npx cap sync android
+
+      - name: Build Android APK
+        run: |
+          cd myapp/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../../app-${{ github.run_number }}.apk
+
+      - name: Upload APK as Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: ${{ github.event.inputs.app_name }} (v1.${{ github.run_number }})
+          files: app-${{ github.run_number }}.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          
