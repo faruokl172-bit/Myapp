@@ -1,3 +1,4 @@
+
 name: Build APK from HTML
 
 on:
@@ -15,8 +16,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     permissions:
       contents: write
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -32,26 +35,83 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Check HTML File
+        run: |
+          if [ ! -f "index.html" ]; then
+            echo "ERROR: index.html not found!"
+            exit 1
+          fi
+
       - name: Initialize Project & Build Web Assets
         run: |
           mkdir myapp
           cd myapp
+
           npm init -y
+
           npm install @capacitor/core @capacitor/cli @capacitor/android
+
           npx cap init "${{ github.event.inputs.app_name }}" "${{ github.event.inputs.package_id }}" --web-dir www
+
           mkdir -p www
+
           cp ../index.html www/index.html
+
           npx cap add android
-          if [ -f "../icon.png" ]; then
-            find android/app/src/main/res/mipmap-* -name "ic_launcher*.png" -exec cp ../icon.png {} \;
-          fi
+
           npx cap sync android
+
+      - name: Configure Android WebView
+        run: |
+          cd myapp
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          files = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
+          files += list(Path("android/app/src/main/java").rglob("MainActivity.kt"))
+
+          if not files:
+              raise SystemExit("MainActivity not found")
+
+          for file in files:
+              source = file.read_text()
+
+              if "setJavaScriptEnabled(true)" not in source:
+                  if file.suffix == ".java":
+                      source = source.replace(
+                          "super.onCreate(savedInstanceState);",
+                          """super.onCreate(savedInstanceState);
+          android.webkit.WebView webView =
+              (android.webkit.WebView) getBridge().getWebView();
+          webView.getSettings().setJavaScriptEnabled(true);
+          webView.getSettings().setDomStorageEnabled(true);
+          webView.getSettings().setDatabaseEnabled(true);
+          """
+                      )
+                  else:
+                      source = source.replace(
+                          "super.onCreate(savedInstanceState)",
+                          """super.onCreate(savedInstanceState)
+          val webView = bridge.webView
+          webView.settings.javaScriptEnabled = true
+          webView.settings.domStorageEnabled = true
+          webView.settings.databaseEnabled = true
+          """
+                      )
+
+              file.write_text(source)
+              print("Configured:", file)
+          PY
 
       - name: Build Android APK
         run: |
           cd myapp/android
+
           chmod +x gradlew
+
           ./gradlew assembleDebug
+
           cp app/build/outputs/apk/debug/app-debug.apk ../../app-${{ github.run_number }}.apk
 
       - name: Upload APK as Release
